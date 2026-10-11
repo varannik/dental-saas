@@ -20,6 +20,7 @@ import {
 import { api, API_URL, ApiError, COMMAND_EVENT } from '../api';
 import { newIdempotencyKey } from '../patients';
 import { useSession } from '../session';
+import type { AvatarReaction } from './avatar';
 import { Microphone } from './microphone';
 import { EnergyVad } from './vad';
 import { VoiceRefused, VoiceSocket, type VoiceConnection } from './voice-socket';
@@ -62,6 +63,8 @@ interface VoiceValue {
   pending: PendingProposal | null;
   /** The answer to the last confirm, cancel, correction or undo. */
   outcome: { ok: boolean; message: string } | null;
+  /** The last command done or failed, for the assistant's brief reaction. */
+  reaction: AvatarReaction | null;
   notice: VoiceNotice | null;
   press(): void;
   release(): void;
@@ -97,6 +100,32 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   const [interpretation, setInterpretation] = useState<VoiceInterpretation | null>(null);
   const [pending, setPending] = useState<PendingProposal | null>(null);
   const [outcome, setOutcome] = useState<{ ok: boolean; message: string } | null>(null);
+  const [reaction, setReaction] = useState<AvatarReaction | null>(null);
+  const react = useCallback(
+    (kind: AvatarReaction['kind']) => setReaction({ kind, at: Date.now() }),
+    []
+  );
+
+  /** What an interpretation means for the screens and the assistant. */
+  const received = useCallback(
+    (result: VoiceInterpretation) => {
+      setInterpretation(result);
+      setPending(result.pending);
+      if (result.control) {
+        setOutcome({ ok: result.control.ok, message: result.control.message });
+        if (!result.control.ok) react('failed');
+        // A command confirmed by voice ran on the server: screens refresh.
+        if (result.control.commandId) {
+          react('done');
+          window.dispatchEvent(new Event(COMMAND_EVENT));
+        }
+      } else {
+        setOutcome(null);
+        if (result.outcome === 'rejected' || result.outcome === 'failed') react('failed');
+      }
+    },
+    [react]
+  );
 
   const socketRef = useRef<VoiceSocket | null>(null);
   const micRef = useRef<Microphone | null>(null);
@@ -124,7 +153,10 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       onEvent: (event) => {
         if (event.type === 'ready') setSpeech(event.speech);
         if (event.type === 'utterance.ended') setLastHeardMs(event.durationMs);
-        if (event.type === 'utterance.lost') setNotice('lost');
+        if (event.type === 'utterance.lost') {
+          setNotice('lost');
+          react('failed');
+        }
         if (event.type === 'transcript.partial') {
           // A final transcript is never replaced by a late partial of the same utterance.
           setTranscript((shown) =>
@@ -136,17 +168,11 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
         if (event.type === 'transcript.final') {
           setTranscript({ utteranceId: event.utteranceId, text: event.text, final: true });
         }
-        if (event.type === 'interpretation') {
-          const result = event.interpretation;
-          setInterpretation(result);
-          setPending(result.pending);
-          if (result.control) {
-            setOutcome({ ok: result.control.ok, message: result.control.message });
-            // A command confirmed by voice ran on the server: screens refresh.
-            if (result.control.commandId) window.dispatchEvent(new Event(COMMAND_EVENT));
-          } else setOutcome(null);
+        if (event.type === 'interpretation') received(event.interpretation);
+        if (event.type === 'error' && event.code === 'speech_failed') {
+          setNotice('speechFailed');
+          react('failed');
         }
-        if (event.type === 'error' && event.code === 'speech_failed') setNotice('speechFailed');
       },
     });
     socketRef.current = socket;
@@ -246,31 +272,31 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     [available]
   );
 
-  const type = useCallback(async (text: string) => {
-    const result = await authedRef.current((token) => api.interpret(token, text));
-    setTranscript({ utteranceId: result.utteranceId, text, final: true });
-    setInterpretation(result);
-    setPending(result.pending);
-    if (result.control) {
-      setOutcome({ ok: result.control.ok, message: result.control.message });
-      if (result.control.commandId) window.dispatchEvent(new Event(COMMAND_EVENT));
-    } else setOutcome(null);
-  }, []);
+  const type = useCallback(
+    async (text: string) => {
+      const result = await authedRef.current((token) => api.interpret(token, text));
+      setTranscript({ utteranceId: result.utteranceId, text, final: true });
+      received(result);
+    },
+    [received]
+  );
 
   /** Runs a proposal action, showing the server's reason when it is refused. */
   const act = useCallback(
-    async (work: (token: string) => Promise<PendingProposal | null>, ok: string) => {
+    async (work: (token: string) => Promise<PendingProposal | null>, ok: string, done = false) => {
       try {
         const next = await authedRef.current(work);
         setPending(next);
         setOutcome({ ok: true, message: ok });
+        if (done) react('done');
       } catch (error) {
         const reason = error instanceof ApiError ? error.message : 'unknown error';
         setOutcome({ ok: false, message: reason });
+        react('failed');
         if (error instanceof ApiError && [404, 409, 410].includes(error.status)) setPending(null);
       }
     },
-    []
+    [react]
   );
 
   const pendingRef = useRef(pending);
@@ -279,10 +305,14 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   const confirm = useCallback(async () => {
     const current = pendingRef.current;
     if (!current) return;
-    await act(async (token) => {
-      await api.confirmProposal(token, current.id, current.contextVersion, newIdempotencyKey());
-      return null;
-    }, 'Done.');
+    await act(
+      async (token) => {
+        await api.confirmProposal(token, current.id, current.contextVersion, newIdempotencyKey());
+        return null;
+      },
+      'Done.',
+      true
+    );
   }, [act]);
 
   const cancel = useCallback(async () => {
@@ -331,6 +361,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       interpretation,
       pending,
       outcome,
+      reaction,
       notice,
       press,
       release,
@@ -355,6 +386,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       interpretation,
       pending,
       outcome,
+      reaction,
       notice,
       press,
       release,

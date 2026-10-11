@@ -524,7 +524,7 @@
     "micOff": "Turn microphone off",
     "micOn": "Microphone on",
     "level": "Input level",
-    "notYet": "Speech is understood as a command; confirming it arrives in a later step.",
+    "notYet": "Say a command; nothing changes until you confirm it.",
     "transcript": "What was heard",
     "nothingHeard": "Nothing was recognised. Please say it again, closer to the microphone.",
     "speechOff": "Speech recognition is not configured on the server; only the connection is checked.",

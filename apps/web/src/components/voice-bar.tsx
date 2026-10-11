@@ -327,7 +327,8 @@ export function VoiceBar() {
             : null;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    // Room on the left for Lumina, who sits over the corner of the bar.
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pl-16">
       <button
         type="button"
         aria-pressed={voice.talking}
