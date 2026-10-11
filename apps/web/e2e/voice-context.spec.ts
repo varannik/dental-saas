@@ -33,6 +33,13 @@ async function register(page: Page, givenName: string) {
 
 test('the voice context follows the screen, and never crosses patients', async ({ page }) => {
   await signInNewDentist(page, 'CONTEXT');
+
+  // Lumina mirrors the voice bar: present for clinicians who use voice, but never in the way.
+  const lumina = page.getByTestId('assistant-avatar');
+  await expect(lumina).toBeVisible();
+  await expect(lumina).toHaveAttribute('aria-hidden', 'true');
+  await expect(lumina).toHaveCSS('pointer-events', 'none');
+  await expect(lumina).toHaveAttribute('data-mood', 'normal');
   const omid = await register(page, 'Omid');
   const sara = await register(page, 'Sara');
 

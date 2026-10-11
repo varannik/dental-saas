@@ -89,12 +89,16 @@ const exceptions = new Map(
   (allowList.manifestExceptions ?? []).map((entry) => [entry.name, entry.licence])
 );
 
+// Proprietary packages the product owner approved by name, each with a recorded reason.
+const commercial = new Set((allowList.commercial ?? []).map((entry) => entry.name));
+
 const failures = [];
 const seen = new Set();
 for (const item of manifests) {
   const key = `${item.name}@${item.version}`;
   if (seen.has(key)) continue;
   seen.add(key);
+  if (commercial.has(item.name)) continue;
   const licence = item.licence ?? exceptions.get(item.name);
   if (!licence || !isLicenceApproved(licence, allowList.approved)) {
     failures.push(`${item.name}@${item.version} (${item.licence ?? 'missing licence'})`);
