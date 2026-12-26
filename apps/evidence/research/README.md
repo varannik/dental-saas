@@ -91,6 +91,10 @@ Run the separate stress check from the service directory after setup.
 
 This test holds the graph annotations equal to exercise the classifier on 20 invented English disagreements. It bypasses retrieval, user-question analysis and generation. All 20 triggered the flag on both clients. The cases lack negative controls and have already been inspected. They cannot measure precision or clinical validity. Keep these items in the development challenge and replace them before a locked test.
 
+## Compute the thesis metrics
+
+[Evaluation](evaluation.md) defines the metrics, the values reviewers may enter and the statistics. It covers the `agreement` and `evaluate` commands.
+
 ## Fit confidence after expert review
 
 The default is an uncalibrated development score. No real calibration artifact is distributed. A reviewer must judge the scientific acceptability and independent reference support of each unguarded A and B response. C and D respectively use the corresponding raw pre-generation features on the same context. Reviewer labels must come from the development split only.

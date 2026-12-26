@@ -1,4 +1,4 @@
-"""Offline example, research indexing, API comparisons and supervised calibration."""
+"""Offline example, research indexing, API comparisons, calibration and evaluation."""
 
 import argparse
 import asyncio
@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from .calibration import Example, configured_calibration, train
+from .evaluation import EvaluationError, agreement, evaluate, save
 from .experiments import DEMO_QUESTION, FixtureAPI, compare, development_rows
 from .pipeline import ServiceError
 from .providers import Providers, Settings, http_client
@@ -32,6 +33,12 @@ async def execute(args: argparse.Namespace) -> dict:
         with args.output.open("x") as target:
             target.write(fit.model_dump_json(indent=2) + "\n")
         return report
+    if args.command == "evaluate":
+        result = evaluate(args.folder, args.reports, args.seed)
+        save(result, args.output)
+        return {k: result[k] for k in ("questions", "families", "attempts", "warnings")}
+    if args.command == "agreement":
+        return agreement(args.first, args.second, args.seed)
     if args.command == "probe":
         from .index import ResearchIndex, probe
 
@@ -79,6 +86,19 @@ def main() -> None:
     calibrate.add_argument("--output", type=Path, required=True)
     for level in ("low", "high"):
         calibrate.add_argument("--" + level, type=float, required=True)
+    evaluation = commands.add_parser(
+        "evaluate", help="compute the thesis metrics from adjudicated ratings"
+    )
+    evaluation.add_argument("folder", type=Path)
+    evaluation.add_argument("--reports", type=Path, nargs="+", required=True)
+    evaluation.add_argument("--output", type=Path, required=True)
+    raters = commands.add_parser(
+        "agreement", help="compare two raters' copies of one sheet"
+    )
+    raters.add_argument("first", type=Path)
+    raters.add_argument("second", type=Path)
+    for cmd in (evaluation, raters):
+        cmd.add_argument("--seed", type=int, required=True)
     for name, help_text in (("ask", "D only"), ("compare", "all six arms")):
         cmd = commands.add_parser(
             name, help=f"read a question from stdin, call the text API ({help_text})"
@@ -93,6 +113,8 @@ def main() -> None:
         result = asyncio.run(execute(parser.parse_args()))
     except ServiceError as exc:
         parser.exit(1, f"{exc.code}\n")
+    except EvaluationError as exc:
+        parser.exit(1, f"{exc}\n")
     except (OSError, ValueError):
         parser.exit(
             1,

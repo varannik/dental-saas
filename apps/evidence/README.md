@@ -67,6 +67,10 @@ The text adapter posts to `/chat/completions` with JSON object mode, temperature
 
 The application does not persist recordings, questions, or answers. CLI output includes the question and passages. Treat any saved output accordingly. The model's intent label can miss personal information and arrives after the analysis request. Never use this as a privacy filter.
 
+## Evaluate expert ratings
+
+`dental-evidence agreement` compares two raters. `dental-evidence evaluate` turns adjudicated ratings and the six-arm reports into metrics, intervals and tests. See [the definitions](research/evaluation.md).
+
 ## HTTP and CLI
 
 | Route                                   | Contract                                                                                                                                                                                                                        |
