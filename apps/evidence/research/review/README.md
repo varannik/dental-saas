@@ -62,6 +62,6 @@ An optional second stage accepts existing JSON reports from `dental-evidence com
   --reports .research/reports/*.json
 ```
 
-Keep `answer-key.csv` private. It maps anonymous IDs to questions and configurations, including technical failures. Distribute `answers.csv` first, then `claims.csv` and `contexts.csv` for grounding. These sheets are created only when corresponding data exist. They omit model names, arms, scores and error details. The two example seeds are public. Do not send the entire folder to reviewers.
+Keep `answer-key.csv` private. It maps anonymous IDs to questions and configurations, including technical failures. Distribute `answers.csv` first, then `claims.csv` and `contexts.csv` for grounding. These sheets are created only when corresponding data exist. They omit model names, arms, scores and error details. The accepted rating values and the next step are in [Evaluation](../evaluation.md). The two example seeds are public. Do not send the entire folder to reviewers.
 
 Article excerpts are normalized and shortened under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep the authors, DOI, attribution and license from [the source register](packets/sources.csv) with any excerpts. The question bank and these forms are stored outside the evidence package.

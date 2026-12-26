@@ -9,6 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from evidence.corpus import DATA
+from evidence.evaluation import question_id
 from evidence.pipeline import ARMS, Result, normalize
 from evidence.schema import Snapshot
 
@@ -47,7 +48,7 @@ def load_bank(sources: set[str], path: Path = BANK) -> list[dict]:
                 raise ValueError("Keep fictional pairs separate")
         elif pair is not None:
             raise ValueError("Unexpected fictional evidence")
-        row["id"] = "q-" + sha256(q.encode()).hexdigest()[:12]
+        row["id"] = question_id(row["question"])
     return rows
 
 
