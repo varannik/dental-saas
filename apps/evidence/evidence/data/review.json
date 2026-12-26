@@ -1,0 +1,76 @@
+{
+  "version": "sdf-methods-dev-1",
+  "subjects": {
+    "sdf_review": [
+      "SDF",
+      "silver diamine fluoride",
+      "دی‌آمین فلوراید نقره",
+      "مرور چتری سیفو",
+      "Seifo"
+    ]
+  },
+  "predicates": {
+    "overlap_metric": ["overlap", "هم‌پوشانی", "همپوشانی"],
+    "review_count": ["systematic reviews", "تعداد مرورها", "چند مرور"],
+    "bias_tool": ["risk of bias", "خطر سوگیری"]
+  },
+  "sources": {
+    "pmc6626340": {
+      "family": "seifo-2019",
+      "attribution": "Seifo, Cassie, Radford & Innes (2019). Silver diamine fluoride for managing carious lesions: an umbrella review. https://doi.org/10.1186/s12903-019-0830-5",
+      "license": "CC-BY-4.0",
+      "quality": 0.85,
+      "allow_provider": true
+    }
+  },
+  "assertions": [
+    {
+      "id": "sdf-overlap",
+      "source_id": "pmc6626340",
+      "anchor": "Abstract / Methods / Par2 [471,553)",
+      "passage": "Corrected covered area was calculated to quantify studies’ overlap across reviews.",
+      "slot": {
+        "subject": "sdf_review",
+        "predicate": "overlap_metric",
+        "population": "unspecified",
+        "dentition": "unspecified",
+        "qualifier": "none"
+      },
+      "object_id": "cca",
+      "polarity": "positive",
+      "modality": "descriptive"
+    },
+    {
+      "id": "sdf-count",
+      "source_id": "pmc6626340",
+      "anchor": "Abstract / Results / Par3 [0,39)",
+      "passage": "Eleven systematic reviews were included",
+      "slot": {
+        "subject": "sdf_review",
+        "predicate": "review_count",
+        "population": "unspecified",
+        "dentition": "unspecified",
+        "qualifier": "none"
+      },
+      "object_id": "eleven",
+      "polarity": "positive",
+      "modality": "descriptive"
+    },
+    {
+      "id": "sdf-bias",
+      "source_id": "pmc6626340",
+      "anchor": "Abstract / Methods / Par2 [393,426)",
+      "passage": "risk of bias assessed using ROBIS",
+      "slot": {
+        "subject": "sdf_review",
+        "predicate": "bias_tool",
+        "population": "unspecified",
+        "dentition": "unspecified",
+        "qualifier": "none"
+      },
+      "object_id": "robis",
+      "polarity": "positive",
+      "modality": "descriptive"
+    }
+  ]
+}

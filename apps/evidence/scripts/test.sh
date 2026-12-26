@@ -2,9 +2,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ ! -x .venv/bin/python ]]; then
-  python3 -m venv .venv
+  python3.12 -m venv .venv
 fi
-if ! .venv/bin/python -c "import fastapi, pytest" >/dev/null 2>&1; then
-  .venv/bin/pip install -q -e ".[dev]"
+if [[ ! -x .venv/bin/dental-evidence || pyproject.toml -nt .venv/bin/dental-evidence ||
+      requirements-dev.txt -nt .venv/bin/dental-evidence ]]; then
+  .venv/bin/python -m pip install -q -r requirements-dev.txt -e ".[dev]"
 fi
-.venv/bin/pytest
+.venv/bin/python -m pip check
+.venv/bin/python scripts/check_dependencies.py
+.venv/bin/python -m pytest "$@"

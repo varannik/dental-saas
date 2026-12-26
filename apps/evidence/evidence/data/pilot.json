@@ -1,0 +1,158 @@
+{
+  "papers": {
+    "12987717": {
+      "doi": "10.1038/s41415-025-9350-7",
+      "authors": "Hamilton & Ricketts (2026)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "c06f347922879be4aae7326956178bcf91d40903835996bba88575ea43311f13"
+    },
+    "6376061": {
+      "doi": "10.1038/s41598-019-38569-9",
+      "authors": "Trieu et al. (2019)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "2ae964dcfe7403fa40706dcc1327dfa09a07189b1a6b9518d121e7a0a8282252"
+    },
+    "6484026": {
+      "doi": "10.1038/s41598-019-41270-6",
+      "authors": "Hon et al. (2019)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "319bff5bc1eaa404baea96e00743ffc2edf10e8ffe1e0afc943d214a84c4fbdd"
+    },
+    "6626340": {
+      "doi": "10.1186/s12903-019-0830-5",
+      "authors": "Seifo et al. (2019)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "d29c9bb484fe7c43d82bf06e87a959839762930ff973bef316a2631b38bdfffd"
+    },
+    "8971510": {
+      "doi": "10.1038/s41368-022-00167-3",
+      "authors": "Cheng et al. (2022)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "37d39b746e6cd50eb97b0045477de2ac309112534f80aab8630dd32901f6947c"
+    }
+  },
+  "subjects": {
+    "cariogram": ["Cariogram", "کاریوگرام"],
+    "cambra": ["CAMBRA", "کمبرا", "کامبرا"],
+    "difficulty": ["دشواری درمان پوسیدگی", "caries treatment difficulty"],
+    "deep_caries": ["deep caries", "پوسیدگی عمیق"],
+    "dentine_pulp": ["dentine", "dentin", "عاج"],
+    "indirect_cap": ["indirect pulp capping", "پوشش غیرمستقیم پالپ"],
+    "sdf_review": [
+      "SDF",
+      "silver diamine fluoride",
+      "دی‌آمین فلوراید نقره",
+      "مرور چتری",
+      "Seifo",
+      "سیفو"
+    ],
+    "fluoride_review": ["دو فلوراید", "فلوراید در کودکان", "Trieu", "fluorides", "sodium fluoride"],
+    "dentine_review": ["رنگ و سختی عاج", "dentine colour and hardness", "Hon"]
+  },
+  "predicates": {
+    "factor_count": ["number of risk factors", "چند عامل خطر"],
+    "age_groups": ["age groups", "گروه‌های سنی"],
+    "grading": ["assessment grades", "ارزیابی", "درجه‌بندی"],
+    "radiographic_definition": ["radiographic definition", "تعریف رادیوگرافیک"],
+    "pulp_link": ["pulp connection", "ساختار ارتباط با پالپ"],
+    "definition": ["definition", "تعریف"],
+    "overlap_metric": ["overlap", "هم‌پوشانی", "همپوشانی"],
+    "review_count": ["systematic reviews", "چند مرور"],
+    "bias_tool": ["risk of bias", "خطر سوگیری"],
+    "reported_events": ["adverse events", "عوارض گزارش شده"],
+    "heterogeneity_metric": ["heterogeneity", "ناهمگنی"],
+    "eligibility": ["inclusion criteria", "معیارهای ورود"]
+  },
+  "edges": [
+    {
+      "paragraph": "8971510/Sec7/p1",
+      "subject": "cariogram",
+      "predicate": "factor_count",
+      "object": "nine_factors",
+      "passage_hash": "28874d85c37dc3f75e57b131648d3000e3e1d93acbceffd0a5c13890840d3f66"
+    },
+    {
+      "paragraph": "8971510/Sec6/p1",
+      "subject": "cambra",
+      "predicate": "age_groups",
+      "object": "age_groups_cambra",
+      "passage_hash": "dca9b7726d2329f3f767404d777d52821069c691e6e2e502719d1df3c3bac7d3"
+    },
+    {
+      "paragraph": "8971510/Sec10/p2",
+      "subject": "difficulty",
+      "predicate": "grading",
+      "object": "difficulty_grades",
+      "passage_hash": "c46cd85ff1e370934a51f29a58a05e7349f3c20c3272ca518fb61cbbea3b3e88"
+    },
+    {
+      "paragraph": "12987717/Sec7/p1",
+      "subject": "deep_caries",
+      "predicate": "radiographic_definition",
+      "object": "radiographic_extent",
+      "passage_hash": "bf1f2da53c5d48f6db2c5bdfb5ac0ef29edb9af39611ff463c08b97488d618cc"
+    },
+    {
+      "paragraph": "12987717/Sec9/p1",
+      "subject": "dentine_pulp",
+      "predicate": "pulp_link",
+      "object": "odontoblasts",
+      "passage_hash": "66ff436d5d815c28b98b372d4148a8fbda15c0d040b40207422cd3316d835a42"
+    },
+    {
+      "paragraph": "12987717/Sec13/p1",
+      "subject": "indirect_cap",
+      "predicate": "definition",
+      "object": "indirect_cap_definition",
+      "passage_hash": "2a35822bb9b6f8371cedc6c0e035ea7c255b0993996da94808a277bc88cc116a"
+    },
+    {
+      "paragraph": "6626340/Sec9/p1",
+      "subject": "sdf_review",
+      "predicate": "overlap_metric",
+      "object": "cca",
+      "passage_hash": "60a604caf9afef9f964219b9e2c80a8307c2d1f980f51b4e3d676d2689c8a801"
+    },
+    {
+      "paragraph": "6626340/Sec19/p1",
+      "subject": "sdf_review",
+      "predicate": "review_count",
+      "object": "eleven",
+      "passage_hash": "c54f638666b17aeccbb1a95bec01e7fdc530eab3b6e0c7e8d3e0ec4a5602bc43"
+    },
+    {
+      "paragraph": "6626340/Sec10/p1",
+      "subject": "sdf_review",
+      "predicate": "bias_tool",
+      "object": "robis",
+      "passage_hash": "0b54e69dcdfa2e1a41595e5becc1c73a1b252eb071380f3fa2ac8535cc9e7efc"
+    },
+    {
+      "paragraph": "6626340/FPar5/p1",
+      "subject": "sdf_review",
+      "predicate": "reported_events",
+      "object": "sdf_events",
+      "passage_hash": "ffa8a3c9681bc8b719b64d267ec7ff648834550ef3d92e15f934982bf1855462"
+    },
+    {
+      "paragraph": "6376061/Sec8/p1",
+      "subject": "fluoride_review",
+      "predicate": "heterogeneity_metric",
+      "object": "heterogeneity_tests",
+      "passage_hash": "825fb2d60c68d7e1dc08080e7c8514327f11bc586c9762d335e827fd17c218bc",
+      "population": "child"
+    },
+    {
+      "paragraph": "6484026/Sec4/p1",
+      "subject": "dentine_review",
+      "predicate": "eligibility",
+      "object": "dentine_criteria",
+      "passage_hash": "2b5243ab63cdc7b5a0930dc209985d1b1af2c5d3830932556646ab3575103290"
+    }
+  ]
+}

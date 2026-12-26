@@ -7,4 +7,6 @@ dist/
 coverage/
 pnpm-lock.yaml
 apps/evidence/.venv/
+apps/evidence/.venv-research/
+apps/evidence/.research/
 dental-saas/

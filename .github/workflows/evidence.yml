@@ -1,0 +1,41 @@
+name: Evidence service
+
+on:
+  pull_request:
+    paths:
+      - 'apps/evidence/**'
+      - '.github/workflows/evidence.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/evidence/**'
+      - '.github/workflows/evidence.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/evidence
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: apps/evidence
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: apps/evidence/requirements-dev.txt
+      - name: Verify licenses and run tests
+        run: bash scripts/test.sh -q
+      - name: Run the packaged example outside the source tree
+        run: |
+          .venv/bin/python -m pip wheel --no-deps . -w "$RUNNER_TEMP/wheels"
+          .venv/bin/python -m pip install --no-deps --force-reinstall "$RUNNER_TEMP"/wheels/*.whl
+          binary="$PWD/.venv/bin/dental-evidence"
+          cd "$RUNNER_TEMP"
+          "$binary" demo > comparison.json

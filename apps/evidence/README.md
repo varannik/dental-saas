@@ -1,0 +1,102 @@
+# Dental evidence lab
+
+This standalone Python service implements the first thesis experiment. Open the browser to compare six configurations side by side on a fictional conflict. With API credentials, you can also speak or type a question about the methods in a published review and inspect the cited passages.
+
+**For research with public or synthetic material only.** Do not enter patient information. This prototype has no patient connection, identity redaction, clinical approval or production access controls. It never executes a clinic command. Provider-side storage and billing are governed separately.
+
+The [review kit](research/review/README.md) contains 100 draft Persian questions, two randomized reference forms, a source register and blank forms for reviewing assertions and pairs. Scores and system names are hidden from the reviewers.
+
+## Search 19 dental papers
+
+Open [Paper search](http://127.0.0.1:18547/#papers) after starting the research service. You can search in Persian or English without a provider key. PostgreSQL with pgvector retrieves excerpts, and Neo4j shows the annotated passages linked to the question. To run the full lab, use Python 3.12 and Docker Compose. On Ubuntu 24.04 install `python3.12-venv`, `ca-certificates`, `libpq5` and `libgomp1`.
+
+```bash
+cd apps/evidence
+bash scripts/research.sh setup
+bash scripts/research.sh start
+```
+
+The [research guide](research/README.md) covers the 853 passages, graph annotations, database isolation, the ten Persian probes and expert-label calibration. Use one server at a time on port 18547. For API mode with these papers, export provider settings before running `bash scripts/research.sh start`.
+
+## Run the offline example
+
+From the repository root, use Python 3.12. On Ubuntu 24.04 the required system packages are `python3.12`, `python3.12-venv` and `ca-certificates`.
+
+```bash
+cd apps/evidence
+bash scripts/test.sh -q
+.venv/bin/dental-evidence demo
+.venv/bin/python -m uvicorn evidence.api:app --host 127.0.0.1 --port 18547
+```
+
+The first setup downloads dependencies. Later demo runs need no API key, network, Node, model download or database. Open [the local lab](http://127.0.0.1:18547/) and select **Base graph**, **Selection**, then **Full system**. Expand **Run details** to inspect evidence, pair labels, source anchors, scores and context hashes. The server binds to loopback. Stop it with Ctrl+C.
+
+The demonstration uses scripted model replies and the same retrieval, scoring, decision and citation code as the API. The fixture contains two opposing statements for adults and one for children. Both confidence-enabled runs withhold an answer. In D, the excluded adult statement remains in the conflict record. The four generated examples and two abstentions exercise software behavior only.
+
+## Enable text and voice APIs
+
+Copy [the service settings](.env.example) to `apps/evidence/.env` and fill in only the keys needed. Keep the file private. The service reads environment variables at startup. It does not read the clinic environment file. For a trusted, shell-compatible local file, stop the existing server and run these commands from this directory.
+
+```bash
+set -a
+source ./.env
+set +a
+.venv/bin/python -m uvicorn evidence.api:app --host 127.0.0.1 --port 18547
+```
+
+| Setting                                                                  | Purpose                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EVIDENCE_TOKEN`                                                         | A new random local bearer token for the two paid-capable routes. Generate with `python3.12 -c 'import secrets; print(secrets.token_urlsafe(32))'`. Only this token belongs in the browser.                                                                                                          |
+| `EVIDENCE_TEXT_BASE_URL`, `EVIDENCE_TEXT_MODEL`, `EVIDENCE_TEXT_API_KEY` | Explicit Chat Completions endpoint including its version path, model ID and server-side key. The example follows the clinic's Run BiOS gateway convention. HTTPS and a key are required for remote URLs. Loopback also permits HTTP and a keyless compatible server.                                |
+| `DEEPGRAM_API_KEY`, `DEEPGRAM_MODEL`                                     | Optional for typing. The recording path uses [Deepgram prerecorded audio](https://developers.deepgram.com/docs/pre-recorded-audio) and defaults to [Nova-3 with Persian language code fa](https://developers.deepgram.com/docs/models-languages-overview). The original clinic stream is unchanged. |
+
+In **Ask via API**, paste only the local token. Try the sample question or record it in Persian. The browser sends up to 45 seconds of audio to the service when recording stops. The service forwards audio to Deepgram. Check the transcript, correct any words and click **Ask question** to send the reviewed text for analysis. Typed questions bypass transcription.
+
+The text adapter posts to `/chat/completions` with JSON object mode, temperature zero and `max_completion_tokens=1024`. The endpoint must support these options and return `choices[0].message.content` as JSON text with a `stop` finish reason. The first call receives the question and public vocabulary for intent, search terms and required relations. The local pipeline chooses evidence and the answer policy. A second call receives the question, tier and selected passages if generation is permitted. There is no automatic provider switch, retry or fallback to scripted replies.
+
+The application does not persist recordings, questions, or answers. CLI output includes the question and passages. Treat any saved output accordingly. The model's intent label can miss personal information and arrives after the analysis request. Never use this as a privacy filter.
+
+## HTTP and CLI
+
+| Route                                   | Contract                                                                                                                                                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /healthz`                          | Process health only.                                                                                                                                                                                                            |
+| `GET /evidence/demo`                    | Fixed offline comparison. No user input or external calls.                                                                                                                                                                      |
+| `POST /evidence/transcribe?language=fa` | Bearer token and a raw audio body up to 8 MiB. Supports `fa` and `en`, WAV, WebM, Ogg, MP4 and MPEG audio. Returns the editable transcript.                                                                                     |
+| `POST /evidence/ask`                    | Bearer token and `{"question":"..."}`, up to 2,000 characters. Only D is exposed for user questions. The response contains `answer_fa`, claims, source anchors, candidate scores, context, conflict pairs and policy decisions. |
+
+For a typed question, the CLI uses the same text API settings and reads standard input. It does not need the local HTTP server. The research-only comparison can incur up to seven text calls per question, one shared analysis and up to six generations. Use public development questions only.
+
+```bash
+question='در مرور چتری سیفو هم‌پوشانی مطالعات چگونه سنجیده شد؟'
+printf '%s' "$question" | .venv/bin/dental-evidence ask
+printf '%s' "$question" | .venv/bin/dental-evidence compare
+```
+
+The API returns 503 for missing settings or upstream rate limits, 502 for upstream rejection, invalid output or an invalid citation, and 504 for a timeout. These remain technical failures. A valid response with no claims is recorded separately as `MODEL_DECLINED`. `policy_tier` preserves the decision before generation. The CLI exits nonzero on a provider failure.
+
+## Evidence and experiment limits
+
+Without a configured database snapshot, the API uses [three short excerpts](evidence/data/review.json) from Seifo, Cassie, Radford and Innes (2019), [Silver diamine fluoride for managing carious lesions](https://doi.org/10.1186/s12903-019-0830-5), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Text is excerpted verbatim. Concept labels, Persian aliases, graph annotations and the illustrative quality value are local additions. The sample covers the overlap measure, review count and risk-of-bias tool. There is no clinical recommendation corpus.
+
+The anchors refer to half-open Unicode offsets in the indicated PMC XML paragraph after concatenating its text nodes. To check the current source record independently, run the optional verification below.
+
+```bash
+record=$(mktemp)
+curl -fsSL 'https://pmc.ncbi.nlm.nih.gov/api/oai/v1/mh/?verb=GetRecord&identifier=oai:pubmedcentral.nih.gov:6626340&metadataPrefix=pmc' -o "$record"
+.venv/bin/python scripts/verify_sample.py "$record"
+rm "$record"
+```
+
+Use `--snapshot PATH` after CLI `ask` or `compare` for another manually reviewed JSON snapshot matching [the schema](evidence/schema.py). The full vocabulary is sent during analysis. Only include public vocabulary. Every selected passage needs explicit `allow_provider` for generation. The sample checker covers only the bundled article. Review other sources and rights independently.
+
+- **L** receives no passages. **T** in the small fixture ranks lexical overlap after Persian normalization and vocabulary expansion. **A–D** follow one hop from a literal subject alias to matching scoped assertions, including both polarities. Graph relevance is 0.7 times normalized reciprocal rank plus 0.3 for a matching edge. This baseline has a maximum of 30 graph candidates and six retained passages.
+- **A and C** use relevance order. **B and D** use the proposal's weighted score with provisional weights 0.45, 0.20, 0.35 and a 0.40 contradiction penalty. The cutoff is 0.30. Retained passages are repacked in the same deterministic order. A/C and B/D share their respective context hashes.
+- **C and D** average coverage, relevance, consistency and source quality. All requested relations are essential. Missing support, unresolved conflicts and ambiguous comparisons stop generation. C sees the selected evidence. D also sees the preselection conflict record. Thresholds 0.45 and 0.80 are provisional. The raw score is uncalibrated.
+- Assertions and scopes are hand-authored. A citation check verifies membership in the visible context and binds the ID to the original passage. It cannot prove that a generated claim follows from the passage. The research profile adds JATS ingestion, pgvector, Neo4j and supervised calibration tooling. The research index includes offline bidirectional DeBERTa scores on matched English statements. The model is experimental. Calibration and clinical judgments still require expert labels.
+
+## Reproduction
+
+The test script creates an isolated virtual environment and checks [22 pinned packages](requirements-dev.txt) against installed metadata and [reviewed license expressions](scripts/check_dependencies.py). This covers the Python service and tests. The build toolchain, external providers, model terms, article rights and the wider clinic application have separate licensing considerations.
+
+The service tests use HTTP mock transports. The Ubuntu workflow builds the wheel and runs the fictional comparison outside the source tree. No CI secrets or live patient services are needed.

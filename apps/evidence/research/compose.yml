@@ -1,0 +1,39 @@
+name: dental-thesis
+services:
+  postgres:
+    image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
+    environment:
+      POSTGRES_DB: dental_evidence
+      POSTGRES_USER: evidence_owner
+      POSTGRES_PASSWORD: ${EVIDENCE_OWNER_PASSWORD:?Run scripts/research.sh setup}
+      EVIDENCE_READER_PASSWORD: ${EVIDENCE_READER_PASSWORD:?Missing reader password}
+    ports:
+      - '127.0.0.1:15439:5432'
+    volumes:
+      - thesis_pg:/var/lib/postgresql/data
+      - ./init.sh:/docker-entrypoint-initdb.d/10-evidence.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U evidence_owner -d dental_evidence']
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  graph:
+    image: neo4j:5.26-community@sha256:1d8d184679210c332c1ce719bc6b4d17dbed03ee80c419d0c10296fe6ecf3fd5
+    environment:
+      NEO4J_AUTH: neo4j/${EVIDENCE_GRAPH_PASSWORD:?Missing graph password}
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 128m
+      NEO4J_server_http_enabled: 'false'
+    ports:
+      - '127.0.0.1:17689:7687'
+    volumes:
+      - thesis_graph:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'bash -c "echo > /dev/tcp/localhost/7687"']
+      interval: 4s
+      timeout: 5s
+      retries: 40
+volumes:
+  thesis_pg:
+  thesis_graph:

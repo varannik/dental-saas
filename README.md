@@ -6,7 +6,7 @@ Voice-first clinical records, with a separate evidence service for the thesis qu
 
 - `apps/web` — Next.js client
 - `apps/api` — Fastify core API
-- `apps/evidence` — Python evidence service
+- [`apps/evidence`](apps/evidence/README.md) — Standalone Python thesis lab with an offline comparison, voice transcription and API-based question analysis
 - `packages/contracts` — permission keys and error codes shared by the API and the client
 - `packages/db` — database schema and migrations
 - `packages/config` — shared TypeScript settings and the licence allow-list checker

@@ -1,0 +1,78 @@
+{
+  "version": "fictional-v1",
+  "subjects": { "method_x": ["method X", "روش X"] },
+  "predicates": { "recommendation": ["recommended", "توصیه"] },
+  "sources": {
+    "demo-1": {
+      "family": "one",
+      "attribution": "Fictional source 1",
+      "license": "synthetic",
+      "quality": 1.0,
+      "allow_provider": true
+    },
+    "demo-2": {
+      "family": "two",
+      "attribution": "Fictional source 2",
+      "license": "synthetic",
+      "quality": 0.6,
+      "allow_provider": true
+    },
+    "demo-3": {
+      "family": "three",
+      "attribution": "Fictional source 3",
+      "license": "synthetic",
+      "quality": 0.9,
+      "allow_provider": true
+    }
+  },
+  "assertions": [
+    {
+      "id": "e1",
+      "source_id": "demo-1",
+      "anchor": "§1",
+      "passage": "For adults with condition Y, method X is recommended.",
+      "slot": {
+        "subject": "method_x",
+        "predicate": "recommendation",
+        "population": "adult",
+        "dentition": "unspecified",
+        "qualifier": "condition_y"
+      },
+      "object_id": "condition_y",
+      "polarity": "positive",
+      "modality": "strong"
+    },
+    {
+      "id": "e2",
+      "source_id": "demo-2",
+      "anchor": "§2",
+      "passage": "For adults with condition Y, avoid procedure X.",
+      "slot": {
+        "subject": "method_x",
+        "predicate": "recommendation",
+        "population": "adult",
+        "dentition": "unspecified",
+        "qualifier": "condition_y"
+      },
+      "object_id": "condition_y",
+      "polarity": "negative",
+      "modality": "strong"
+    },
+    {
+      "id": "e3",
+      "source_id": "demo-3",
+      "anchor": "§3",
+      "passage": "For children with condition Y, method X is not recommended.",
+      "slot": {
+        "subject": "method_x",
+        "predicate": "recommendation",
+        "population": "child",
+        "dentition": "unspecified",
+        "qualifier": "condition_y"
+      },
+      "object_id": "condition_y",
+      "polarity": "negative",
+      "modality": "strong"
+    }
+  ]
+}

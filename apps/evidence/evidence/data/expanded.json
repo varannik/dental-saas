@@ -1,0 +1,626 @@
+{
+  "papers": {
+    "12987717": {
+      "doi": "10.1038/s41415-025-9350-7",
+      "authors": "Hamilton & Ricketts (2026)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "c06f347922879be4aae7326956178bcf91d40903835996bba88575ea43311f13"
+    },
+    "6376061": {
+      "doi": "10.1038/s41598-019-38569-9",
+      "authors": "Trieu et al. (2019)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "2ae964dcfe7403fa40706dcc1327dfa09a07189b1a6b9518d121e7a0a8282252"
+    },
+    "6484026": {
+      "doi": "10.1038/s41598-019-41270-6",
+      "authors": "Hon et al. (2019)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "319bff5bc1eaa404baea96e00743ffc2edf10e8ffe1e0afc943d214a84c4fbdd"
+    },
+    "6626340": {
+      "doi": "10.1186/s12903-019-0830-5",
+      "authors": "Seifo et al. (2019)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "d29c9bb484fe7c43d82bf06e87a959839762930ff973bef316a2631b38bdfffd"
+    },
+    "8971510": {
+      "doi": "10.1038/s41368-022-00167-3",
+      "authors": "Cheng et al. (2022)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "37d39b746e6cd50eb97b0045477de2ac309112534f80aab8630dd32901f6947c"
+    },
+    "11969287": {
+      "doi": "10.7759/cureus.80069",
+      "authors": "Paul et al. (2025)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "ccdb6dacf911feeade8dcf4a35792efd188d5a8b5987f9bc3cb24c7941c7d929"
+    },
+    "12347080": {
+      "doi": "10.3390/jcm14155378",
+      "authors": "Català-Benavent et al. (2025)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "e2ea18049b4040866a6fabd0de6c03d5ede44c2ce47f6105d31703a3a9d54738"
+    },
+    "9231745": {
+      "doi": "10.1371/journal.pone.0264945",
+      "authors": "Cagetti et al. (2022)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "40e6f96a63b944f6c80413283cc731e06797eb955b6f525b8716f2c6a567a1d7"
+    },
+    "11628507": {
+      "doi": "10.3389/froh.2024.1492762",
+      "authors": "Alqalaleef et al. (2024)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "24f1fab355bdf689be13ded99b719550456e3ac62927e82f5eaa63b451d40d2c"
+    },
+    "11049537": {
+      "doi": "10.3390/children11040499",
+      "authors": "Muntean et al. (2024)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "582ad9cb81b62f4d9ee46997108721f1c99483c1eb00f6b053e6e837081126a2"
+    },
+    "10558611": {
+      "doi": "10.1016/j.heliyon.2023.e19462",
+      "authors": "Baghlaf et al. (2023)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "189828a1a44a1e0c7b0fe7dbc00b80b8b628bfc8634fb928d96a42265456dc39"
+    },
+    "12552239": {
+      "doi": "10.1007/s00784-025-06479-y",
+      "authors": "Kosan et al. (2025)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "ef76ffc99905eefdcc66935282f097183b23e55bc1262ab8140ad43e8638ab7b"
+    },
+    "12254524": {
+      "doi": "10.1111/iej.14256",
+      "authors": "Herbst et al. (2025)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "1e715fb7f5f3d119cb5586deb412aac574740870ec77d006dddba63fd8e0f28b"
+    },
+    "11365950": {
+      "doi": "10.1038/s41368-024-00320-0",
+      "authors": "Chen et al. (2024)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "5b8fcf911ebae3b1fc69ac05e51da5e13d6028053b7c9675a34af93d38ba6ab6"
+    },
+    "11965299": {
+      "doi": "10.1038/s41368-025-00356-w",
+      "authors": "Zhong et al. (2025)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "55fa783e4e6e671fbfae8299f800eb026f0cabd942de8e4eb23245170ad1641a"
+    },
+    "12627268": {
+      "doi": "10.1111/cdoe.70001",
+      "authors": "Moharrami et al. (2025)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "e839121f1de17a44024d2f660590adba36a08165ee15ad17970ea10988c343f7"
+    },
+    "13263723": {
+      "doi": "10.1111/jcpe.70122",
+      "authors": "Tsilingaridis et al. (2026)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "656a48d17b668605a5d691de1a55ecd209d7e77b6788e55edc7996d1f1b5468b"
+    },
+    "12827795": {
+      "doi": "10.3389/fdmed.2025.1722375",
+      "authors": "Ramanathan et al. (2026)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "95a9081177c6be66daee158905d60a1c4774cc537d0562f049119237ed04d7f9"
+    },
+    "12529224": {
+      "doi": "10.1002/cre2.70242",
+      "authors": "Atieh et al. (2025)",
+      "quality": 0.7,
+      "allow_provider": true,
+      "paragraph_hash": "0fa7c19aeff9239e6512676f2899c7d22f5019af7ee00fd1a41443ef1a656856"
+    }
+  },
+  "subjects": {
+    "cariogram": ["Cariogram", "کاریوگرام"],
+    "cambra": ["CAMBRA", "کمبرا", "کامبرا"],
+    "difficulty": ["دشواری درمان پوسیدگی", "caries treatment difficulty"],
+    "deep_caries": ["deep caries", "پوسیدگی عمیق"],
+    "dentine_pulp": ["dentine", "dentin", "عاج"],
+    "indirect_cap": ["indirect pulp capping", "پوشش غیرمستقیم پالپ"],
+    "sdf_review": [
+      "SDF",
+      "silver diamine fluoride",
+      "دی‌آمین فلوراید نقره",
+      "مرور چتری",
+      "Seifo",
+      "سیفو"
+    ],
+    "fluoride_review": ["دو فلوراید", "فلوراید در کودکان", "Trieu", "fluorides", "sodium fluoride"],
+    "dentine_review": ["رنگ و سختی عاج", "dentine colour and hardness", "Hon"],
+    "cagetti": ["Cagetti", "کاگتی", "کاریوگرام کاهش‌یافته", "کاریوگرام کوتاه"],
+    "caries_comparison": ["Català-Benavent", "کاتالا", "سمافور پوسیدگی"],
+    "sdf_discoloration": ["SDF", "silver diamine fluoride", "دی‌آمین فلوراید نقره", "اس دی اف"],
+    "sdf_trials": ["Alqalaleef", "القالالیف", "کارآزمایی‌های دی‌آمین فلوراید نقره"],
+    "sdf_pediatric": ["Muntean", "مونتیان", "مونتئان"],
+    "sdf_ipc": ["Baghlaf", "باغلاف", "پوشش غیرمستقیم با دی‌آمین فلوراید نقره"],
+    "liners": ["cavity liners", "لاینر حفره", "لاینرها", "کوسان", "Kosan"],
+    "direct_cap": ["direct pulp capping", "پوشش مستقیم پالپ", "هربست", "Herbst"],
+    "endo_perio": [
+      "endo-periodontal",
+      "اندو پریو",
+      "ضایعه اندوپریو",
+      "ضایعات اندوپریو",
+      "ضایعات اندو پریودنتال"
+    ],
+    "ortho_perio": [
+      "periodontal orthodontics",
+      "ارتودنسی پریودنتال",
+      "ارتودنسی در بیماری پریودنتال",
+      "Zhong",
+      "ژونگ"
+    ],
+    "gingivitis": ["gingivitis", "ژنژیویت", "التهاب لثه"],
+    "gingivitis_review": ["Tsilingaridis", "مرور التهاب لثه در کودکان", "مرور ژنژیویت کودکان"],
+    "photo_review": [
+      "oral photographs",
+      "عکس‌های دهانی",
+      "تصاویر داخل دهانی",
+      "محرمی",
+      "Moharrami"
+    ],
+    "implant_diagnosis": [
+      "peri-implantitis",
+      "پری ایمپلنتایتیس",
+      "پری ایمپلنتیت",
+      "راماناتان",
+      "Ramanathan"
+    ],
+    "implant_levels": ["implant levels", "ایمپلنت سطح استخوان", "عتیه", "Atieh"]
+  },
+  "predicates": {
+    "factor_count": ["number of risk factors", "چند عامل خطر"],
+    "age_groups": ["age groups", "گروه‌های سنی"],
+    "grading": ["assessment grades", "ارزیابی", "درجه‌بندی"],
+    "radiographic_definition": ["radiographic definition", "تعریف رادیوگرافیک"],
+    "pulp_link": ["pulp connection", "ساختار ارتباط با پالپ"],
+    "definition": ["definition", "تعریف"],
+    "overlap_metric": ["overlap", "هم‌پوشانی", "همپوشانی"],
+    "review_count": ["systematic reviews", "چند مرور"],
+    "bias_tool": ["risk of bias", "خطر سوگیری"],
+    "reported_events": ["adverse events", "عوارض گزارش شده"],
+    "heterogeneity_metric": ["heterogeneity", "ناهمگنی"],
+    "eligibility": ["inclusion criteria", "معیارهای ورود"],
+    "display": ["chart", "نمودار", "نمایش خطر", "نمایش ریسک"],
+    "development": ["development history", "معرفی شد", "سازنده"],
+    "omitted": ["omitted variables", "متغیرهای حذف شده", "حذف شدند"],
+    "agreement": ["agreement statistic", "توافق", "همخوانی"],
+    "sampling": ["sample collection", "جمع‌آوری بزاق", "نمونه‌گیری"],
+    "staining": ["black staining", "سیاه شدن", "تغییر رنگ", "لکه سیاه", "سیاه‌شدن"],
+    "databases": ["databases searched", "پایگاه‌ها", "پایگاه‌های اطلاعاتی", "جستجو", "جست‌وجو"],
+    "registration": ["PROSPERO", "ثبت پروتکل", "ثبت شد"],
+    "exclusions": ["exclusion criteria", "معیارهای خروج", "کنار گذاشته شدند"],
+    "follow_up": ["follow up period", "مدت پیگیری", "دوره پیگیری"],
+    "outcomes": ["outcomes", "پیامدها", "پیامدهای اصلی"],
+    "pathways": ["communication pathways", "راه‌های ارتباطی", "مسیرهای ارتباطی"],
+    "classification": ["classification", "طبقه‌بندی", "رده‌بندی"],
+    "objective": ["objective", "هدف مطالعه", "هدف مرور", "هدف اجماع"],
+    "screening": ["study selection", "غربالگری", "انتخاب مطالعات"],
+    "indices": ["indices", "شاخص‌ها", "شاخص‌هایی"]
+  },
+  "edges": [
+    {
+      "paragraph": "8971510/Sec7/p1",
+      "subject": "cariogram",
+      "predicate": "factor_count",
+      "object": "nine_factors",
+      "passage_hash": "28874d85c37dc3f75e57b131648d3000e3e1d93acbceffd0a5c13890840d3f66"
+    },
+    {
+      "paragraph": "8971510/Sec6/p1",
+      "subject": "cambra",
+      "predicate": "age_groups",
+      "object": "age_groups_cambra",
+      "passage_hash": "dca9b7726d2329f3f767404d777d52821069c691e6e2e502719d1df3c3bac7d3"
+    },
+    {
+      "paragraph": "8971510/Sec10/p2",
+      "subject": "difficulty",
+      "predicate": "grading",
+      "object": "difficulty_grades",
+      "passage_hash": "c46cd85ff1e370934a51f29a58a05e7349f3c20c3272ca518fb61cbbea3b3e88"
+    },
+    {
+      "paragraph": "12987717/Sec7/p1",
+      "subject": "deep_caries",
+      "predicate": "radiographic_definition",
+      "object": "radiographic_extent",
+      "passage_hash": "bf1f2da53c5d48f6db2c5bdfb5ac0ef29edb9af39611ff463c08b97488d618cc"
+    },
+    {
+      "paragraph": "12987717/Sec9/p1",
+      "subject": "dentine_pulp",
+      "predicate": "pulp_link",
+      "object": "odontoblasts",
+      "passage_hash": "66ff436d5d815c28b98b372d4148a8fbda15c0d040b40207422cd3316d835a42"
+    },
+    {
+      "paragraph": "12987717/Sec13/p1",
+      "subject": "indirect_cap",
+      "predicate": "definition",
+      "object": "indirect_cap_definition",
+      "passage_hash": "2a35822bb9b6f8371cedc6c0e035ea7c255b0993996da94808a277bc88cc116a"
+    },
+    {
+      "paragraph": "6626340/Sec9/p1",
+      "subject": "sdf_review",
+      "predicate": "overlap_metric",
+      "object": "cca",
+      "passage_hash": "60a604caf9afef9f964219b9e2c80a8307c2d1f980f51b4e3d676d2689c8a801"
+    },
+    {
+      "paragraph": "6626340/Sec19/p1",
+      "subject": "sdf_review",
+      "predicate": "review_count",
+      "object": "eleven",
+      "passage_hash": "c54f638666b17aeccbb1a95bec01e7fdc530eab3b6e0c7e8d3e0ec4a5602bc43"
+    },
+    {
+      "paragraph": "6626340/Sec10/p1",
+      "subject": "sdf_review",
+      "predicate": "bias_tool",
+      "object": "robis",
+      "passage_hash": "0b54e69dcdfa2e1a41595e5becc1c73a1b252eb071380f3fa2ac8535cc9e7efc"
+    },
+    {
+      "paragraph": "6626340/FPar5/p1",
+      "subject": "sdf_review",
+      "predicate": "reported_events",
+      "object": "sdf_events",
+      "passage_hash": "ffa8a3c9681bc8b719b64d267ec7ff648834550ef3d92e15f934982bf1855462"
+    },
+    {
+      "paragraph": "6376061/Sec8/p1",
+      "subject": "fluoride_review",
+      "predicate": "heterogeneity_metric",
+      "object": "heterogeneity_tests",
+      "passage_hash": "825fb2d60c68d7e1dc08080e7c8514327f11bc586c9762d335e827fd17c218bc",
+      "population": "child"
+    },
+    {
+      "paragraph": "6484026/Sec4/p1",
+      "subject": "dentine_review",
+      "predicate": "eligibility",
+      "object": "dentine_criteria",
+      "passage_hash": "2b5243ab63cdc7b5a0930dc209985d1b1af2c5d3830932556646ab3575103290"
+    },
+    {
+      "paragraph": "11969287/section-1/p2",
+      "subject": "cariogram",
+      "predicate": "development",
+      "object": "cariogram_development",
+      "passage_hash": "c0eae3257cdcdbd8f094d47cc528389b22ba1e3b94a22dfd51390081fedbf0ad"
+    },
+    {
+      "paragraph": "11969287/section-2/p7",
+      "subject": "cariogram",
+      "predicate": "display",
+      "object": "cariogram_display",
+      "passage_hash": "9d68f742d645afd05f12d7e91be84f29cf7639e1164be14f05964858dc1768d8",
+      "statement": [0, 110]
+    },
+    {
+      "paragraph": "12347080/sec1-jcm-14-05378/p6",
+      "subject": "cariogram",
+      "predicate": "display",
+      "object": "cariogram_display",
+      "passage_hash": "d864d0fe8aed1b8a3cbae71750a47cfbf07c13a537ae813de74fc295d68316da",
+      "statement": [0, 325]
+    },
+    {
+      "paragraph": "9231745/sec008/p2",
+      "subject": "cariogram",
+      "predicate": "display",
+      "object": "cariogram_display",
+      "passage_hash": "2825ed638fab30499c796b290b939b079aafbb763e5f38e47e6a78ac64c48baa",
+      "statement": [0, 189]
+    },
+    {
+      "paragraph": "9231745/sec003/p4",
+      "subject": "cagetti",
+      "predicate": "omitted",
+      "object": "cagetti_omitted",
+      "passage_hash": "8b0f10c23ef5e0217a58238727c5524c453c221086fdf40bf9f6345d9adc7ee3"
+    },
+    {
+      "paragraph": "9231745/sec006/p1",
+      "subject": "cagetti",
+      "predicate": "agreement",
+      "object": "cagetti_agreement",
+      "passage_hash": "3203067abe712ab8d546ff8ef6825ba35fdb244e443e12bdef4b5b570a51422e"
+    },
+    {
+      "paragraph": "12347080/sec1-jcm-14-05378/p4",
+      "subject": "cambra",
+      "predicate": "development",
+      "object": "cambra_development",
+      "passage_hash": "4a4553ec7a99b4e2e710d46c8c001b99c640e9765b720b8579c9cfbde38a1372"
+    },
+    {
+      "paragraph": "12347080/sec2dot5-jcm-14-05378/p1",
+      "subject": "caries_comparison",
+      "predicate": "sampling",
+      "object": "caries_comparison_sampling",
+      "passage_hash": "853aa1e8e34df42dbb790a2989717fae1498c134c3a82aebfe79e51905dc9073"
+    },
+    {
+      "paragraph": "11628507/s4/p3",
+      "subject": "sdf_discoloration",
+      "predicate": "staining",
+      "object": "sdf_discoloration_staining",
+      "passage_hash": "093c93bcab3a6d9f8625763f6d90694a5e8f4b3ea9df680311bec90776870b01",
+      "statement": [351, 629]
+    },
+    {
+      "paragraph": "10558611/sec1/p4",
+      "subject": "sdf_discoloration",
+      "predicate": "staining",
+      "object": "sdf_discoloration_staining",
+      "passage_hash": "7cdfd475db3ae6afcdc4a90567c8e6eed5a112d562aa734b9ae0f85f9788cc4c",
+      "statement": [793, 989]
+    },
+    {
+      "paragraph": "11628507/s2b/p1",
+      "subject": "sdf_trials",
+      "predicate": "databases",
+      "object": "sdf_trials_databases",
+      "passage_hash": "29a95031a188ea6c068256f5f14363b15f5152220dcab604f4a78a86e36cca9b"
+    },
+    {
+      "paragraph": "11628507/s2c/p1",
+      "subject": "sdf_trials",
+      "predicate": "eligibility",
+      "object": "sdf_trials_eligibility",
+      "passage_hash": "6d6583fe38d94e507285137146748d6dbb47ef02082b4a0e8a3c34fc7ff161f5"
+    },
+    {
+      "paragraph": "11628507/s2f/p1",
+      "subject": "sdf_trials",
+      "predicate": "bias_tool",
+      "object": "sdf_trials_bias_tool",
+      "passage_hash": "18cceeaefb62fd2e9b5931f5a1456116c62e5147f8dcb139867470853514490e"
+    },
+    {
+      "paragraph": "11049537/sec2-children-11-00499/p1",
+      "subject": "sdf_pediatric",
+      "predicate": "databases",
+      "object": "sdf_pediatric_databases",
+      "passage_hash": "fdb35ea500274ee366bf64074c5cc7a6c34db3b391493942b6fe35bdcc712224"
+    },
+    {
+      "paragraph": "11049537/sec2dot1-children-11-00499/p1",
+      "subject": "sdf_pediatric",
+      "predicate": "eligibility",
+      "object": "sdf_pediatric_eligibility",
+      "passage_hash": "f950e80ca7e827bef488ae0f294025d5ab8b9f5e42b7481bf9e7f58258a6e053"
+    },
+    {
+      "paragraph": "10558611/sec2.2/p1",
+      "subject": "sdf_ipc",
+      "predicate": "databases",
+      "object": "sdf_ipc_databases",
+      "passage_hash": "49a96bfed7cb1b38d1c86e2f962b0358b374da70441248a7db678ed90bd57ac1"
+    },
+    {
+      "paragraph": "10558611/sec2.1/p2",
+      "subject": "sdf_ipc",
+      "predicate": "exclusions",
+      "object": "sdf_ipc_exclusions",
+      "passage_hash": "415615c8157bbfb7aeb63e206e543e734faa4acdad5caa1fad058b4b0d3d3872"
+    },
+    {
+      "paragraph": "12552239/Sec3/p1",
+      "subject": "liners",
+      "predicate": "registration",
+      "object": "liners_registration",
+      "passage_hash": "6d0b1e075fac2866789bb57b88224f3616897ca8a1f7b4fd4401e204b77fb030"
+    },
+    {
+      "paragraph": "12552239/Sec4/p7",
+      "subject": "liners",
+      "predicate": "follow_up",
+      "object": "liners_follow_up",
+      "passage_hash": "f47e4b5a0f03bc7ca877a93c86c5a77df126a475e31e1632b8a41fd03f0f53fc"
+    },
+    {
+      "paragraph": "12552239/Sec9/p1",
+      "subject": "liners",
+      "predicate": "eligibility",
+      "object": "liners_eligibility",
+      "passage_hash": "56b1c5d8bdd2f14303c9e1e2b78489f2b9320683742eb8b4103eaacfab450c2a"
+    },
+    {
+      "paragraph": "12552239/Sec10/p1",
+      "subject": "liners",
+      "predicate": "exclusions",
+      "object": "liners_exclusions",
+      "passage_hash": "2f3893c84ab279817ad26857585162cde976b315cc9e6453eea9a46becf6d9b9"
+    },
+    {
+      "paragraph": "12254524/iej14256-sec-0009/p1",
+      "subject": "direct_cap",
+      "predicate": "databases",
+      "object": "direct_cap_databases",
+      "passage_hash": "59221af3e5b117834d528f38cc13abaaf18793f93ecc58fd3c69699d3a6630f9"
+    },
+    {
+      "paragraph": "12254524/iej14256-sec-0010/p1",
+      "subject": "direct_cap",
+      "predicate": "eligibility",
+      "object": "direct_cap_eligibility",
+      "passage_hash": "b143b4c0ac04461510ea9840c13a9f1fe89df333e7d8831b90a12e349772eaaf"
+    },
+    {
+      "paragraph": "12254524/iej14256-sec-0011/p1",
+      "subject": "direct_cap",
+      "predicate": "exclusions",
+      "object": "direct_cap_exclusions",
+      "passage_hash": "b0b33c76d0a8ebc0d79818a7e67ed38900d0cfe39f852a4fb059100ad75a067a"
+    },
+    {
+      "paragraph": "11365950/Sec1/p1",
+      "subject": "endo_perio",
+      "predicate": "definition",
+      "object": "endo_perio_definition",
+      "passage_hash": "b02fc6b6191e94eb2676564c428b8cc9a269d0222075fa2e5525cdf9031a870e"
+    },
+    {
+      "paragraph": "11365950/Sec3/p1",
+      "subject": "endo_perio",
+      "predicate": "pathways",
+      "object": "endo_perio_pathways",
+      "passage_hash": "3ff80b7b339a876ec8359038b217a8f00f9f1940e628cbc2bc3887b4570d0a84"
+    },
+    {
+      "paragraph": "11365950/Sec7/p1",
+      "subject": "endo_perio",
+      "predicate": "classification",
+      "object": "endo_perio_classification",
+      "passage_hash": "8c7cd166ef37edc9f93da375b7b467fbfa9f988838af45d474822c5517eebdeb"
+    },
+    {
+      "paragraph": "11965299/Sec1/p4",
+      "subject": "ortho_perio",
+      "predicate": "objective",
+      "object": "ortho_perio_objective",
+      "passage_hash": "16333947e3656532278a2e15fc05b1127f7ff3d4a16aa9dba201f2f79b63cbd6"
+    },
+    {
+      "paragraph": "11965299/Sec1/p1",
+      "subject": "gingivitis",
+      "predicate": "definition",
+      "object": "gingivitis_definition",
+      "passage_hash": "3c58126ddddbe54f1e7e1dcccf22687cdc001f07d63fd632343968710718733a",
+      "statement": [223, 375]
+    },
+    {
+      "paragraph": "13263723/jcpe70122-sec-0005/p2",
+      "subject": "gingivitis",
+      "predicate": "definition",
+      "object": "gingivitis_definition",
+      "passage_hash": "e7649e6bb938d0eb7be74faa5b5ceb96b8896da325390431cdebd8966cf493b4",
+      "statement": [0, 185]
+    },
+    {
+      "paragraph": "13263723/jcpe70122-sec-0009/p1",
+      "subject": "gingivitis_review",
+      "predicate": "databases",
+      "object": "gingivitis_review_databases",
+      "passage_hash": "65cc9e71732ee80da4822f5fe45a58d3b6544dd4fdbd44e11448bc52e36ef383"
+    },
+    {
+      "paragraph": "13263723/jcpe70122-sec-0011/p1",
+      "subject": "gingivitis_review",
+      "predicate": "bias_tool",
+      "object": "gingivitis_review_bias_tool",
+      "passage_hash": "4c409da571a732261a546e460ece3b1272e619e03bec00c85b9e93b2eb96e92b"
+    },
+    {
+      "paragraph": "13263723/jcpe70122-sec-0013/p2",
+      "subject": "gingivitis_review",
+      "predicate": "indices",
+      "object": "gingivitis_review_indices",
+      "passage_hash": "a0448175225c888e4866d1584a3e774ad174f8adb2de9ce386ff86ee10ebbdf4"
+    },
+    {
+      "paragraph": "12627268/cdoe70001-sec-0007/p1",
+      "subject": "photo_review",
+      "predicate": "registration",
+      "object": "photo_review_registration",
+      "passage_hash": "dedec6ab48e1b674ede2e4b37775f2ab9d599a4b935d20059161e5e20cbb1ffa"
+    },
+    {
+      "paragraph": "12627268/cdoe70001-sec-0008/p1",
+      "subject": "photo_review",
+      "predicate": "databases",
+      "object": "photo_review_databases",
+      "passage_hash": "4e8688d8c80dfef03d55a71d17ae9644eade71a2bc1df6b3065d79debd7fc507"
+    },
+    {
+      "paragraph": "12627268/cdoe70001-sec-0009/p1",
+      "subject": "photo_review",
+      "predicate": "eligibility",
+      "object": "photo_review_eligibility",
+      "passage_hash": "7921d493138996212b988d4c24a4494816b447d85a078f28c25ed3b6dec49ab6"
+    },
+    {
+      "paragraph": "12627268/cdoe70001-sec-0009/p2",
+      "subject": "photo_review",
+      "predicate": "exclusions",
+      "object": "photo_review_exclusions",
+      "passage_hash": "69dd6b9088f953d27e14337b661275f1d7a1e4ddae60566df3bdb958be8c2902"
+    },
+    {
+      "paragraph": "12827795/s1/p2",
+      "subject": "implant_diagnosis",
+      "predicate": "definition",
+      "object": "implant_diagnosis_definition",
+      "passage_hash": "8cb0f70737ae4caaa177a714e6bff5eff326b99bbf055d971fab0e12d5d1534c"
+    },
+    {
+      "paragraph": "12827795/s2c/p1",
+      "subject": "implant_diagnosis",
+      "predicate": "databases",
+      "object": "implant_diagnosis_databases",
+      "passage_hash": "253fe5a998b862d2c7e81d7d5ee7d7d1ce3bfd6f52074cdd330c1a5a28b56e9b"
+    },
+    {
+      "paragraph": "12827795/s3/p1",
+      "subject": "implant_diagnosis",
+      "predicate": "screening",
+      "object": "implant_diagnosis_screening",
+      "passage_hash": "9e304ca118567e91a18c53fe225fb4af7a35114a4ffe6acadd85a3036f9dfcef"
+    },
+    {
+      "paragraph": "12529224/cre270242-sec-0070/p5",
+      "subject": "implant_levels",
+      "predicate": "outcomes",
+      "object": "implant_levels_outcomes",
+      "passage_hash": "107347c9c8a0f41a62f1d2a16f883a8c49603eab0da92170b188d645db34077a"
+    },
+    {
+      "paragraph": "12529224/cre270242-sec-0070/p7",
+      "subject": "implant_levels",
+      "predicate": "registration",
+      "object": "implant_levels_registration",
+      "passage_hash": "be71a946fc5967ffe201f3e66056583afdcc756eb6fb2ede3e00ce944fbb3ec2"
+    },
+    {
+      "paragraph": "12529224/cre270242-sec-0080/p1",
+      "subject": "implant_levels",
+      "predicate": "eligibility",
+      "object": "implant_levels_eligibility",
+      "passage_hash": "403ebdf30fa37c7b53cd6cbda2ec5bbcc0269e7e33fa5441873d3a4ed2104595"
+    },
+    {
+      "paragraph": "12529224/cre270242-sec-0140/p1",
+      "subject": "implant_levels",
+      "predicate": "bias_tool",
+      "object": "implant_levels_bias_tool",
+      "passage_hash": "fc64c878c5d1b75c01ee16d58afda1a6439d8221ee431dd23088a7061cf010ac"
+    }
+  ]
+}
