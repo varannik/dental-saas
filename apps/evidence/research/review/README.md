@@ -4,6 +4,8 @@ This is a **candidate bank for expert review**. The 100 Persian questions are or
 
 ## What to open
 
+For independent review, send the assigned forms with the one-page instructions in [Persian](../../docs/Reviewer-Quickstart-FA.pdf) or [English](../../docs/Reviewer-Quickstart-EN.pdf). Keep the illustrated walkthrough and model comparisons for after the review.
+
 | File                                                                             | Intended use                                                                                                                                                      |
 | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Reviewer 1](packets/reviewer-1.csv)                                             | Review all 100 questions in shuffled order.                                                                                                                       |

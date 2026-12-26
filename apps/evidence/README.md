@@ -4,6 +4,17 @@ This standalone Python service implements the first thesis experiment. Open the 
 
 **For research with public or synthetic material only.** Do not enter patient information. This prototype has no patient connection, identity redaction, clinical approval or production access controls. It never executes a clinic command. Provider-side storage and billing are governed separately.
 
+## Guides for dentists
+
+The five-page guide uses screenshots from the lab to walk through a paper search, a spoken question and a citation check. For a blinded review, give the dentist the one-page instructions and their assigned forms. Save the full walkthrough for after independent ratings are submitted.
+
+| Language | Illustrated guide                | Editable guide                     | Blinded review instructions                 |
+| -------- | -------------------------------- | ---------------------------------- | ------------------------------------------- |
+| فارسی    | [PDF](docs/Dentist-Guide-FA.pdf) | [Word](docs/Dentist-Guide-FA.docx) | [یک صفحه](docs/Reviewer-Quickstart-FA.pdf)  |
+| English  | [PDF](docs/Dentist-Guide-EN.pdf) | [Word](docs/Dentist-Guide-EN.docx) | [One page](docs/Reviewer-Quickstart-EN.pdf) |
+
+The PDF embeds the fonts for printing. The editable Persian edition uses Vazirmatn. The local link in the guides works on the computer running the lab.
+
 The [review kit](research/review/README.md) contains 100 draft Persian questions, two randomized reference forms, a source register and blank forms for reviewing assertions and pairs. Scores and system names are hidden from the reviewers.
 
 ## Search 19 dental papers
