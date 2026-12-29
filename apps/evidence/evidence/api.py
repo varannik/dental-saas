@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
+import httpx
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
@@ -15,7 +16,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 
 from .calibration import configured_calibration
+from .changes import Edit, EditBody, read_edit
 from .experiments import DEMO_QUESTION, FixtureAPI, compare
+from .explain import CONSTANTS, explain
 from .pipeline import Result, ServiceError
 from .providers import Providers, Settings, http_client
 from .runtime import ask_question, open_index
@@ -64,6 +67,27 @@ def create_app(
 
     app = FastAPI(title="Evidence service", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
+    app.state.reopening = asyncio.Lock()
+    # The editor has the write access that this service does without.
+    editor = os.getenv("EVIDENCE_EDITOR_URL", "").rstrip("/") if database else ""
+
+    def research():
+        if not app.state.index:
+            raise ServiceError("INDEX_NOT_CONFIGURED", 503)
+        return app.state.index
+
+    async def ask_editor(method: str, path: str, **options) -> dict:
+        if not editor:
+            raise ServiceError("EDITOR_NOT_CONFIGURED", 503)
+        try:
+            async with httpx.AsyncClient(timeout=15, trust_env=False) as client:
+                reply = await client.request(method, editor + path, **options)
+                body = reply.json()
+        except (httpx.HTTPError, ValueError):
+            raise ServiceError("EDITOR_UNAVAILABLE", 503) from None
+        if reply.status_code >= 400:
+            raise ServiceError(body.get("detail", "EDITOR_UNAVAILABLE"), reply.status_code)
+        return body
 
     @app.exception_handler(ServiceError)
     async def error(request: Request, exc: ServiceError) -> JSONResponse:
@@ -109,10 +133,56 @@ def create_app(
     @app.post("/evidence/search")
     async def search(body: Question) -> dict:
         """Local public-paper lookup only. No transcription, analysis or generation API."""
-        index = app.state.index
-        if not index:
-            raise ServiceError("INDEX_NOT_CONFIGURED", 503)
-        return await asyncio.to_thread(index.inspect, body.question)
+        return await asyncio.to_thread(research().inspect, body.question)
+
+    @app.get("/evidence/library")
+    async def library() -> dict:
+        return await asyncio.to_thread(research().library)
+
+    @app.get("/evidence/library/{source_id}")
+    async def paper(source_id: str) -> list[dict]:
+        index = research()
+        if source_id not in index.corpus.sources:
+            raise ServiceError("UNKNOWN_PAPER", 404)
+        return await asyncio.to_thread(index.passages, source_id)
+
+    @app.get("/evidence/method")
+    def method() -> dict:
+        return CONSTANTS
+
+    @app.post("/evidence/explain")
+    async def calculation(body: Question) -> dict:
+        """The scores of all six arms for one question. Local, no answer is written."""
+        return await asyncio.to_thread(explain, research(), body.question)
+
+    @app.post("/evidence/probe")
+    async def search_test() -> dict:
+        from .index import probe
+
+        return await asyncio.to_thread(probe, research())
+
+    @app.get("/evidence/edit")
+    async def edit_state() -> dict:
+        """What the editor is doing. Opens a finished collection before reporting it."""
+        if not editor:
+            return {"enabled": False}
+        state = await ask_editor("GET", "/state")
+        async with app.state.reopening:
+            index = research()
+            if state["version"] and state["version"] != index.corpus.version:
+                app.state.index = await asyncio.to_thread(
+                    index.reopen, state["version"]
+                )
+        return {"enabled": True, **state}
+
+    @app.post("/evidence/edit", status_code=202, dependencies=[Depends(authorize)])
+    async def edit(change: Annotated[Edit, Depends(read_edit)]) -> dict:
+        return await ask_editor(
+            "POST",
+            "/edit",
+            json=EditBody(edit=change).model_dump(mode="json"),
+            headers={"Authorization": f"Bearer {settings.token}"},
+        )
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:

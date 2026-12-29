@@ -14,9 +14,17 @@ from neo4j.exceptions import DriverError, Neo4jError
 from pgvector import Vector
 from psycopg.types.json import Jsonb
 
+from .changes import FILE, Changes, load, manifest, merge
 from .corpus import DATA, E5, REVISION, ROOT, collection, digest, fetch
 from .nli import MODEL, Classifier, compile_pairs, fetch_nli
-from .pipeline import Retrieval, ServiceError, linked, normalize, pair_matrix
+from .pipeline import (
+    Retrieval,
+    ServiceError,
+    graph_relevance,
+    linked,
+    normalize,
+    pair_matrix,
+)
 from .schema import Analysis, Assertion, Passage, Snapshot
 
 SQL = Path(__file__).parent / "sql"
@@ -150,6 +158,15 @@ def publish(corpus: Snapshot, passages: list[Passage], encoder: E5) -> None:
                 "INSERT INTO kb.snapshots(version,content,digest,encoder) VALUES (%s,%s,%s,%s)",
                 (corpus.version, corpus.model_dump_json(), corpus.digest, REVISION),
             )
+            # An ID covers the paper, the place and the text, so its vector can be used again.
+            known = dict(
+                db.execute(
+                    """SELECT DISTINCT ON (p.id) p.id, p.embedding::text
+                    FROM kb.passages p JOIN kb.snapshots s USING (version)
+                    WHERE s.encoder=%s AND p.id = ANY(%s) ORDER BY p.id""",
+                    (REVISION, [p.id for p in passages]),
+                ).fetchall()
+            )
             with db.cursor() as cur:
                 cur.executemany(
                     "INSERT INTO kb.sources VALUES (%s,%s,%s)",
@@ -168,7 +185,10 @@ def publish(corpus: Snapshot, passages: list[Passage], encoder: E5) -> None:
                             p.source_id,
                             p.anchor,
                             p.passage,
-                            Vector(encoder.vector("passage: " + p.passage)).to_text(),
+                            known.get(p.id)
+                            or Vector(
+                                encoder.vector("passage: " + p.passage)
+                            ).to_text(),
                         )
                         for p in passages
                     ),
@@ -189,17 +209,14 @@ def publish(corpus: Snapshot, passages: list[Passage], encoder: E5) -> None:
         project(driver, corpus)
 
 
-def build_index() -> dict:
-    manifest = json.loads((DATA / "expanded.json").read_text())
-    fetch(manifest)
+def build_index(changes: Changes | None = None) -> dict:
+    changes = load() if changes is None else changes
+    active = merge(manifest(), changes)
+    fetch(active)
     fetch_nli()
     encoder = E5()
-    corpus, passages = collection(manifest, encoder)
-    spans = {
-        a.id: tuple(row["statement"])
-        for a, row in zip(corpus.assertions, manifest["edges"], strict=True)
-        if "statement" in row
-    }
+    edits = changes.model_dump(mode="json") if changes != Changes() else None
+    corpus, passages, spans = collection(active, encoder, edits)
     scores = compile_pairs(corpus.assertions, spans, Classifier())
     observations = [s.model_dump() for s in scores]
     version = "research-" + digest([corpus.version, MODEL, observations])
@@ -214,6 +231,12 @@ def build_index() -> dict:
         )
     )
     publish(corpus, passages, encoder)
+    if edits:
+        pending = FILE.with_suffix(".tmp")
+        pending.write_text(changes.model_dump_json(indent=2))
+        pending.replace(FILE)
+    else:
+        FILE.unlink(missing_ok=True)
     # Never copy the owner password into the serving environment.
     temporary = ROOT / "runtime.tmp"
     temporary.write_text(
@@ -252,8 +275,9 @@ class Hit:
 
 
 class ResearchIndex:
-    def __init__(self):
-        version = credential("SNAPSHOT")
+    def __init__(self, version: str | None = None, base: "ResearchIndex | None" = None):
+        """`base` is an open index whose model and graph connection can be shared."""
+        version = version or credential("SNAPSHOT")
         with postgres() as db:
             row = db.execute(
                 "SELECT content,digest,encoder FROM kb.snapshots WHERE version=%s",
@@ -283,14 +307,18 @@ class ResearchIndex:
             self.count = db.execute(
                 "SELECT count(*) FROM kb.passages WHERE version=%s", (version,)
             ).fetchone()[0]
-        self.encoder = E5()
-        self.lock = threading.Lock()
-        self.driver = graph()
+        self.encoder = base.encoder if base else E5()
+        self.lock = base.lock if base else threading.Lock()
+        self.driver = base.driver if base else graph()
         try:
             verify_graph(self.driver, self.corpus)
         except Exception:
-            self.close()
+            if not base:
+                self.close()
             raise
+
+    def reopen(self, version: str) -> "ResearchIndex":
+        return ResearchIndex(version, self)
 
     def close(self):
         self.driver.close()
@@ -352,23 +380,70 @@ class ResearchIndex:
         ranks = {h.passage.id: h.score for h in hits}
         return Retrieval(
             {h.passage.id: h.score for h in hits[:30]},
-            {i: 0.7 * ranks.get(i, 0.0) + 0.3 for i in ids},
+            {i: graph_relevance(ranks.get(i, 0.0)) for i in ids},
             tuple(h.passage for h in hits[:30]),
         )
 
-    def inspect(self, question: str) -> dict:
-        hits = self.search(question)
+    def matches(self, question: str) -> list[Assertion]:
+        """Relations whose topic, and relation if one is named, occur in the question."""
         predicates = {
             key
             for key, aliases in self.corpus.predicates.items()
             if linked(question, aliases)
         }
-        slots = [
-            a.slot.model_dump_json()
+        return [
+            a
             for a in self.corpus.assertions
             if linked(question, self.corpus.subjects[a.slot.subject])
             and (not predicates or a.slot.predicate in predicates)
         ]
+
+    def passages(self, source_id: str) -> list[dict]:
+        try:
+            with postgres() as db:
+                rows = db.execute(
+                    """SELECT id, anchor, passage FROM kb.passages
+                    WHERE version=%s AND source_id=%s ORDER BY id""",
+                    (self.corpus.version, source_id),
+                ).fetchall()
+        except psycopg.Error:
+            raise ServiceError("SEARCH_UNAVAILABLE", 503) from None
+        return [dict(zip(("id", "anchor", "passage"), row, strict=True)) for row in rows]
+
+    def library(self) -> dict:
+        """Everything the lab shows about the collection, except the unannotated passages."""
+        try:
+            with postgres() as db:
+                counts = dict(
+                    db.execute(
+                        """SELECT source_id, count(*) FROM kb.passages
+                        WHERE version=%s GROUP BY source_id""",
+                        (self.corpus.version,),
+                    ).fetchall()
+                )
+        except psycopg.Error:
+            raise ServiceError("SEARCH_UNAVAILABLE", 503) from None
+        pairs = pair_matrix(self.corpus, self.corpus.assertions)
+        return {
+            "version": self.corpus.version,
+            "nli_model": self.corpus.nli_model,
+            "sources": {
+                key: {**source.model_dump(), "passages": counts.get(key, 0)}
+                for key, source in self.corpus.sources.items()
+            },
+            "subjects": self.corpus.subjects,
+            "predicates": self.corpus.predicates,
+            "assertions": [a.model_dump() for a in self.corpus.assertions],
+            "pairs": [
+                p.model_dump()
+                for p in pairs
+                if p.inference or p.label == "contradictory"
+            ],
+        }
+
+    def inspect(self, question: str) -> dict:
+        hits = self.search(question)
+        slots = [a.slot.model_dump_json() for a in self.matches(question)]
         try:
             graph_ids = verify_graph(self.driver, self.corpus, slots) if slots else []
         except (DriverError, Neo4jError):

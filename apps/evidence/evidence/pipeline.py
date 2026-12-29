@@ -32,6 +32,12 @@ DB_PIPELINE = "e5-pgvector-neo4j-nli-dev-2"
 MAX_CONTEXT = 6
 MIN_SELECTION = 0.30
 LOW, HIGH = 0.45, 0.80
+WEIGHTS = {"relevance": 0.45, "corroboration": 0.20, "quality": 0.35, "conflict": 0.40}
+GRAPH_TEXT, GRAPH_MATCH = 0.7, 0.3
+
+
+def graph_relevance(fused: float) -> float:
+    return GRAPH_TEXT * fused + GRAPH_MATCH
 
 
 @dataclass(frozen=True)
@@ -158,7 +164,7 @@ def retrieve(
     wanted = set(analysis.slots)
     # Retrieve both polarities even if one lacks lexical overlap. No query-generated code.
     return {
-        item.id: 0.7 * text.get(item.id, 0.0) + 0.3
+        item.id: graph_relevance(text.get(item.id, 0.0))
         for item in corpus.assertions
         if item.slot in wanted and linked(question, corpus.subjects[item.slot.subject])
     }
@@ -206,7 +212,12 @@ def pair_matrix(corpus: Snapshot, entries: tuple[Assertion, ...]) -> tuple[Pair,
 def selection_score(
     relevance: float, corroboration: float, quality: float, conflict: int
 ) -> float:
-    return 0.45 * relevance + 0.20 * corroboration + 0.35 * quality - 0.40 * conflict
+    return (
+        WEIGHTS["relevance"] * relevance
+        + WEIGHTS["corroboration"] * corroboration
+        + WEIGHTS["quality"] * quality
+        - WEIGHTS["conflict"] * conflict
+    )
 
 
 def select(
@@ -353,22 +364,16 @@ def render(claims: tuple[Claim, ...], tier: Tier, reason: str) -> str:
     return "\n".join(lines)
 
 
-async def run(
+def weigh(
     question: str,
     analysis: Analysis,
     corpus: Snapshot,
-    api: TextAPI,
-    arm: Arm = "D",
+    arm: Arm,
     *,
     retrieval: Retrieval | None = None,
     calibration: Calibration | None = None,
-) -> Result:
-    pipeline = DB_PIPELINE if retrieval is not None else PIPELINE
-    profile = fingerprint(
-        json.dumps([pipeline, corpus.digest, api.model, getattr(api, "profile", "")])
-    )
-    if calibration and calibration.profile != profile:
-        raise ServiceError("CALIBRATION_PROFILE_MISMATCH", 503)
+) -> tuple[tuple[Candidate, ...], tuple[Pair, ...], Confidence | None, Tier, str]:
+    """Every calculation before the answer is written. The lab shows this same result."""
     confidence = None
     tier: Tier = "unrestricted"
     reason = "POLICY_DISABLED"
@@ -387,9 +392,9 @@ async def run(
         else:
             ranks = retrieval.graph
     candidates, pairs = select(corpus, ranks, arm, passages)
-    chosen = tuple(c for c in candidates if c.disposition == "selected")
-    ids = tuple(c.evidence.id for c in chosen)
     if arm in ("C", "D") and tier != "abstain":
+        chosen = tuple(c for c in candidates if c.disposition == "selected")
+        ids = {c.evidence.id for c in chosen}
         # C only sees the packed context. D must remember opponents excluded by selection.
         ledger = (
             pairs
@@ -399,6 +404,35 @@ async def run(
         confidence, tier, reason = policy(
             analysis.slots, chosen, ledger, corpus, calibration
         )
+    return candidates, pairs, confidence, tier, reason
+
+
+async def run(
+    question: str,
+    analysis: Analysis,
+    corpus: Snapshot,
+    api: TextAPI,
+    arm: Arm = "D",
+    *,
+    retrieval: Retrieval | None = None,
+    calibration: Calibration | None = None,
+) -> Result:
+    pipeline = DB_PIPELINE if retrieval is not None else PIPELINE
+    profile = fingerprint(
+        json.dumps([pipeline, corpus.digest, api.model, getattr(api, "profile", "")])
+    )
+    if calibration and calibration.profile != profile:
+        raise ServiceError("CALIBRATION_PROFILE_MISMATCH", 503)
+    candidates, pairs, confidence, tier, reason = weigh(
+        question,
+        analysis,
+        corpus,
+        arm,
+        retrieval=retrieval,
+        calibration=calibration,
+    )
+    chosen = tuple(c for c in candidates if c.disposition == "selected")
+    ids = tuple(c.evidence.id for c in chosen)
 
     context = context_json(chosen)
     generated = tier != "abstain"

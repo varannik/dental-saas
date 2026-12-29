@@ -47,16 +47,24 @@ def download(url: str, path: Path, expected: str | None = None) -> None:
     temporary.replace(path)
 
 
+def paper_path(number: str) -> Path:
+    return ROOT / "papers" / f"{number}.xml"
+
+
+def fetch_paper(number: str) -> None:
+    path = paper_path(number)
+    if not path.exists():
+        download(
+            "https://pmc.ncbi.nlm.nih.gov/api/oai/v1/mh/"
+            f"?verb=GetRecord&identifier=oai:pubmedcentral.nih.gov:{number}&metadataPrefix=pmc",
+            path,
+        )
+        time.sleep(1)
+
+
 def fetch(manifest: dict) -> None:
     for number in manifest["papers"]:
-        path = ROOT / "papers" / f"{number}.xml"
-        if not path.exists():
-            download(
-                "https://pmc.ncbi.nlm.nih.gov/api/oai/v1/mh/"
-                f"?verb=GetRecord&identifier=oai:pubmedcentral.nih.gov:{number}&metadataPrefix=pmc",
-                path,
-            )
-            time.sleep(1)
+        fetch_paper(number)
     for name, expected in WEIGHTS.items():
         download(
             f"https://huggingface.co/intfloat/multilingual-e5-small/resolve/{REVISION}/onnx/{name}",
@@ -79,6 +87,26 @@ def prose(node: ET.Element) -> str:
             pieces.append(prose(child))
         pieces.append(child.tail or "")
     return "".join(pieces)
+
+
+def read_record(xml: bytes) -> tuple[str, str]:
+    """The DOI and a short citation such as "Paul et al. (2025)", as the record states them."""
+    root = ET.fromstring(xml)
+    for node in root.iter():
+        node.tag = node.tag.split("}")[-1]
+    meta = root.find(".//article/front/article-meta")
+    if meta is None:
+        raise ValueError("Missing article")
+    doi = meta.findtext("article-id[@pub-id-type='doi']")
+    years = [int(y.text) for y in meta.findall("pub-date/year") if y.text]
+    names = [
+        n.text for n in meta.findall("contrib-group/contrib/name/surname") if n.text
+    ]
+    if not doi or not years or not names:
+        raise ValueError("Incomplete article record")
+    if len(names) > 2:
+        names = [names[0] + " et al."]
+    return doi, f"{' & '.join(names)} ({min(years)})"
 
 
 def parse_paper(xml: bytes, number: str, doi: str) -> tuple[str, dict[str, str]]:
@@ -179,12 +207,18 @@ def chunks(text: str, encoder: E5):
             start += 1
 
 
-def collection(manifest: dict, encoder: E5) -> tuple[Snapshot, list[Passage]]:
+def collection(
+    manifest: dict, encoder: E5, edits: dict | None = None
+) -> tuple[Snapshot, list[Passage], dict[str, tuple[int, int]]]:
+    """Returns the snapshot, its passages and the statement offsets of the relations.
+
+    `edits` holds relations added in the lab and the IDs of relations removed there.
+    """
     passages = []
     sources = {}
     first: dict[str, Passage] = {}
     for number, info in manifest["papers"].items():
-        xml = (ROOT / "papers" / f"{number}.xml").read_bytes()
+        xml = paper_path(number).read_bytes()
         title, paragraphs = parse_paper(xml, number, info["doi"])
         if digest(paragraphs) != info["paragraph_hash"]:
             raise ValueError(
@@ -210,8 +244,14 @@ def collection(manifest: dict, encoder: E5) -> tuple[Snapshot, list[Passage]]:
                 first.setdefault(f"{number}/{key}", part)
 
     edges = []
+    spans: dict[str, tuple[int, int]] = {}
+    removed = set(edits["removed_edges"]) if edits else set()
     for row in manifest["edges"]:
         part = first[row["paragraph"]]
+        if part.id in removed:
+            continue
+        if "statement" in row:
+            spans[part.id] = tuple(row["statement"])
         if digest(part.passage) != row["passage_hash"]:
             raise ValueError("Annotation span changed")
         slot = Slot(
@@ -230,7 +270,29 @@ def collection(manifest: dict, encoder: E5) -> tuple[Snapshot, list[Passage]]:
                 polarity=row.get("polarity", "positive"),
             )
         )
-    key = digest([manifest, REVISION, [p.id for p in passages]])
+    by_id = {p.id: p for p in passages}
+    for row in edits["edges"] if edits else ():
+        part = by_id.get(row["passage_id"])
+        if (
+            part is None
+            or hashlib.sha256(part.passage.encode()).hexdigest() != row["passage_hash"]
+        ):
+            raise ValueError("Annotation span changed")
+        spans[part.id] = tuple(row["statement"])
+        edges.append(
+            Assertion(
+                **part.model_dump(),
+                slot=Slot(**row["slot"]),
+                object_id=row["object_id"],
+                modality=row["modality"],
+                polarity=row["polarity"],
+            )
+        )
+    content: list = [manifest, REVISION, [p.id for p in passages]]
+    # The unedited collection keeps the version it always had.
+    if edits:
+        content.append(edits)
+    key = digest(content)
     snapshot = Snapshot.model_validate_json(
         json.dumps(
             {
@@ -242,4 +304,4 @@ def collection(manifest: dict, encoder: E5) -> tuple[Snapshot, list[Passage]]:
             }
         )
     )
-    return snapshot, passages
+    return snapshot, passages, spans
