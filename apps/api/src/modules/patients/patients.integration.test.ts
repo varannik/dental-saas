@@ -326,6 +326,41 @@ describe('changing patients', () => {
   });
 });
 
+describe('listing patients', () => {
+  const list = async (query = '', clinic = alpha, role: SystemRole = 'dentist') =>
+    app.inject({ method: 'GET', url: `/v1/patients${query}`, headers: await as(role, clinic) });
+  type Hit = { id: string; familyName: string; status: string };
+
+  it('lists active patients by family name without a search', async () => {
+    const hits: Hit[] = (await list('?limit=50')).json().results;
+    expect(hits.map((hit) => hit.id)).toContain(patients.sara!.id);
+    expect(hits.every((hit) => hit.status === 'active')).toBe(true);
+    const names = hits.map((hit) => hit.familyName);
+    const sorted = await db.owner.query(
+      'SELECT array_agg(name ORDER BY name) AS names FROM unnest($1::text[]) AS name',
+      [names]
+    );
+    expect(names).toEqual(sorted.rows[0].names);
+    expect((await list('?limit=1')).json().results).toHaveLength(1);
+  });
+
+  it('adds archived patients when asked', async () => {
+    const hits: Hit[] = (await list('?limit=50&includeArchived=true')).json().results;
+    expect(hits.some((hit) => hit.status === 'archived')).toBe(true);
+  });
+
+  it('is recorded, and stays inside the clinic and the permission', async () => {
+    const recorded = await db.owner.query(
+      `SELECT 1 FROM audit.access_log WHERE purpose = 'patient.list' AND actor_id = $1`,
+      [alpha.dentist]
+    );
+    expect(recorded.rowCount).toBeGreaterThan(0);
+    const other: Hit[] = (await list('?limit=50', beta)).json().results;
+    expect(other.map((hit) => hit.id)).not.toContain(patients.sara!.id);
+    expect((await list('', alpha, 'researcher')).statusCode).toBe(403);
+  });
+});
+
 describe('access control', () => {
   it('lets an assistant read but not register patients', async () => {
     expect((await search('sara', 'assistant')).statusCode).toBe(200);

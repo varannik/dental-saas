@@ -21,7 +21,7 @@ export interface Patient {
   updatedAt: string;
 }
 
-/** One result of GET /v1/patients?q= */
+/** One result of GET /v1/patients, with or without ?q= */
 export interface PatientHit {
   id: string;
   fileNumber: number;

@@ -10,16 +10,17 @@ import type { CommandBus } from '../commands/bus.js';
 import { actorFrom, idempotencyKey, sendOutcome } from '../commands/http.js';
 import type { TokenService } from '../identity/tokens.js';
 import { PATIENT_COLUMNS, toView, type PatientRow } from './model.js';
-import { searchPatients } from './search.js';
+import { listPatients, searchPatients } from './search.js';
 
 /**
- * GET /v1/patients?q=, POST /v1/patients, GET and PATCH /v1/patients/:id.
+ * GET /v1/patients (all of them, or those matching ?q=), POST /v1/patients, GET and PATCH /v1/patients/:id.
  * Writes go through the command bus. Every search and every profile read is recorded in the
  * access log, in the same transaction as the read (spec section F).
  */
 
 const searchQuery = z.object({
-  q: z.string().trim().min(2, 'Search with at least 2 characters.').max(100),
+  /** Left out, the answer is the list by family name. */
+  q: z.string().trim().min(2, 'Search with at least 2 characters.').max(100).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   includeArchived: z.stringbool().default(false),
 });
@@ -56,10 +57,15 @@ export async function registerPatientRoutes(
         await recordAccess(client, {
           clinicId: auth.clinicId,
           actorId: auth.userId,
-          purpose: 'patient.search',
+          purpose: q ? 'patient.search' : 'patient.list',
           requestId: request.id,
         });
-        return { results: await searchPatients(client, q, { limit, includeArchived }) };
+        const options = { limit, includeArchived };
+        return {
+          results: q
+            ? await searchPatients(client, q, options)
+            : await listPatients(client, options),
+        };
       });
     }
   );

@@ -11,23 +11,53 @@ export type { PatientHit };
 
 const MIN_SCORE = 0.3;
 
+interface HitRow {
+  id: string;
+  file_number: number;
+  given_name: string;
+  family_name: string;
+  birth_date: string;
+  sex: string;
+  phone: string | null;
+  status: string;
+  score: number;
+}
+
+const toHit = (row: HitRow): PatientHit => ({
+  id: row.id,
+  fileNumber: row.file_number,
+  givenName: row.given_name,
+  familyName: row.family_name,
+  birthDate: row.birth_date,
+  sex: row.sex,
+  phone: row.phone,
+  status: row.status,
+  score: row.score,
+});
+
+/** The clinic's patients by name, for someone who has not typed a search yet. */
+export async function listPatients(
+  client: PoolClient,
+  options: { limit: number; includeArchived?: boolean }
+): Promise<PatientHit[]> {
+  const { rows } = await client.query<HitRow>(
+    `SELECT id, file_number, given_name, family_name, birth_date, sex, phone, status, 1 AS score
+     FROM clinical.patients
+     WHERE $2 OR status = 'active'
+     ORDER BY family_name, given_name, file_number
+     LIMIT $1`,
+    [options.limit, options.includeArchived ?? false]
+  );
+  return rows.map(toHit);
+}
+
 export async function searchPatients(
   client: PoolClient,
   query: string,
   options: { limit: number; includeArchived?: boolean }
 ): Promise<PatientHit[]> {
   const digits = query.replace(/\D/g, '');
-  const { rows } = await client.query<{
-    id: string;
-    file_number: number;
-    given_name: string;
-    family_name: string;
-    birth_date: string;
-    sex: string;
-    phone: string | null;
-    status: string;
-    score: number;
-  }>(
+  const { rows } = await client.query<HitRow>(
     `WITH q AS (
        SELECT clinical.normalize_name($1) AS text,
               clinical.phonetic_tokens($1) AS phon,
@@ -57,15 +87,5 @@ export async function searchPatients(
      LIMIT $3`,
     [query, digits, options.limit, options.includeArchived ?? false, MIN_SCORE]
   );
-  return rows.map((row) => ({
-    id: row.id,
-    fileNumber: row.file_number,
-    givenName: row.given_name,
-    familyName: row.family_name,
-    birthDate: row.birth_date,
-    sex: row.sex,
-    phone: row.phone,
-    status: row.status,
-    score: row.score,
-  }));
+  return rows.map(toHit);
 }
