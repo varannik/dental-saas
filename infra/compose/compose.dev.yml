@@ -1,3 +1,4 @@
+# Databases for `make dev`, reachable from this computer only. The whole system: compose.yml.
 name: dental-platform
 
 services:
@@ -8,14 +9,15 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: dental
+      APP_DB_PASSWORD: app
     # Host 5433 avoids a local Postgres and other projects already bound to 5432.
     ports:
-      - '5433:5432'
+      - '127.0.0.1:5433:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./init-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./init-db.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d dental']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d dental']
       interval: 5s
       timeout: 5s
       retries: 20
@@ -28,7 +30,7 @@ services:
     command: ['valkey-server', '--appendonly', 'yes']
     # Host 6380 avoids another project's Redis already bound to 6379.
     ports:
-      - '6380:6379'
+      - '127.0.0.1:6380:6379'
     volumes:
       - valkey_data:/data
     healthcheck:
@@ -39,7 +41,9 @@ services:
     networks:
       - dental
 
+  # Nothing uses these two yet. Start them with --profile extras.
   seaweedfs:
+    profiles: [extras]
     image: chrislusf/seaweedfs:3.85
     restart: unless-stopped
     command:
@@ -50,8 +54,8 @@ services:
       - -s3.port=8333
       - -s3.config=/etc/seaweedfs/s3.json
     ports:
-      - '8333:8333'
-      - '9333:9333'
+      - '127.0.0.1:8333:8333'
+      - '127.0.0.1:9333:9333'
     volumes:
       - seaweed_data:/data
       - ./s3.json:/etc/seaweedfs/s3.json:ro
@@ -64,6 +68,7 @@ services:
       - dental
 
   neo4j:
+    profiles: [extras]
     image: neo4j:5.26-community
     restart: unless-stopped
     environment:
@@ -72,8 +77,8 @@ services:
       NEO4J_server_memory_heap_max__size: 512m
       NEO4J_server_memory_pagecache_size: 256m
     ports:
-      - '7474:7474'
-      - '7687:7687'
+      - '127.0.0.1:7474:7474'
+      - '127.0.0.1:7687:7687'
     volumes:
       - neo4j_data:/data
     healthcheck:

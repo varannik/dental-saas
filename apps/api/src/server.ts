@@ -61,6 +61,8 @@ export interface IdentityDeps {
 export interface ServerOptions {
   logger?: boolean | { level: string };
   corsOrigin?: string;
+  /** Set behind exactly one reverse proxy, so request.ip is the client and not the proxy. */
+  trustProxy?: boolean;
   /** Registers sign-in, the command bus and every route that needs the database when set. */
   identity?: IdentityDeps;
   /** Lets tests register extra commands on the bus the server builds. */
@@ -81,6 +83,9 @@ export interface ServerOptions {
 export async function buildServer(options: ServerOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: options.logger ?? false,
+    // Trust the nearest hop only: the address our own proxy added is believed, never one the
+    // client sent. Fastify ignores a plain hop count, so this is a function.
+    trustProxy: options.trustProxy ? (_address: string, hop: number) => hop === 0 : false,
     genReqId: (request) => {
       const header = request.headers['x-request-id'];
       return typeof header === 'string' && header.length > 0 ? header : crypto.randomUUID();

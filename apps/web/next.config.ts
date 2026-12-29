@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
 /**
@@ -47,6 +48,11 @@ const assistantFrame = policy({
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // The container image copies only the files the server needs (infra/docker/node.Dockerfile).
+  ...(process.env.NEXT_STANDALONE === 'true' && {
+    output: 'standalone' as const,
+    outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
+  }),
   // Lumina sits in the bottom-left corner; keep Next's development badge out of her way.
   devIndicators: { position: 'bottom-right' },
   async headers() {

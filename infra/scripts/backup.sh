@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Dumps the clinic database, checks the dump, and copies it off this machine if configured.
+# The evidence databases are not included: make evidence-index rebuilds them from the papers.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+umask 077
+compose=(docker compose --env-file infra/.env -f infra/compose/compose.yml)
+keep=14
+mkdir -p infra/backups
+name=dental-$(date -u +%Y%m%dT%H%M%SZ).dump
+partial=infra/backups/$name.partial
+trap 'rm -f "$partial"' EXIT
+
+"${compose[@]}" exec -T postgres pg_dump -U postgres -d dental --format=custom > "$partial"
+"${compose[@]}" exec -T postgres pg_restore --list < "$partial" > /dev/null
+mv "$partial" "infra/backups/$name"
+echo "Saved infra/backups/$name"
+
+# Only this script's own files. The timestamp in the name sorts them by age.
+old=$(find infra/backups -maxdepth 1 -name 'dental-*Z.dump' | sort -r | tail -n +$((keep + 1)))
+[[ -z $old ]] || while IFS= read -r file; do rm -f -- "$file"; done <<< "$old"
+
+if ! grep -q '^RESTIC_REPOSITORY=.' infra/.env; then
+  echo "WARNING: this backup is only on this machine. Set RESTIC_REPOSITORY in infra/.env." >&2
+  exit 0
+fi
+restic() { "${compose[@]}" run --rm -T restic "$@"; }
+status=0
+restic cat config < /dev/null > /dev/null 2>&1 || status=$?
+# 10 means that the repository does not exist yet. Anything else is a real error.
+if [[ $status == 10 ]]; then restic init; elif [[ $status != 0 ]]; then restic cat config; fi
+# Piped in, because restic cannot read files from a Docker Desktop shared folder.
+restic backup --host dental --tag clinic --stdin --stdin-filename dental.dump < "infra/backups/$name"
+restic forget --host dental --tag clinic --group-by host,tags \
+  --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune
+echo "Copied to off-site storage."

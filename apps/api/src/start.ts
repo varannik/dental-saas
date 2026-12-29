@@ -56,6 +56,7 @@ export async function start(env: Record<string, string | undefined> = process.en
   const app = await buildServer({
     logger: { level: config.LOG_LEVEL },
     corsOrigin: config.CORS_ORIGIN,
+    trustProxy: config.TRUST_PROXY,
     contextStore: new ValkeyContextStore(config.VALKEY_URL),
     interpreters,
     identity: {

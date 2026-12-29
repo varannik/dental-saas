@@ -20,6 +20,11 @@ const configSchema = z
     PORT: z.coerce.number().int().positive().default(4000),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
     CORS_ORIGIN: z.string().url().default('http://localhost:3000'),
+    /**
+     * True behind one reverse proxy: the client address then comes from X-Forwarded-For. It is
+     * used for rate limits and the audit log, so leave it off when clients connect directly.
+     */
+    TRUST_PROXY: z.stringbool().default(false),
     /** The application role (app). It must not bypass row-level security; start-up checks. */
     DATABASE_URL: z.string().url(),
     /** The database owner, for migrations and seeding only. The API itself never uses it. */
@@ -33,14 +38,15 @@ const configSchema = z
     AUTH_ACCESS_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(600),
     AUTH_REFRESH_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
     VALKEY_URL: z.string().url(),
-    S3_ENDPOINT: z.string().url(),
+    // File storage and the clinic graph are not used yet, so their settings are optional.
+    S3_ENDPOINT: z.string().url().optional(),
     S3_REGION: z.string().min(1).default('us-east-1'),
-    S3_BUCKET: z.string().min(1),
-    S3_ACCESS_KEY: z.string().min(1),
-    S3_SECRET_KEY: z.string().min(1),
-    NEO4J_URI: z.string().min(1),
-    NEO4J_USER: z.string().min(1),
-    NEO4J_PASSWORD: z.string().min(1),
+    S3_BUCKET: z.string().min(1).optional(),
+    S3_ACCESS_KEY: z.string().min(1).optional(),
+    S3_SECRET_KEY: z.string().min(1).optional(),
+    NEO4J_URI: z.string().min(1).optional(),
+    NEO4J_USER: z.string().min(1).optional(),
+    NEO4J_PASSWORD: z.string().min(1).optional(),
     VOICE_SPIKE_ENABLED: z.stringbool().default(false),
     DEEPGRAM_API_KEY: optionalSecret,
     DEEPGRAM_MODEL: z.string().min(1).default('nova-3'),

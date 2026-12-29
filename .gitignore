@@ -48,8 +48,10 @@ logs/
 npm-debug.log*
 pnpm-debug.log*
 
-# Local data volumes
+# Local data volumes and database backups (patient data)
 infra/compose/data/
+infra/backups/
+infra/.env.*
 
 # Voice spike recordings and benchmark output
 tests/voice/spike/*.wav

@@ -73,4 +73,27 @@ describe('api server', () => {
     expect(await remaining()).toBe(1198);
     await app.close();
   });
+
+  it('counts clients behind the proxy separately and ignores an address they claim', async () => {
+    const remaining = async (trustProxy: boolean, addresses: string[]) => {
+      const app = await buildServer({ trustProxy });
+      const seen: number[] = [];
+      for (const address of addresses) {
+        const reply = await app.inject({
+          method: 'GET',
+          url: '/healthz',
+          headers: { 'x-forwarded-for': address },
+        });
+        seen.push(Number(reply.headers['x-ratelimit-remaining']));
+      }
+      await app.close();
+      return seen;
+    };
+    expect(await remaining(true, ['203.0.113.1', '203.0.113.2'])).toEqual([1199, 1199]);
+    // The proxy appends the real address, so only the last one counts.
+    expect(await remaining(true, ['1.1.1.1, 203.0.113.1', '2.2.2.2, 203.0.113.1'])).toEqual([
+      1199, 1198,
+    ]);
+    expect(await remaining(false, ['203.0.113.1', '203.0.113.2'])).toEqual([1199, 1198]);
+  });
 });

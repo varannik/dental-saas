@@ -10,11 +10,13 @@ Voice-first clinical records, with a separate evidence service for the thesis qu
 - `packages/contracts` — permission keys and error codes shared by the API and the client
 - `packages/db` — database schema and migrations
 - `packages/config` — shared TypeScript settings and the licence allow-list checker
-- `infra/compose` — local data services
+- [`infra`](infra/README.md) — containers, proxy, backups and server setup; run it through the `Makefile`
 
 Lint, format and TypeScript settings are carried over from `dental-saas`.
 
 ## Commands
+
+`make setup && make up` runs the whole system in Docker, on a laptop or an Ubuntu server; `make dev` runs it for development. See [infra/README.md](infra/README.md). The individual steps:
 
 ```bash
 pnpm install
@@ -31,7 +33,7 @@ pnpm --filter @dental/api clinic:onboard --name "Tehran Smile" --country IR \
   --currency IRR --timezone Asia/Tehran --locale fa-IR --admin owner@example.com
 ```
 
-`pnpm stack:up` starts PostgreSQL 16 (pgvector), Valkey 8, SeaweedFS and Neo4j, and waits until every health check is green. `pnpm stack:down` stops them.
+`pnpm stack:up` starts PostgreSQL 16 (pgvector) and Valkey 8, reachable from this computer only, and waits until both are healthy. `pnpm stack:down` stops them. SeaweedFS and Neo4j are not used yet; add `--profile extras` to start them.
 
 | Service          | Address from the host                                                |
 | ---------------- | -------------------------------------------------------------------- |

@@ -1,0 +1,289 @@
+# The whole system in containers, the same on a laptop and on an Ubuntu server.
+# Settings come from infra/.env, which `make setup` creates. Run it through the Makefile.
+name: dental
+
+x-service: &service
+  restart: unless-stopped
+  init: true
+  security_opt: ['no-new-privileges:true']
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: '5' }
+
+x-app: &app
+  <<: *service
+  cap_drop: [ALL]
+
+x-evidence: &evidence
+  <<: *app
+  image: dental-evidence
+  build:
+    context: ../../apps/evidence
+    dockerfile: docker/Dockerfile
+
+services:
+  caddy:
+    <<: *service
+    image: caddy:2.11-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Run make setup}
+    # The only service that other computers can reach.
+    ports:
+      - '${BIND_ADDRESS:?}:${HTTP_PORT:?}:80'
+      - '${BIND_ADDRESS:?}:${HTTPS_PORT:?}:443'
+      - '${BIND_ADDRESS:?}:${HTTPS_PORT:?}:443/udp'
+    volumes:
+      # The folder, not the file: a file mount keeps the old content after a git pull.
+      - ../caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:2019/config/']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+    networks: [edge]
+    mem_limit: 256m
+
+  web:
+    <<: *app
+    image: dental-web
+    build:
+      context: ../..
+      dockerfile: infra/docker/node.Dockerfile
+      target: web
+      args:
+        PUBLIC_URL: ${PUBLIC_URL:?Run make setup}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/sign-in').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [edge]
+    mem_limit: 768m
+
+  api:
+    <<: *app
+    image: dental-api
+    build: &api-build
+      context: ../..
+      dockerfile: infra/docker/node.Dockerfile
+      target: api
+    read_only: true
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      CORS_ORIGIN: ${PUBLIC_URL:?}
+      TRUST_PROXY: 'true'
+      DATABASE_URL: postgresql://app:${APP_DB_PASSWORD:?}@postgres:5432/dental
+      VALKEY_URL: redis://valkey:6379
+      AUTH_PRIVATE_KEY: ${AUTH_PRIVATE_KEY:?}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+      DEEPGRAM_MODEL: ${DEEPGRAM_MODEL:-nova-3}
+      VOICE_INTERPRETER: ${VOICE_INTERPRETER:-anthropic}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      VOICE_LLM_MODEL: ${VOICE_LLM_MODEL:-claude-haiku-4-5}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      RUNBIOS_API_KEY: ${RUNBIOS_API_KEY:-}
+      RUNBIOS_MODEL: ${RUNBIOS_MODEL:-openai/gpt-4.1-mini}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+    networks: [edge, clinic-data, evidence-link]
+    mem_limit: 1g
+
+  # Runs once per start: applies new migrations as the database owner, then exits.
+  migrate:
+    <<: *app
+    image: dental-api
+    build: *api-build
+    restart: 'no'
+    read_only: true
+    command: ['node', 'packages/db/dist/cli.js']
+    environment:
+      DATABASE_MIGRATION_URL: postgresql://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/dental
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [clinic-data]
+
+  postgres:
+    <<: *service
+    image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run make setup}
+      POSTGRES_DB: dental
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Run make setup}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+    healthcheck:
+      # Over TCP: the socket already answers while the first-start script is still running.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d dental']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    stop_grace_period: 1m
+    networks: [clinic-data]
+    mem_limit: 4g
+
+  valkey:
+    <<: *service
+    image: valkey/valkey:8.1
+    command: ['valkey-server', '--appendonly', 'yes']
+    volumes:
+      - valkey_data:/data
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [clinic-data]
+    mem_limit: 256m
+
+  evidence:
+    <<: *evidence
+    environment:
+      EVIDENCE_PG_HOST: evidence-postgres
+      EVIDENCE_PG_PORT: '5432'
+      EVIDENCE_GRAPH_URI: bolt://evidence-graph:7687
+      EVIDENCE_READER_PASSWORD: ${EVIDENCE_READER_PASSWORD:?}
+      EVIDENCE_GRAPH_PASSWORD: ${EVIDENCE_GRAPH_PASSWORD:?}
+      EVIDENCE_TOKEN: ${EVIDENCE_TOKEN:?}
+      EVIDENCE_TEXT_BASE_URL: ${EVIDENCE_TEXT_BASE_URL:-}
+      EVIDENCE_TEXT_MODEL: ${EVIDENCE_TEXT_MODEL:-}
+      EVIDENCE_TEXT_API_KEY: ${EVIDENCE_TEXT_API_KEY:-}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+    # This computer only. On a server, open it through an SSH tunnel.
+    ports:
+      - '127.0.0.1:${EVIDENCE_PORT:-18548}:8000'
+    volumes:
+      - evidence_assets:/app/.research:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      evidence-index: { condition: service_completed_successfully }
+    networks: [evidence-data, evidence-link, evidence-out]
+    mem_limit: 2g
+
+  # Runs once per start: builds the collection when it is missing or changed, then exits.
+  evidence-index:
+    <<: *evidence
+    restart: 'no'
+    command: ['sh', 'index.sh']
+    environment:
+      EVIDENCE_PG_HOST: evidence-postgres
+      EVIDENCE_PG_PORT: '5432'
+      EVIDENCE_GRAPH_URI: bolt://evidence-graph:7687
+      EVIDENCE_OWNER_PASSWORD: ${EVIDENCE_OWNER_PASSWORD:?}
+      EVIDENCE_READER_PASSWORD: ${EVIDENCE_READER_PASSWORD:?}
+      EVIDENCE_GRAPH_PASSWORD: ${EVIDENCE_GRAPH_PASSWORD:?}
+    volumes:
+      - evidence_assets:/app/.research
+    depends_on:
+      evidence-postgres: { condition: service_healthy }
+      evidence-graph: { condition: service_healthy }
+    networks: [evidence-data, evidence-out]
+    mem_limit: 4g
+
+  evidence-postgres:
+    <<: *service
+    image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
+    environment:
+      POSTGRES_DB: dental_evidence
+      POSTGRES_USER: evidence_owner
+      POSTGRES_PASSWORD: ${EVIDENCE_OWNER_PASSWORD:?Run make setup}
+      EVIDENCE_READER_PASSWORD: ${EVIDENCE_READER_PASSWORD:?Run make setup}
+    volumes:
+      - evidence_postgres_data:/var/lib/postgresql/data
+      - ../../apps/evidence/research/init.sh:/docker-entrypoint-initdb.d/10-evidence.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U evidence_owner -d dental_evidence']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [evidence-data]
+    mem_limit: 1g
+
+  evidence-graph:
+    <<: *service
+    image: neo4j:5.26-community@sha256:1d8d184679210c332c1ce719bc6b4d17dbed03ee80c419d0c10296fe6ecf3fd5
+    environment:
+      NEO4J_AUTH: neo4j/${EVIDENCE_GRAPH_PASSWORD:?Run make setup}
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 128m
+      NEO4J_server_http_enabled: 'false'
+    volumes:
+      - evidence_graph_data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'bash -c "echo > /dev/tcp/localhost/7687"']
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    stop_grace_period: 1m
+    networks: [evidence-data]
+    mem_limit: 1536m
+
+  # Encrypts backups and copies them off this machine. Started by `make backup` only.
+  restic:
+    image: restic/restic:0.20.0
+    profiles: [tools]
+    environment:
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:-}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:-}
+      AWS_ACCESS_KEY_ID: ${RESTIC_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${RESTIC_SECRET_ACCESS_KEY:-}
+    volumes:
+      - ../backups:/backups
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
+  valkey_data:
+  evidence_assets:
+  evidence_postgres_data:
+  evidence_graph_data:
+
+networks:
+  edge:
+  # Internal networks have no route to the internet and no published ports.
+  clinic-data: { internal: true }
+  evidence-data: { internal: true }
+  # For the clinic API to call http://evidence:8000. The databases are not on it.
+  evidence-link: { internal: true }
+  # Lets the evidence service reach its language model and download the papers.
+  evidence-out:
