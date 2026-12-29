@@ -22,6 +22,13 @@ const placed = <Row extends { surface: string }>(row: Row) => ({
   surface: (row.surface || null) as Surface | null,
 });
 
+/** Two people can record on one patient. What an event ends depends on the events before it. */
+export async function lockChart(client: PoolClient, patientId: string): Promise<void> {
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+    `chart ${patientId}`,
+  ]);
+}
+
 /** Appends an event for one place and applies it to the projection. */
 export async function recordChartEvent(
   client: PoolClient,
@@ -35,10 +42,7 @@ export async function recordChartEvent(
     endedState?: string;
   }
 ): Promise<void> {
-  // Two people can record on one patient. What an event ends depends on the events before it.
-  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
-    `chart ${event.patientId}`,
-  ]);
+  await lockChart(client, event.patientId);
   const { rows } = await client.query<{ recorded_at: Date }>(
     `INSERT INTO clinical.chart_events
        (id, clinic_id, patient_id, tooth, surface, state, ended_state, finding_id, session_id)
@@ -106,7 +110,7 @@ export async function chartFromEvents(
     }
   >(
     `SELECT e.tooth, coalesce(e.surface, '') AS surface, e.state, e.ended_state, e.rule,
-            e.finding_id, e.recorded_at AS updated_at, f.note
+            e.finding_id, e.recorded_at AS updated_at, f.note, f.value
      FROM clinical.chart_events AS e JOIN clinical.findings AS f ON f.id = e.finding_id
      WHERE e.patient_id = $1 ORDER BY e.seq`,
     [patientId]
@@ -126,7 +130,8 @@ export async function chartFromEvents(
 
 export async function readChart(client: PoolClient, patientId: string): Promise<ChartEntryRow[]> {
   const { rows } = await client.query<ChartEntryRow>(
-    `SELECT e.tooth, e.surface, e.state, e.finding_id, e.updated_at, f.note
+    `SELECT e.tooth, e.surface, e.state, e.finding_id, e.updated_at, f.note,
+            f.value
      FROM clinical.chart_entries AS e JOIN clinical.findings AS f ON f.id = e.finding_id
      WHERE e.patient_id = $1`,
     [patientId]

@@ -130,6 +130,8 @@ export interface ChartEntry {
   state: string;
   /** The finding's note, which says what "other" is. */
   note?: string | null;
+  /** The finding's detail, such as a material or a grade. */
+  value?: string | null;
   findingId: string;
   updatedAt: string;
 }
@@ -194,7 +196,7 @@ export interface SessionDetail extends ClinicalSession {
 /** GET /v1/patients/:id/chart */
 export interface PatientChart {
   entries: ChartEntry[];
-  /** How teeth stand in the 3D model, from the latest reviewed X-ray. */
+  /** How teeth stand in the 3D model: the latest reviewed X-ray and later changes by hand. */
   positions: ToothPosition[];
   /** Present when asked for with ?history=true: every event, oldest first. */
   events?: ChartEvent[];

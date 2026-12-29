@@ -102,7 +102,42 @@ export interface ToothPosition {
   /** Degrees. Positive when the crown leans towards the midline. */
   tip: number;
   level: ToothLevel;
+  /** What a dentist changed by hand on the model. Its lean, when set there, is in `tip`. */
+  adjusted?: Partial<ToothAdjustment> & {
+    adjustedAt: string;
+    adjustedBy: string | null;
+  };
 }
+
+/** How a dentist can move and shape a tooth of the 3D model (ADR 0015). */
+export interface ToothAdjustment {
+  /** Degrees. Positive when the crown leans towards the midline. */
+  tip: number;
+  /** Degrees around the long axis. Positive when the outer side turns towards the midline. */
+  turn: number;
+  /** Millimetres of the model along the arch, towards the midline. */
+  along: number;
+  /** Millimetres outwards, to the lip or cheek. */
+  out: number;
+  /** Millimetres towards the bite. */
+  rise: number;
+  /** Per cent of the typical tooth. */
+  crownWidth: number;
+  crownHeight: number;
+  rootLength: number;
+}
+
+/** The least and the most of each. */
+export const ADJUSTMENT_LIMITS = {
+  tip: [-MAX_TIP, MAX_TIP],
+  turn: [-180, 180],
+  along: [-10, 10],
+  out: [-10, 10],
+  rise: [-15, 8],
+  crownWidth: [60, 140],
+  crownHeight: [40, 140],
+  rootLength: [40, 140],
+} as const satisfies Record<keyof ToothAdjustment, readonly [number, number]>;
 
 export interface PositionSuggestion extends ToothPosition {
   id: string;

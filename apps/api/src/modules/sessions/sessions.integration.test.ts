@@ -323,6 +323,142 @@ describe('a session', () => {
   });
 });
 
+describe('correcting a finding', () => {
+  it('replaces it on the chart in one step and keeps it in the history', async () => {
+    const patientId = await newPatient('Corrected');
+    const visit = `/v1/sessions/${(await post('/v1/sessions', { patientId })).json().id}`;
+    const add = (body: Record<string, unknown>) => post(`${visit}/findings`, body);
+    const wrong = (
+      await add({ tooth: '26', surfaces: ['O'], code: 'caries', value: 'deep' })
+    ).json().findings[0];
+    await add({ tooth: '26', code: 'mobility', value: 'grade 1' });
+
+    const fixed = await add({
+      tooth: '26',
+      surfaces: ['M', 'D'],
+      code: 'fracture',
+      supersedesId: wrong.id,
+    });
+    expect(fixed.statusCode).toBe(201);
+    expect(places(fixed.json().chart)).toEqual(['26=mobility', '26:D=fracture', '26:M=fracture']);
+
+    // Only the detail: the finding stays, with the new detail.
+    const loose = (await chartOf(patientId)).find(
+      (each) => each.state === 'mobility'
+    ) as unknown as {
+      findingId: string;
+      value: string;
+    };
+    expect(loose.value).toBe('grade 1');
+    await add({ tooth: '26', code: 'mobility', value: 'grade 2', supersedesId: loose.findingId });
+    expect((await chartOf(patientId)).filter((each) => each.state === 'mobility')).toMatchObject([
+      { value: 'grade 2' },
+    ]);
+
+    const { findings } = (await get(visit)).json();
+    expect(findings).toHaveLength(5);
+    expect(findings[0]).toMatchObject({ id: wrong.id, code: 'caries', ended: false });
+
+    // Someone else already corrected it: nothing is written.
+    const late = await add({
+      tooth: '26',
+      surfaces: ['O'],
+      code: 'crack',
+      supersedesId: wrong.id,
+    });
+    expect(late.statusCode).toBe(409);
+    expect((await get(visit)).json().findings).toHaveLength(5);
+
+    const { live, derived } = await withClinic(db.pool, alpha.clinic!, async (client) => ({
+      live: await readChart(client, patientId),
+      derived: await chartFromEvents(client, patientId),
+    }));
+    expect(derived).toEqual(live);
+  });
+});
+
+describe('adjusting a tooth of the 3D model', () => {
+  const adjustment = {
+    tip: 12,
+    turn: -30,
+    along: 1.5,
+    out: 0,
+    rise: -2,
+    crownWidth: 90,
+    crownHeight: 80,
+    rootLength: 110,
+  };
+  const { tip, ...rest } = adjustment;
+  let patientId: string;
+  let sessionId: string;
+  const adjust = (body: Record<string, unknown>, role: SystemRole = 'dentist') =>
+    post(`/v1/sessions/${sessionId}/teeth`, body, role);
+  const positions = async () => (await get(`/v1/patients/${patientId}/chart`)).json().positions;
+
+  beforeAll(async () => {
+    patientId = await newPatient('Adjusted');
+    sessionId = (await post('/v1/sessions', { patientId })).json().id;
+  });
+
+  it('keeps the newest per tooth with who and when, and can be taken back', async () => {
+    expect((await adjust({ tooth: '16', adjustment: null })).statusCode).toBe(422);
+    expect((await adjust({ tooth: '16', adjustment: { ...adjustment, tip: 5 } })).statusCode).toBe(
+      201
+    );
+    const saved = await adjust({ tooth: '16', adjustment });
+    expect(saved.statusCode).toBe(201);
+    expect(saved.json().positions).toEqual(await positions());
+    expect(await positions()).toEqual([
+      {
+        tooth: '16',
+        tip,
+        level: 'in_line',
+        adjusted: { ...rest, adjustedAt: expect.any(String), adjustedBy: alpha.dentist },
+      },
+    ]);
+    expect((await adjust({ tooth: '16', adjustment: null })).statusCode).toBe(201);
+    expect(await positions()).toEqual([]);
+
+    const kept = await db.owner.query(
+      'SELECT count(*)::int AS n FROM clinical.tooth_adjustments WHERE patient_id = $1',
+      [patientId]
+    );
+    expect(kept.rows[0].n).toBe(3);
+    const logged = await db.owner.query(
+      `SELECT before, after FROM audit.audit_log
+       WHERE action = 'tooth.adjust' AND after->>'patientId' = $1 ORDER BY seq`,
+      [patientId]
+    );
+    expect(logged.rows).toHaveLength(3);
+    expect(logged.rows[1]).toMatchObject({ before: { tip: 5 }, after: { tooth: '16', tip: 12 } });
+  });
+
+  it('is for dentists, permanent teeth that are there, and believable numbers', async () => {
+    expect((await adjust({ tooth: '16', adjustment }, 'assistant')).statusCode).toBe(403);
+    expect((await adjust({ tooth: '55', adjustment })).statusCode).toBe(400);
+    expect(
+      (await adjust({ tooth: '16', adjustment: { ...adjustment, crownWidth: 300 } })).statusCode
+    ).toBe(400);
+    expect((await adjust({ tooth: '16', adjustment: { tip: 3 } })).statusCode).toBe(400);
+    await post(`/v1/sessions/${sessionId}/findings`, { tooth: '18', code: 'missing' });
+    expect((await adjust({ tooth: '18', adjustment })).statusCode).toBe(422);
+  });
+
+  it('stays in its clinic, is insert-only, and ends with the visit', async () => {
+    await adjust({ tooth: '26', adjustment });
+    const seen = await withClinic(db.pool, beta.clinic!, (client) =>
+      client.query('SELECT 1 FROM clinical.tooth_adjustments')
+    );
+    expect(seen.rowCount).toBe(0);
+    await expect(db.owner.query('DELETE FROM clinical.tooth_adjustments')).rejects.toThrow(
+      /insert-only/
+    );
+    await post(`/v1/sessions/${sessionId}/complete`);
+    expect((await adjust({ tooth: '26', adjustment })).statusCode).toBe(409);
+    expect((await positions()).map((each: { tooth: string }) => each.tooth)).toEqual(['26']);
+  });
+});
+
 describe('the chart rebuilds from events', () => {
   it('derives the same chart from the events alone after many findings', async () => {
     const patientId = await newPatient('Replay');

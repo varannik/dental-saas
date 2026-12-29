@@ -36,7 +36,9 @@ function findingText({ code, note, ended }: Finding): string {
 export function SessionSummary({ session }: { session: SessionDetail }) {
   const performed = session.procedures.filter((p) => p.status === 'completed');
   const diagnoses = session.diagnoses.filter((d) => d.status === 'confirmed');
-  const findings = session.findings;
+  // What was corrected in the same visit is not part of its result.
+  const corrected = new Set(session.findings.map((f) => f.supersedesId));
+  const findings = session.findings.filter((f) => !corrected.has(f.id));
   const diagnosisName = (code: string, label: string | null) =>
     code === 'other' && label
       ? label

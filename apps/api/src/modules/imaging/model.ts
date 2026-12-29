@@ -181,12 +181,13 @@ export async function readReviews(client: PoolClient, imageIds: string[]): Promi
 }
 
 /** How the patient's teeth stand, from the latest reviewed X-ray that was not removed. */
-export async function readPositions(
+export async function readReviewedPositions(
   client: PoolClient,
   patientId: string
-): Promise<ToothPosition[]> {
-  const { rows } = await client.query<ToothPosition>(
-    `SELECT p.tooth, p.tip, p.level FROM clinical.image_review_positions AS p
+): Promise<(ToothPosition & { reviewed_at: Date })[]> {
+  const { rows } = await client.query<ToothPosition & { reviewed_at: Date }>(
+    `SELECT p.tooth, p.tip, p.level, r.reviewed_at
+     FROM clinical.image_review_positions AS p JOIN clinical.image_reviews AS r ON r.id = p.review_id
      WHERE p.decision <> 'rejected' AND p.review_id = (
        SELECT v.id FROM clinical.image_reviews AS v
        JOIN clinical.images AS i ON i.id = v.image_id AND i.removed_at IS NULL

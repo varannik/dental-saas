@@ -1,12 +1,19 @@
 'use client';
 
-import { byListOrder, type ChartEntry, type ToothPosition } from '@dental/contracts';
+import {
+  byListOrder,
+  type ChartEntry,
+  type ToothAdjustment,
+  type ToothPosition,
+} from '@dental/contracts';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { describeTooth, entryName, toothView } from '../lib/chart';
 import { lookOf } from '../lib/finding-looks';
 import { COLORS, treatmentFirst } from '../lib/teeth3d/appearance';
 import { isPatientRight } from '../lib/teeth3d/layout';
+import type { DragMode } from '../lib/teeth3d/placing';
 import type { TeethScene, TeethView } from '../lib/teeth3d/scene';
+import { useSession } from '../lib/session';
 import messages from '../messages/en.json';
 import { codeName, shortName } from './finding-select';
 import { Icon } from './icons';
@@ -19,6 +26,7 @@ import { Icon } from './icons';
 
 const t = messages.sessions;
 const m = t.model;
+const a = t.adjust;
 const VIEW_ORDER: TeethView[] = ['front', 'right', 'left', 'upper', 'lower'];
 
 const THUMBNAILS: TeethView[] = ['right', 'front', 'left'];
@@ -32,6 +40,14 @@ export interface Callout {
   state: string | null;
   /** In a review: still to be answered, or kept. */
   answer?: 'open' | 'kept';
+}
+
+/** A tooth that the pointer can move, lean or turn. */
+export interface Adjusting {
+  tooth: string;
+  mode: DragMode;
+  /** The change since the drag began. */
+  onDrag: (change: Partial<ToothAdjustment>, first: boolean) => void;
 }
 
 /**
@@ -64,6 +80,8 @@ export function ToothChart3D({
   callouts: given,
   draft = false,
   tabs,
+  adjusting,
+  adjustPanel,
   selected,
   onSelect,
 }: {
@@ -75,10 +93,18 @@ export function ToothChart3D({
   draft?: boolean;
   /** Shown under the model. */
   tabs?: ReactNode;
+  adjusting?: Adjusting;
+  /** The controls for the tooth in hand, or the button that takes it. */
+  adjustPanel?: ReactNode;
   selected?: string | null;
   onSelect?: (tooth: string) => void;
 }) {
-  const callouts = useMemo(() => given ?? calloutsOf(entries), [given, entries]);
+  const inHand = adjusting !== undefined;
+  // Labels would cover the tooth in hand.
+  const callouts = useMemo(
+    () => (inHand ? [] : (given ?? calloutsOf(entries))),
+    [inHand, given, entries]
+  );
   const container = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<TeethScene | null>(null);
   const [failed, setFailed] = useState(false);
@@ -91,6 +117,10 @@ export function ToothChart3D({
   useEffect(() => {
     pick.current = onSelect ?? setLooked;
   }, [onSelect]);
+  const drag = useRef<Adjusting['onDrag']>(() => {});
+  useEffect(() => {
+    drag.current = adjusting?.onDrag ?? (() => {});
+  }, [adjusting]);
 
   useEffect(() => {
     let active = true;
@@ -101,6 +131,7 @@ export function ToothChart3D({
         if (!active || !container.current) return;
         created = new TeethScene(container.current, model, {
           onPick: (tooth) => pick.current(tooth),
+          onDrag: (change, first) => drag.current(change, first),
         });
         setScene(created);
       })
@@ -139,6 +170,10 @@ export function ToothChart3D({
     scene.setView(right * 2 >= callouts.length ? 'right' : 'left');
   }, [scene, callouts]);
 
+  // After the turn above, so that the tooth in hand decides the side.
+  const [handled, mode] = [adjusting?.tooth ?? null, adjusting?.mode ?? 'move'];
+  useEffect(() => scene?.setAdjusting(handled, mode), [scene, handled, mode]);
+
   const [pictures, setPictures] = useState<string[]>([]);
   useEffect(() => {
     if (!scene) return;
@@ -161,7 +196,7 @@ export function ToothChart3D({
           <button
             key={view}
             type="button"
-            className={`${button} ${pictures.length > 0 && THUMBNAILS.includes(view) ? '@2xl:hidden' : ''}`}
+            className={`${button} ${pictures.length > 0 && !inHand && THUMBNAILS.includes(view) ? '@2xl:hidden' : ''}`}
             disabled={!scene}
             onClick={() => scene?.setView(view)}
           >
@@ -205,8 +240,8 @@ export function ToothChart3D({
           ))}
         </span>
       </div>
-      <div className="col-span-full flex gap-3">
-        <div className="relative min-w-0 flex-1">
+      <div className={`col-span-full flex gap-3 ${inHand ? 'flex-col @2xl:flex-row' : ''}`}>
+        <div className={`relative min-w-0 flex-1 ${inHand ? 'min-h-72' : ''}`}>
           <div
             ref={container}
             data-testid="teeth-3d"
@@ -243,7 +278,8 @@ export function ToothChart3D({
           )}
         </div>
         {/* The main sides, where the chart is wide enough; they replace their buttons above. */}
-        {pictures.length > 0 && (
+        {inHand && adjustPanel}
+        {pictures.length > 0 && !inHand && (
           <div className="hidden w-44 shrink-0 flex-col justify-between gap-2 @2xl:flex">
             {THUMBNAILS.map((view, index) => (
               <button
@@ -264,6 +300,8 @@ export function ToothChart3D({
         <p aria-live="polite" className="font-medium">
           {current ? describeTooth(current, toothView(entries, current), codeName) : m.hint}
         </p>
+        <AdjustedNote positions={positions} tooth={current} />
+        {!inHand && adjustPanel}
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-soft">
           {legend.map((state) => (
             <li key={state} className="flex items-center gap-1.5">
@@ -280,5 +318,26 @@ export function ToothChart3D({
         {draft ? m.notAnatomyDraft : m.notAnatomy} {m.credit}
       </p>
     </>
+  );
+}
+
+/** Says which teeth were changed by hand, so that nobody takes them for measured ones. */
+function AdjustedNote({ positions, tooth }: { positions: ToothPosition[]; tooth: string | null }) {
+  const { state } = useSession();
+  const changed = positions.filter((each) => each.adjusted);
+  const own = changed.find((each) => each.tooth === tooth)?.adjusted;
+  if (changed.length === 0) return null;
+  // Not saved yet.
+  if (own && !own.adjustedAt) return <p className="text-sm text-wait">{a.unsaved}</p>;
+  const me = state.status === 'signed_in' && own?.adjustedBy === state.session.user.id;
+  return (
+    <p className="text-sm text-soft">
+      {own
+        ? (me ? a.byYou : a.byDentist).replace(
+            '{date}',
+            new Date(own.adjustedAt).toLocaleDateString('en-GB', { dateStyle: 'medium' })
+          )
+        : a.byHand.replace('{teeth}', changed.map((each) => each.tooth).join(', '))}
+    </p>
   );
 }

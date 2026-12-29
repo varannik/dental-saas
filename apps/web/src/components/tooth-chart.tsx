@@ -6,13 +6,13 @@ import {
   type ChartEntry,
   type ToothPosition,
 } from '@dental/contracts';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { describeTooth, surfaceLayout, toothView, type Area } from '../lib/chart';
 import { lookOf } from '../lib/finding-looks';
 import { treatmentFirst } from '../lib/teeth3d/appearance';
 import messages from '../messages/en.json';
 import { codeName } from './finding-select';
-import { modelGrid, ToothChart3D } from './tooth-chart-3d';
+import { modelGrid, ToothChart3D, type Adjusting } from './tooth-chart-3d';
 
 /**
  * The permanent dentition as five-area tooth diagrams, upper arch above lower, from the
@@ -35,13 +35,20 @@ interface ToothChartProps {
   positions?: ToothPosition[];
   /** What to show first. */
   first?: 'diagram' | 'model';
+  /** A tooth in hand; it is shown on the model, whatever was open. */
+  adjusting?: Adjusting;
+  adjustPanel?: ReactNode;
   selected?: string | null;
   onSelect?: (tooth: string) => void;
 }
 
 /** The chart as a diagram, or on a 3D model. Both show the same entries and selection. */
 export function ToothChart({ first = 'diagram', ...props }: ToothChartProps) {
-  const [mode, setMode] = useState(first);
+  const [chosen, setMode] = useState(first);
+  const { adjusting } = props;
+  // Stays on the model afterwards, so that the result can be seen.
+  if (adjusting && chosen !== 'model') setMode('model');
+  const mode = adjusting ? 'model' : chosen;
   return (
     <div className={mode === 'model' ? modelGrid : 'flex flex-col gap-3'}>
       <div role="group" aria-label={t.model.show} className="flex gap-1">
@@ -50,8 +57,9 @@ export function ToothChart({ first = 'diagram', ...props }: ToothChartProps) {
             key={each}
             type="button"
             aria-pressed={mode === each}
+            disabled={adjusting !== undefined && each === 'diagram'}
             onClick={() => setMode(each)}
-            className={`h-11 rounded-full px-4 text-sm font-medium ${
+            className={`h-11 rounded-full px-4 text-sm font-medium disabled:opacity-50 ${
               mode === each ? 'btn-main' : 'btn-quiet'
             }`}
           >

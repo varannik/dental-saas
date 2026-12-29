@@ -1,4 +1,4 @@
-import type { ChartEntry, ToothPosition } from '@dental/contracts';
+import type { ChartEntry, ToothAdjustment, ToothPosition } from '@dental/contracts';
 import {
   BackSide,
   CanvasTexture,
@@ -32,6 +32,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { lookOf } from '../finding-looks';
+import { adjustedShape, dragged, turnAxis } from './adjust';
 import { toothAppearance } from './appearance';
 import {
   half,
@@ -41,8 +42,9 @@ import {
   postGeometry,
   rootFillingGeometries,
 } from './geometry';
-import { IMPACTED, isUpper, SUNK, TEETH, toothObjectName } from './layout';
+import { isPatientRight, isUpper, TEETH, toothObjectName } from './layout';
 import type { TeethModel, ToothShape } from './model';
+import { placing, type DragMode } from './placing';
 
 /** The 3D drawing itself, without React. It draws only when something changes. */
 
@@ -63,6 +65,8 @@ const CAMERA: Record<TeethView, [number, number, number]> = {
 
 /** A press that moves further than this many pixels turns the model instead of choosing. */
 const CLICK_SLOP = 6;
+/** How much nearer the model comes while one tooth is adjusted. */
+const CLOSER = 2.4;
 /** Pixels between a tooth and its callout. */
 const POINTER = 12;
 
@@ -99,6 +103,8 @@ const BONE = {
 
 export interface TeethSceneOptions {
   onPick: (tooth: string) => void;
+  /** The tooth that may be adjusted was dragged: the change since the drag began. */
+  onDrag?: (change: Partial<ToothAdjustment>, first: boolean) => void;
 }
 
 export class TeethScene {
@@ -109,7 +115,7 @@ export class TeethScene {
   private readonly arches = { upper: new Group(), lower: new Group() };
   private readonly bones: Mesh[] = [];
   private readonly resizeObserver: ResizeObserver;
-  private entries: ChartEntry[] = [];
+  private entries: ChartEntry[] | null = null;
   private positions: readonly ToothPosition[] = [];
   private callouts: ReadonlyMap<string, HTMLElement> = new Map();
   private selected: string | null = null;
@@ -117,6 +123,8 @@ export class TeethScene {
   private numbers = true;
   private frame = 0;
   private pressed: { x: number; y: number } | null = null;
+  private adjusting: { tooth: string; mode: DragMode } | null = null;
+  private held: { x: number; y: number; first: boolean } | null = null;
 
   /** Throws when the browser has no WebGL. */
   constructor(
@@ -174,8 +182,11 @@ export class TeethScene {
     // A finger can still scroll the page up and down over the model.
     canvas.style.touchAction = 'pan-y';
 
+    // Before the controls hear of it: a hand on the tooth must not turn the model.
+    canvas.addEventListener('pointerdown', this.hold, { capture: true });
     canvas.addEventListener('pointerdown', this.pointerDown);
     canvas.addEventListener('pointerup', this.pointerUp);
+    canvas.addEventListener('pointercancel', this.release);
     canvas.addEventListener('pointermove', this.pointerMove);
     canvas.addEventListener('pointerleave', this.pointerLeave);
     this.resizeObserver = new ResizeObserver(this.resize);
@@ -185,15 +196,40 @@ export class TeethScene {
   }
 
   setTeeth(entries: ChartEntry[], positions: readonly ToothPosition[]) {
+    const stood = this.positions;
+    const place = (list: readonly ToothPosition[], tooth: string) =>
+      JSON.stringify(list.find((each) => each.tooth === tooth));
+    const changed =
+      this.entries === entries
+        ? TEETH.filter((tooth) => place(stood, tooth) !== place(positions, tooth))
+        : TEETH;
     this.entries = entries;
     this.positions = positions;
-    for (const tooth of TEETH) this.rebuild(tooth);
+    for (const tooth of changed) this.rebuild(tooth);
     this.highlight();
   }
 
   setSelected(tooth: string | null) {
     this.selected = tooth;
     this.highlight();
+  }
+
+  /** Lets one tooth be dragged, and brings the side where it is seen best up close. */
+  setAdjusting(tooth: string | null, mode: DragMode) {
+    const before = this.adjusting?.tooth;
+    this.adjusting = tooth ? { tooth, mode } : null;
+    this.release();
+    this.renderer.domElement.style.touchAction = tooth ? 'none' : 'pan-y';
+    if (tooth && tooth !== before) {
+      this.setView(Number(tooth[1]) <= 3 ? 'front' : isPatientRight(tooth) ? 'right' : 'left');
+    } else if (before && !tooth) {
+      // Back to the whole mouth, from the same side.
+      this.camera.position.add(CENTRE).sub(this.controls.target);
+      this.controls.target.copy(CENTRE);
+      this.controls.update();
+      this.fit();
+      this.draw();
+    }
   }
 
   /** Labels from the page, one per tooth, that follow their tooth on the screen. */
@@ -265,7 +301,7 @@ export class TeethScene {
   }
 
   zoom(factor: number) {
-    this.camera.zoom = Math.min(4, Math.max(0.7, this.camera.zoom * factor));
+    this.camera.zoom = Math.min(5, Math.max(0.7, this.camera.zoom * factor));
     this.camera.updateProjectionMatrix();
     this.draw();
   }
@@ -310,6 +346,7 @@ export class TeethScene {
     const target = CENTRE.clone();
     // Seen from below, the front teeth are at the top: leave room for their numbers.
     if (view === 'upper') target.z += 6;
+    if (this.adjusting) target.copy(this.model.teeth.get(this.adjusting.tooth)!.neck);
     const from = new Vector3(...CAMERA[view]).setLength(DISTANCE);
     this.camera.position.copy(target).add(from);
     this.camera.lookAt(target);
@@ -319,6 +356,7 @@ export class TeethScene {
   /** Steps back on narrow screens so that the whole arch stays in the picture. */
   private fit() {
     this.camera.zoom = Math.min(1.06, this.camera.aspect * 0.8);
+    if (this.adjusting) this.camera.zoom = CLOSER;
     this.camera.updateProjectionMatrix();
   }
 
@@ -330,7 +368,13 @@ export class TeethScene {
       arch.remove(old);
     }
     const position = this.positions.find((each) => each.tooth === tooth);
-    arch.add(buildTooth(this.model.teeth.get(tooth)!, this.entries, tooth, position));
+    arch.add(buildTooth(this.model.teeth.get(tooth)!, this.entries ?? [], tooth, position));
+  }
+
+  /** The tooth as it is drawn, with what the dentist changed. */
+  private shapeOf(tooth: string): ToothShape {
+    const group = this.scene.getObjectByName(toothObjectName(tooth));
+    return (group?.userData.shape as ToothShape | undefined) ?? this.model.teeth.get(tooth)!;
   }
 
   private highlight() {
@@ -356,7 +400,7 @@ export class TeethScene {
     const eye = this.eye();
     const fromAbove = Math.abs(eye.y) > 0.75;
     for (const { tooth, label } of this.labels()) {
-      const shape = this.model.teeth.get(tooth)!;
+      const shape = this.shapeOf(tooth);
       // Beyond the root tip, or beside the crown when looking at the biting surfaces.
       label.position
         .copy(shape.occlusal)
@@ -385,9 +429,9 @@ export class TeethScene {
     const spots = [...this.callouts].flatMap(([tooth, element]) => {
       element.style.visibility = 'hidden';
       const arch = isUpper(tooth) ? this.arches.upper : this.arches.lower;
-      const shape = this.model.teeth.get(tooth);
+      const shape = this.shapeOf(tooth);
       const group = arch.getObjectByName(toothObjectName(tooth));
-      if (!shape || !group || !arch.visible) return [];
+      if (!group || !arch.visible) return [];
       if (!fromAbove && shape.buccal.dot(eye) < 0.2) return [];
       const point = shape.buccal
         .clone()
@@ -453,6 +497,38 @@ export class TeethScene {
     return null;
   }
 
+  private readonly hold = (event: PointerEvent) => {
+    if (!this.adjusting || !event.isPrimary || event.button !== 0) return;
+    if (this.toothAt(event) !== this.adjusting.tooth) return;
+    this.held = { x: event.clientX, y: event.clientY, first: true };
+    this.controls.enabled = false;
+    this.renderer.domElement.setPointerCapture(event.pointerId);
+  };
+
+  private readonly release = () => {
+    this.held = null;
+    this.controls.enabled = true;
+  };
+
+  private drag(event: PointerEvent, held: NonNullable<typeof this.held>) {
+    const { tooth, mode } = this.adjusting!;
+    const { camera } = this;
+    const height = 2 * DISTANCE * Math.tan((camera.fov * Math.PI) / 360);
+    const change = dragged(
+      mode,
+      this.model.teeth.get(tooth)!,
+      { x: event.clientX - held.x, y: held.y - event.clientY },
+      {
+        right: new Vector3(1, 0, 0).applyQuaternion(camera.quaternion),
+        up: new Vector3(0, 1, 0).applyQuaternion(camera.quaternion),
+        eye: this.eye(),
+        millimetresPerPixel: height / camera.zoom / this.container.clientHeight,
+      }
+    );
+    this.options.onDrag?.(change, held.first);
+    held.first = false;
+  }
+
   private readonly pointerDown = (event: PointerEvent) => {
     this.pressed = { x: event.clientX, y: event.clientY };
   };
@@ -460,12 +536,14 @@ export class TeethScene {
   private readonly pointerUp = (event: PointerEvent) => {
     const from = this.pressed;
     this.pressed = null;
+    if (this.held) return this.release();
     if (!from || Math.hypot(event.clientX - from.x, event.clientY - from.y) > CLICK_SLOP) return;
     const tooth = this.toothAt(event);
     if (tooth) this.options.onPick(tooth);
   };
 
   private readonly pointerMove = (event: PointerEvent) => {
+    if (this.held) return this.drag(event, this.held);
     if (event.pointerType !== 'mouse' || this.pressed) return;
     this.hover(this.toothAt(event));
   };
@@ -482,15 +560,17 @@ export class TeethScene {
 
 /** One tooth as a named group: Tooth_16 holds its shape, what was done to it and its number. */
 export function buildTooth(
-  shape: ToothShape,
+  typical: ToothShape,
   entries: ChartEntry[],
   tooth: string,
   position?: ToothPosition
 ): Group {
   const look = toothAppearance(entries, tooth);
+  const gone = look.body === 'missing' || look.body === 'hanging';
+  const shape = gone ? typical : adjustedShape(typical, position);
   const group = new Group();
   group.name = toothObjectName(tooth);
-  group.userData = { tooth, body: look.body };
+  group.userData = { tooth, body: look.body, shape };
   group.position.copy(shape.neck);
 
   const add = (geometry: BufferGeometry, material: Material, part: string) => {
@@ -590,17 +670,20 @@ export function buildTooth(
   outline.add(mask);
   group.add(outline);
 
-  const gone = look.body === 'missing' || look.body === 'hanging';
-  // Where the dentist placed it, or else what the findings say.
-  const stand = position ?? (look.level === 'impacted' ? IMPACTED : { tip: 0, level: look.level });
+  // Everything above is made of copies.
+  if (shape !== typical) shape.geometry.dispose();
+
   if (!gone) {
-    group.position.addScaledVector(shape.occlusal, -SUNK[stand.level]);
+    const { tip, turn, along, out, rise } = placing(entries, tooth, position);
+    group.position
+      .addScaledVector(shape.mesial, along)
+      .addScaledVector(shape.buccal, out)
+      .addScaledVector(shape.occlusal, rise);
     // Around the line from cheek to tongue, so that the crown leans along the arch.
     const axis = shape.occlusal.clone().cross(shape.mesial).normalize();
-    group.quaternion.setFromAxisAngle(axis, (stand.tip * Math.PI) / 180);
-    if (look.turned) {
-      group.quaternion.multiply(new Quaternion().setFromAxisAngle(shape.occlusal, Math.PI / 5));
-    }
+    group.quaternion
+      .setFromAxisAngle(axis, (tip * Math.PI) / 180)
+      .multiply(new Quaternion().setFromAxisAngle(turnAxis(shape), (turn * Math.PI) / 180));
   }
 
   const label = numberLabel(tooth);

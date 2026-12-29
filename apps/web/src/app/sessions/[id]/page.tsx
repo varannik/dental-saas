@@ -24,6 +24,7 @@ import { SessionDiagnoses } from '../../../components/session-diagnoses';
 import { describeProcedure, SessionProcedures } from '../../../components/session-procedures';
 import { SessionSummary, SignedRecord, SignPanel } from '../../../components/session-signoff';
 import { codeName, FindingSelect } from '../../../components/finding-select';
+import { useToothAdjust } from '../../../components/tooth-adjust';
 import { ToothChart } from '../../../components/tooth-chart';
 import { api, ApiError, COMMAND_EVENT } from '../../../lib/api';
 import { entryName, toothView } from '../../../lib/chart';
@@ -38,6 +39,8 @@ import messages from '../../../messages/en.json';
  */
 
 const t = messages.sessions;
+const small =
+  'h-11 shrink-0 rounded-full btn-quiet px-4 text-sm font-medium disabled:opacity-50 aria-pressed:bg-brand-200';
 
 function AmendmentBadge() {
   return (
@@ -57,7 +60,7 @@ export default function SessionPage() {
 
 function Examination() {
   const { id } = useParams<{ id: string }>();
-  const { authed } = useSession();
+  const { authed, state: account } = useSession();
   const [session, setSession] = useState<SessionDetail | null>(null);
   const [chart, setChart] = useState<ChartEntry[]>([]);
   const [positions, setPositions] = useState<ToothPosition[]>([]);
@@ -99,6 +102,25 @@ function Examination() {
     window.addEventListener(COMMAND_EVENT, refresh);
     return () => window.removeEventListener(COMMAND_EVENT, refresh);
   }, [reload]);
+
+  const adjust = useToothAdjust({
+    sessionId: id,
+    tooth: selected,
+    entries: chart,
+    positions,
+    allowed:
+      session?.status === 'open' &&
+      account.status === 'signed_in' &&
+      account.session.permissions.includes('diagnosis.write'),
+    onSaved: reload,
+  });
+  const [keepFirst, setKeepFirst] = useState(false);
+  const chartCard = useRef<HTMLElement>(null);
+  const select = (tooth: string) => {
+    // An unsaved change belongs to its tooth.
+    setKeepFirst(adjust.changed && tooth !== selected);
+    if (!adjust.changed) setSelected(tooth);
+  };
 
   if (error) {
     return (
@@ -204,15 +226,25 @@ function Examination() {
         {/* What is seen on the left, what is decided about it on the right. */}
         <div className="grid items-start gap-4 @5xl:grid-cols-[minmax(0,1fr)_25rem]">
           <div className="flex min-w-0 flex-col gap-4">
-            <section className="card @container flex flex-col p-5 lg:has-[.stage]:min-h-[calc(100dvh-(--spacing(61)))]">
+            <section
+              ref={chartCard}
+              className="card @container flex scroll-mt-22 flex-col p-5 lg:has-[.stage]:min-h-[calc(100dvh-(--spacing(61)))]"
+            >
               <h2 className="text-xl font-semibold">{t.chart}</h2>
               <p className="mb-3 text-sm text-soft">{t.chartHint}</p>
               <ToothChart
                 entries={chart}
-                positions={positions}
+                positions={adjust.positions}
+                adjusting={adjust.adjusting}
+                adjustPanel={adjust.panel}
                 selected={selected}
-                onSelect={setSelected}
+                onSelect={select}
               />
+              {keepFirst && adjust.changed && (
+                <p role="alert" className="mt-2 text-sm font-medium text-wait">
+                  {t.adjust.keepFirst.replace('{tooth}', selected ?? '')}
+                </p>
+              )}
             </section>
 
             {selected && (
@@ -222,6 +254,13 @@ function Examination() {
                   session={session}
                   chart={chart}
                   editable={open}
+                  onAdjust={
+                    adjust.begin &&
+                    (() => {
+                      adjust.begin?.();
+                      chartCard.current?.scrollIntoView({ block: 'start' });
+                    })
+                  }
                   onChanged={reload}
                 />
                 <PerioPanel tooth={selected} session={session} editable={open} onChanged={reload} />
@@ -260,12 +299,15 @@ function ToothPanel({
   session,
   chart,
   editable,
+  onAdjust,
   onChanged,
 }: {
   tooth: string;
   session: SessionDetail;
   chart: ChartEntry[];
   editable: boolean;
+  /** Opens the tooth on the 3D model; undefined when it cannot be adjusted now. */
+  onAdjust?: () => void;
   onChanged: () => Promise<void>;
 }) {
   const { authed } = useSession();
@@ -275,14 +317,37 @@ function ToothPanel({
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The entry of the chart that the form changes; without one, the form adds a finding.
+  const [editing, setEditing] = useState<(ChartEntry & { name: string }) | null>(null);
+  const form = useRef<HTMLFormElement>(null);
   const view = toothView(chart, tooth);
   const scope = FINDINGS[code].scope;
   const findings = session.findings.filter((finding) => finding.tooth === tooth);
 
-  useEffect(() => {
+  const corrected = new Set(findings.map((finding) => finding.supersedesId));
+
+  function clear() {
+    setEditing(null);
     setSurfaces([]);
+    setValue('');
+    setNote('');
+  }
+
+  useEffect(() => {
+    clear();
     setError(null);
   }, [tooth]);
+
+  function edit(entry: ChartEntry & { name: string }) {
+    setEditing(entry);
+    setCode(entry.state as FindingCode);
+    setSurfaces(entry.surface ? [entry.surface] : []);
+    setValue(entry.value ?? '');
+    setNote(entry.note ?? '');
+    setError(null);
+    form.current?.scrollIntoView({ block: 'nearest' });
+    form.current?.querySelector('select')?.focus({ preventScroll: true });
+  }
 
   async function send(body: Record<string, unknown>, done?: () => void) {
     setBusy(true);
@@ -294,6 +359,12 @@ function ToothPanel({
       done?.();
       await onChanged();
     } catch (failure) {
+      if (failure instanceof ApiError && failure.code === 'version_conflict') {
+        clear();
+        setError(t.changedMeanwhile);
+        await onChanged();
+        return;
+      }
       const issue =
         failure instanceof ApiError && failure.code === 'validation_failed'
           ? (failure.body.issues as { message: string }[] | undefined)?.[0]?.message
@@ -310,11 +381,8 @@ function ToothPanel({
     if (scope !== 'tooth' && surfaces.length > 0) body.surfaces = surfaces;
     if (value.trim()) body.value = value.trim();
     if (note.trim()) body.note = note.trim();
-    void send(body, () => {
-      setSurfaces([]);
-      setValue('');
-      setNote('');
-    });
+    if (editing) body.supersedesId = editing.findingId;
+    void send(body, clear);
   }
 
   const now = [...view.tooth, ...Object.values(view.surfaces).flat()].map((entry) => ({
@@ -324,33 +392,60 @@ function ToothPanel({
 
   return (
     <section className="flex flex-col gap-4 card p-6">
-      <h2 className="text-xl font-semibold">{t.tooth.replace('{tooth}', tooth)}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-semibold">{t.tooth.replace('{tooth}', tooth)}</h2>
+        {onAdjust && (
+          <button type="button" className={small} onClick={onAdjust}>
+            {t.adjust.openShort}
+          </button>
+        )}
+      </div>
       <div>
         <h3 className="text-sm font-medium text-soft">{t.currentState}</h3>
         {now.length === 0 && <p className="text-lg">{t.nothingRecorded}</p>}
         <ul aria-label={t.currentState} className="flex flex-col">
-          {now.map(({ state, surface, name }) => (
+          {now.map((entry) => (
             <li
-              key={`${surface} ${state}`}
-              className="flex min-h-11 items-center justify-between gap-3 text-lg"
+              key={`${entry.surface} ${entry.state}`}
+              className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 text-lg"
             >
-              {name}
+              <span>
+                {entry.name}
+                {entry.value && <span className="text-base text-soft"> · {entry.value}</span>}
+              </span>
               {editable && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  aria-label={t.endNamed.replace('{finding}', name)}
-                  className="h-11 shrink-0 rounded-full btn-quiet px-4 text-sm font-medium disabled:opacity-50"
-                  onClick={() =>
-                    void send({
-                      code: state,
-                      ended: true,
-                      ...(surface ? { surfaces: [surface] } : {}),
-                    })
-                  }
-                >
-                  {t.end}
-                </button>
+                <span className="flex gap-1.5">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={
+                      editing?.findingId === entry.findingId && editing.surface === entry.surface
+                    }
+                    aria-label={t.editNamed.replace('{finding}', entry.name)}
+                    className={small}
+                    onClick={() => edit(entry)}
+                  >
+                    {t.edit}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-label={t.endNamed.replace('{finding}', entry.name)}
+                    className={small}
+                    onClick={() =>
+                      void send(
+                        {
+                          code: entry.state,
+                          ended: true,
+                          ...(entry.surface ? { surfaces: [entry.surface] } : {}),
+                        },
+                        clear
+                      )
+                    }
+                  >
+                    {t.end}
+                  </button>
+                </span>
               )}
             </li>
           ))}
@@ -358,12 +453,14 @@ function ToothPanel({
       </div>
 
       {editable && (
-        <form className="flex flex-col gap-3 well p-4" onSubmit={record}>
-          <h3 className="font-semibold">{t.addFinding}</h3>
+        <form ref={form} className="flex flex-col gap-3 well p-4" onSubmit={record}>
+          <h3 className="font-semibold">
+            {editing ? t.editing.replace('{finding}', editing.name) : t.addFinding}
+          </h3>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-medium">{t.finding}</span>
             <FindingSelect
-              withSound
+              withSound={!editing}
               className={inputClass}
               value={code}
               onChange={(picked) => {
@@ -434,8 +531,13 @@ function ToothPanel({
           </label>
           {error && <p className="text-sm text-stop">{error}</p>}
           <button type="submit" className={primaryButton} disabled={busy}>
-            {busy ? t.recording : t.record}
+            {busy ? t.recording : editing ? t.saveChange : t.record}
           </button>
+          {editing && (
+            <button type="button" className={secondaryButton} disabled={busy} onClick={clear}>
+              {t.cancelEdit}
+            </button>
+          )}
         </form>
       )}
 
@@ -447,7 +549,7 @@ function ToothPanel({
           <ul className="flex flex-col gap-1">
             {findings.map((finding) => (
               <li key={finding.id} className="text-sm">
-                <span className="font-medium">
+                <span className={`font-medium ${corrected.has(finding.id) ? 'line-through' : ''}`}>
                   {finding.ended
                     ? t.ended.replace('{finding}', codeName(finding.code))
                     : codeName(finding.code)}
@@ -460,6 +562,7 @@ function ToothPanel({
                   {' '}
                   ·{' '}
                   {new Date(finding.recordedAt).toLocaleTimeString('en-GB', { timeStyle: 'short' })}
+                  {corrected.has(finding.id) && ` · ${t.corrected}`}
                 </span>
               </li>
             ))}

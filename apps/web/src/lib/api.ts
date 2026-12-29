@@ -33,6 +33,8 @@ import {
   type VoiceFocusUpdate,
   type SessionDetail,
   type SessionResponse,
+  type ToothAdjustment,
+  type ToothPosition,
 } from '@dental/contracts';
 
 /**
@@ -270,6 +272,18 @@ export function createApi(fetcher: Fetcher = (...args) => fetch(...args), baseUr
         `/v1/sessions/${encodeURIComponent(sessionId)}/findings`,
         { method: 'POST', body, token, idempotencyKey }
       ),
+    adjustTooth: (
+      token: string,
+      sessionId: string,
+      body: { tooth: string; adjustment: ToothAdjustment | null },
+      idempotencyKey: string
+    ) =>
+      call<{ positions: ToothPosition[] }>(`/v1/sessions/${encodeURIComponent(sessionId)}/teeth`, {
+        method: 'POST',
+        body,
+        token,
+        idempotencyKey,
+      }),
     recordPerio: (
       token: string,
       sessionId: string,
