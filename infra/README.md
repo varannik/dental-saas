@@ -10,6 +10,7 @@ Needs Docker with about 8 GB of memory available to it.
 make setup    # creates infra/.env with new secrets
 make up       # builds and starts everything; the first run downloads 800 MB of papers and models
 make demo     # a demo clinic with test users
+make demo-patient   # an invented patient who shows every screen
 ```
 
 Open http://localhost:8080 in Chrome or Firefox. Safari does not keep the secure sign-in cookie over plain HTTP. The evidence lab is on http://localhost:18548; its access token is `EVIDENCE_TOKEN` in `infra/.env`.

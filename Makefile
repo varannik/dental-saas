@@ -9,7 +9,7 @@ DC := docker compose --env-file $(ENV) -f infra/compose/compose.yml
 DEV := docker compose -f infra/compose/compose.dev.yml
 
 .PHONY: help server setup up clinic evidence down restart status logs deploy backup restore \
-  restic onboard demo audit psql evidence-index check dev dev-down
+  restic onboard demo demo-patient audit psql evidence-index check dev dev-down
 
 help: ## List the commands
 	@awk 'BEGIN { FS = ":.*## " } \
@@ -64,6 +64,10 @@ onboard: $(ENV) ## Add a clinic (options: see infra/README.md)
 demo: $(ENV) ## Laptop only: add a demo clinic with test users
 	@grep -q '^PUBLIC_URL=http://localhost' $(ENV) || { echo "Demo users are for a laptop only." >&2; exit 2; }
 	$(DC) run --rm -e NODE_ENV=development migrate node apps/api/dist/scripts/seed-dev.js
+
+demo-patient: $(ENV) ## Laptop only: add an invented patient who shows every screen (after make demo)
+	@grep -q '^PUBLIC_URL=http://localhost' $(ENV) || { echo "Demo patients are for a laptop only." >&2; exit 2; }
+	$(DC) run --rm -e NODE_ENV=development api node apps/api/dist/scripts/seed-patient.js
 
 backup: $(ENV) ## Back up the clinic database and X-rays
 	@infra/scripts/backup.sh
