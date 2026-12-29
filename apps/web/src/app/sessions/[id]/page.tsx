@@ -164,7 +164,7 @@ function Examination() {
       sessionStrip={strip}
       sessionOpen={open}
     >
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link href={`/patients/${session.patientId}`} className="text-soft hover:text-ink">
             ← {t.backToPatient}
@@ -201,49 +201,55 @@ function Examination() {
         {session.status === 'completed' && <SignPanel session={session} onChanged={reload} />}
         {session.status === 'signed' && <SignedRecord session={session} onChanged={reload} />}
 
-        <section className="card p-6">
-          <h2 className="mb-1 text-xl font-semibold">{t.chart}</h2>
-          <p className="mb-4 text-sm text-soft">{t.chartHint}</p>
-          <ToothChart
-            entries={chart}
-            positions={positions}
-            selected={selected}
-            onSelect={setSelected}
-          />
-        </section>
+        {/* What is seen on the left, what is decided about it on the right. */}
+        <div className="grid items-start gap-4 @5xl:grid-cols-[minmax(0,1fr)_25rem]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <section className="card @container flex flex-col p-5 lg:has-[.stage]:min-h-[calc(100dvh-(--spacing(61)))]">
+              <h2 className="text-xl font-semibold">{t.chart}</h2>
+              <p className="mb-3 text-sm text-soft">{t.chartHint}</p>
+              <ToothChart
+                entries={chart}
+                positions={positions}
+                selected={selected}
+                onSelect={setSelected}
+              />
+            </section>
 
-        {selected && (
-          <div className="grid gap-6 @3xl:grid-cols-2">
-            <ToothPanel
-              tooth={selected}
-              session={session}
-              chart={chart}
+            {selected && (
+              <div className="grid gap-4 @3xl:grid-cols-2">
+                <ToothPanel
+                  tooth={selected}
+                  session={session}
+                  chart={chart}
+                  editable={open}
+                  onChanged={reload}
+                />
+                <PerioPanel tooth={selected} session={session} editable={open} onChanged={reload} />
+              </div>
+            )}
+            <NotesPanel session={session} editable={open} onChanged={reload} />
+          </div>
+
+          <div className="@container flex min-w-0 flex-col gap-4">
+            <SessionDiagnoses
+              sessionId={session.id}
+              diagnoses={session.diagnoses}
+              selectedTooth={selected}
               editable={open}
               onChanged={reload}
             />
-            <PerioPanel tooth={selected} session={session} editable={open} onChanged={reload} />
+
+            {(open || session.procedures.length > 0) && (
+              <SessionProcedures
+                sessionId={session.id}
+                patientId={session.patientId}
+                procedures={session.procedures}
+                editable={open}
+                onChanged={reload}
+              />
+            )}
           </div>
-        )}
-
-        <SessionDiagnoses
-          sessionId={session.id}
-          diagnoses={session.diagnoses}
-          selectedTooth={selected}
-          editable={open}
-          onChanged={reload}
-        />
-
-        {(open || session.procedures.length > 0) && (
-          <SessionProcedures
-            sessionId={session.id}
-            patientId={session.patientId}
-            procedures={session.procedures}
-            editable={open}
-            onChanged={reload}
-          />
-        )}
-
-        <NotesPanel session={session} editable={open} onChanged={reload} />
+        </div>
       </div>
     </AppFrame>
   );

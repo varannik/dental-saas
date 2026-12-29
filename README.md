@@ -89,7 +89,7 @@ A dentist starts a procedure in an open session from a planned item, or ad hoc w
 
 ## The workspace
 
-Every clinical screen shares one frame: the menu on the left (icons, or icons and text), a bar that stays at the top with the clinic, your account and the assistant's sphere at its right end, the patient banner (outlined while a session is open), the session strip (time, the procedure in progress with its timer, the selected tooth) and the workspace. The dashboard (`GET /v1/dashboard`) lists the clinic's open sessions to resume, the X-rays waiting for a dentist and the patients you opened recently; a receptionist sees no sessions. Activity, opened from the menu (`GET /v1/activity`), lists your last ten executed commands and refreshes after each one; Undo arrives with the voice layer.
+Every clinical screen shares one frame: the menu on the left (icons, or icons and text), a bar that stays at the top with the open patient and their allergies (outlined while a session is open), your account and the assistant's sphere at its right end, the session strip (time, the procedure in progress with its timer, the selected tooth) and the workspace. The dashboard (`GET /v1/dashboard`) lists the clinic's open sessions to resume, the X-rays waiting for a dentist and the patients you opened recently; a receptionist sees no sessions. Activity, opened from the menu (`GET /v1/activity`), lists your last ten executed commands and refreshes after each one; Undo arrives with the voice layer.
 
 ## Voice
 

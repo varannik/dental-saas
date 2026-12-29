@@ -61,7 +61,7 @@ function Studio() {
     >
       <Link
         href={`/patients/${id}?tab=xrays`}
-        className="mb-4 inline-block text-soft hover:text-ink"
+        className="mb-1 block w-fit text-sm text-soft hover:text-ink"
       >
         ← {t.back}
       </Link>

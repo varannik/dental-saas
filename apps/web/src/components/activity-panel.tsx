@@ -33,7 +33,7 @@ export function ActivityPanel() {
   return (
     <aside
       aria-label={t.title}
-      className="card-up w-full shrink-0 self-start p-4 xl:sticky xl:top-26 xl:max-h-[calc(100dvh-7.5rem)] xl:w-64 xl:overflow-y-auto"
+      className="card-up w-full shrink-0 self-start p-4 xl:sticky xl:top-26 xl:max-h-[calc(100dvh-(--spacing(30)))] xl:w-64 xl:overflow-y-auto"
     >
       <h2 className="mb-2 px-2 text-lg font-semibold">{t.title}</h2>
       <ol className="flex flex-col divide-y divide-line">

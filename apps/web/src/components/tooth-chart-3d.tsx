@@ -34,7 +34,15 @@ export interface Callout {
   answer?: 'open' | 'kept';
 }
 
-const button = 'h-11 rounded-full btn-quiet px-4 text-sm font-medium disabled:opacity-50';
+/**
+ * The layout around the model, inside a card that is an @container and a flex column. The first
+ * child is a title or a choice, beside the buttons where there is room. The model takes whatever
+ * height is left, so a card as tall as the window shows everything without scrolling.
+ */
+export const modelGrid =
+  'grid flex-1 grid-rows-[auto_auto_minmax(26rem,1fr)] gap-x-4 gap-y-2.5 @2xl:grid-cols-[auto_minmax(0,1fr)] @2xl:grid-rows-[auto_minmax(26rem,1fr)] lg:grid-rows-[auto_auto_minmax(14rem,1fr)] lg:@2xl:grid-rows-[auto_minmax(14rem,1fr)]';
+
+const button = 'h-11 rounded-full btn-quiet px-3.5 text-sm font-medium disabled:opacity-50';
 
 const colorOf = (state: string | null) => (state ? lookOf(state).color : COLORS.position);
 
@@ -56,7 +64,6 @@ export function ToothChart3D({
   callouts: given,
   draft = false,
   tabs,
-  tall = false,
   selected,
   onSelect,
 }: {
@@ -66,9 +73,8 @@ export function ToothChart3D({
   callouts?: Callout[];
   /** The entries hold suggestions or changes that are not saved. */
   draft?: boolean;
-  /** Shown between the model and its side pictures. */
+  /** Shown under the model. */
   tabs?: ReactNode;
-  tall?: boolean;
   selected?: string | null;
   onSelect?: (tooth: string) => void;
 }) {
@@ -149,13 +155,13 @@ export function ToothChart3D({
   if (failed) return <p className="text-soft">{m.unavailable}</p>;
 
   return (
-    <div className="flex flex-col gap-3">
+    <>
       <div className="flex flex-wrap items-center gap-2">
         {VIEW_ORDER.map((view) => (
           <button
             key={view}
             type="button"
-            className={button}
+            className={`${button} ${pictures.length > 0 && THUMBNAILS.includes(view) ? '@2xl:hidden' : ''}`}
             disabled={!scene}
             onClick={() => scene?.setView(view)}
           >
@@ -199,75 +205,80 @@ export function ToothChart3D({
           ))}
         </span>
       </div>
-      <div className="relative">
-        <div
-          ref={container}
-          data-testid="teeth-3d"
-          data-ready={scene !== null}
-          className={`${tall ? 'h-[26rem] sm:h-[36rem]' : 'h-[26rem]'} cursor-grab overflow-hidden stage active:cursor-grabbing`}
-        />
-        {/* Said again in the list beside the model, so hidden here from screen readers. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 isolate overflow-hidden"
-        >
-          {callouts.map(({ tooth, text, state, answer }) => (
-            <span
-              key={tooth}
-              ref={(element) => holdLabel(tooth, element)}
-              className="tooth-callout"
-            >
+      <div className="col-span-full flex gap-3">
+        <div className="relative min-w-0 flex-1">
+          <div
+            ref={container}
+            data-testid="teeth-3d"
+            data-ready={scene !== null}
+            className={`absolute inset-0 cursor-grab overflow-hidden stage active:cursor-grabbing`}
+          />
+          {/* Said again in the list beside the model, so hidden here from screen readers. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 isolate overflow-hidden"
+          >
+            {callouts.map(({ tooth, text, state, answer }) => (
               <span
-                className="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
-                style={{ background: `color-mix(in srgb, ${colorOf(state)} 38%, white)` }}
+                key={tooth}
+                ref={(element) => holdLabel(tooth, element)}
+                className="tooth-callout"
               >
-                {tooth}
+                <span
+                  className="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
+                  style={{ background: `color-mix(in srgb, ${colorOf(state)} 38%, white)` }}
+                >
+                  {tooth}
+                </span>
+                <span className="max-w-44 truncate">{text}</span>
+                {answer === 'kept' && <Icon name="check" className="size-4 text-good" />}
+                {answer === 'open' && <span className="size-2 rounded-full bg-wait" />}
               </span>
-              <span className="max-w-44 truncate">{text}</span>
-              {answer === 'kept' && <Icon name="check" className="size-4 text-good" />}
-              {answer === 'open' && <span className="size-2 rounded-full bg-wait" />}
-            </span>
-          ))}
+            ))}
+          </div>
+          {!scene && (
+            <p className="absolute inset-0 flex items-center justify-center text-soft">
+              {messages.shell.loading}
+            </p>
+          )}
         </div>
-        {!scene && (
-          <p className="absolute inset-0 flex items-center justify-center text-soft">
-            {messages.shell.loading}
-          </p>
+        {/* The main sides, where the chart is wide enough; they replace their buttons above. */}
+        {pictures.length > 0 && (
+          <div className="hidden w-44 shrink-0 flex-col justify-between gap-2 @2xl:flex">
+            {THUMBNAILS.map((view, index) => (
+              <button
+                key={view}
+                type="button"
+                onClick={() => scene?.setView(view)}
+                className="flex min-h-0 flex-col items-center overflow-hidden well pb-1 text-xs font-medium hover:bg-white"
+              >
+                <img src={pictures[index]} alt="" className="min-h-0 w-full object-cover" />
+                {m.views[view]}
+              </button>
+            ))}
+          </div>
         )}
       </div>
-      {tabs}
-      {pictures.length > 0 && (
-        <div className="grid grid-cols-3 gap-3">
-          {THUMBNAILS.map((view, index) => (
-            <button
-              key={view}
-              type="button"
-              onClick={() => scene?.setView(view)}
-              className="flex flex-col items-center gap-1 overflow-hidden well pb-2 text-sm font-medium hover:bg-white"
-            >
-              <img src={pictures[index]} alt="" className="w-full" />
-              {m.views[view]}
-            </button>
+      {tabs && <div className="col-span-full">{tabs}</div>}
+      <div className="col-span-full flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <p aria-live="polite" className="font-medium">
+          {current ? describeTooth(current, toothView(entries, current), codeName) : m.hint}
+        </p>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-soft">
+          {legend.map((state) => (
+            <li key={state} className="flex items-center gap-1.5">
+              <span
+                className="inline-block size-3 rounded-sm"
+                style={{ background: lookOf(state).color }}
+              />
+              {codeName(state)}
+            </li>
           ))}
-        </div>
-      )}
-      <p aria-live="polite" className="min-h-6 font-medium">
-        {current ? describeTooth(current, toothView(entries, current), codeName) : m.hint}
-      </p>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-soft">
-        {legend.map((state) => (
-          <li key={state} className="flex items-center gap-1.5">
-            <span
-              className="inline-block size-3 rounded-sm"
-              style={{ background: lookOf(state).color }}
-            />
-            {codeName(state)}
-          </li>
-        ))}
-      </ul>
-      <p className="text-sm text-soft">
+        </ul>
+      </div>
+      <p className="col-span-full text-xs text-soft">
         {draft ? m.notAnatomyDraft : m.notAnatomy} {m.credit}
       </p>
-    </div>
+    </>
   );
 }
