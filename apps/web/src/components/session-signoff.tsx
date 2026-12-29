@@ -7,7 +7,7 @@ import { newIdempotencyKey } from '../lib/patients';
 import { useSession } from '../lib/session';
 import messages from '../messages/en.json';
 import { codeName } from './finding-select';
-import { inputClass, primaryButton } from './patient-form';
+import { inputClass, finalButton, primaryButton } from './patient-form';
 import { describeProcedure } from './session-procedures';
 
 /**
@@ -47,7 +47,7 @@ export function SessionSummary({ session }: { session: SessionDetail }) {
       <h2 className="text-xl font-semibold">{t.summary}</h2>
       <dl className="grid gap-4 sm:grid-cols-2">
         <div>
-          <dt className="text-sm font-medium text-neutral-500">{t.procedures}</dt>
+          <dt className="text-sm font-medium text-soft">{t.procedures}</dt>
           <dd>
             {performed.length === 0
               ? t.nothing
@@ -57,7 +57,7 @@ export function SessionSummary({ session }: { session: SessionDetail }) {
           </dd>
         </div>
         <div>
-          <dt className="text-sm font-medium text-neutral-500">{t.diagnoses}</dt>
+          <dt className="text-sm font-medium text-soft">{t.diagnoses}</dt>
           <dd>
             {diagnoses.length === 0
               ? t.nothing
@@ -70,7 +70,7 @@ export function SessionSummary({ session }: { session: SessionDetail }) {
           </dd>
         </div>
         <div>
-          <dt className="text-sm font-medium text-neutral-500">{t.findings}</dt>
+          <dt className="text-sm font-medium text-soft">{t.findings}</dt>
           <dd>
             {findings.length === 0
               ? t.nothing
@@ -78,7 +78,7 @@ export function SessionSummary({ session }: { session: SessionDetail }) {
           </dd>
         </div>
         <div>
-          <dt className="text-sm font-medium text-neutral-500">{t.notes}</dt>
+          <dt className="text-sm font-medium text-soft">{t.notes}</dt>
           <dd>
             {session.notes.length === 0
               ? t.nothing
@@ -120,14 +120,14 @@ export function SignPanel({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-neutral-900 px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 card px-6 py-4">
       <p>{canSign ? t.signHint : t.dentistSigns}</p>
       {canSign && (
-        <button type="button" className={primaryButton} disabled={busy} onClick={() => void sign()}>
+        <button type="button" className={finalButton} disabled={busy} onClick={() => void sign()}>
           {busy ? t.signing : t.sign}
         </button>
       )}
-      {error && <p className="w-full text-sm text-red-700">{error}</p>}
+      {error && <p className="w-full text-sm text-stop">{error}</p>}
     </div>
   );
 }
@@ -148,19 +148,16 @@ export function SignedRecord({
         <p className="text-lg font-semibold">
           {(session.signedBy === userId ? t.signedByYou : t.signed).replace('{date}', signedAt)}
         </p>
-        <p className="text-neutral-600">{t.signedLock}</p>
+        <p className="text-soft">{t.signedLock}</p>
       </div>
       {session.amendments.length > 0 && (
         <div>
           <h3 className="mb-2 font-semibold">{t.amendments}</h3>
           <ol className="flex flex-col gap-2">
             {session.amendments.map((amendment) => (
-              <li
-                key={amendment.id}
-                className="rounded-lg border-l-4 border-amber-500 bg-amber-50 px-4 py-2"
-              >
+              <li key={amendment.id} className="well px-4 py-3">
                 <p className="font-medium">{amendment.reason}</p>
-                <p className="text-xs text-neutral-600">{dateTime(amendment.amendedAt)}</p>
+                <p className="text-xs text-soft">{dateTime(amendment.amendedAt)}</p>
               </li>
             ))}
           </ol>
@@ -219,10 +216,7 @@ function AmendmentForm({
   }
 
   return (
-    <form
-      className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4"
-      onSubmit={submit}
-    >
+    <form className="flex flex-col gap-3 well p-4" onSubmit={submit}>
       <h3 className="font-semibold">{t.amend}</h3>
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">{t.reason}</span>
@@ -242,7 +236,7 @@ function AmendmentForm({
           onChange={(event) => setAddendum(event.target.value)}
         />
       </label>
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p className="text-sm text-stop">{error}</p>}
       <button type="submit" className={primaryButton} disabled={busy || !ready}>
         {t.submit}
       </button>

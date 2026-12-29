@@ -41,7 +41,7 @@ const t = messages.sessions;
 
 function AmendmentBadge() {
   return (
-    <span className="ml-2 rounded-full bg-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-900 uppercase">
+    <span className="ml-2 rounded-full bg-wait-bg px-2 py-0.5 text-xs font-semibold text-wait">
       {t.amendmentBadge}
     </span>
   );
@@ -103,14 +103,14 @@ function Examination() {
   if (error) {
     return (
       <AppFrame focus={{ patientId: null }}>
-        <p className="text-red-700">{error}</p>
+        <p className="text-stop">{error}</p>
       </AppFrame>
     );
   }
   if (!session) {
     return (
       <AppFrame>
-        <p className="text-neutral-500">{messages.shell.loading}</p>
+        <p className="text-soft">{messages.shell.loading}</p>
       </AppFrame>
     );
   }
@@ -130,7 +130,7 @@ function Examination() {
         {session.chiefComplaint && ` · ${session.chiefComplaint}`}
       </span>
       {active && (
-        <span className="rounded-full bg-sky-600 px-3 py-0.5 font-semibold text-white">
+        <span className="rounded-full bg-white/85 px-3 py-0.5 font-semibold text-ink">
           {t.activeProcedure.replace(
             '{name}',
             `${active.procedureType.name} ${describeProcedure(active)}`.trim()
@@ -166,14 +166,11 @@ function Examination() {
     >
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href={`/patients/${session.patientId}`}
-            className="text-neutral-600 hover:text-neutral-900"
-          >
+          <Link href={`/patients/${session.patientId}`} className="text-soft hover:text-ink">
             ← {t.backToPatient}
           </Link>
           {open && session.procedures.some((p) => p.status === 'in_progress') && (
-            <span className="ml-auto text-sm text-neutral-600">{t.completeBlocked}</span>
+            <span className="ml-auto text-sm text-soft">{t.completeBlocked}</span>
           )}
           {open && (
             <CompleteButton
@@ -187,7 +184,7 @@ function Examination() {
         {stale && (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 px-4 py-3 text-amber-900"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-wait-bg px-4 py-3 text-wait"
           >
             {t.stale}
             <button type="button" className={secondaryButton} onClick={() => void reload()}>
@@ -196,7 +193,7 @@ function Examination() {
           </div>
         )}
         {session.status === 'completed' && (
-          <p className="rounded-lg bg-neutral-100 px-4 py-3 text-neutral-700">
+          <p className="well px-4 py-3 text-soft">
             {t.readOnly.replace('{status}', t.statuses[session.status].toLowerCase())}
           </p>
         )}
@@ -206,7 +203,7 @@ function Examination() {
 
         <section className="card p-6">
           <h2 className="mb-1 text-xl font-semibold">{t.chart}</h2>
-          <p className="mb-4 text-sm text-neutral-500">{t.chartHint}</p>
+          <p className="mb-4 text-sm text-soft">{t.chartHint}</p>
           <ToothChart
             entries={chart}
             positions={positions}
@@ -216,7 +213,7 @@ function Examination() {
         </section>
 
         {selected && (
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 @3xl:grid-cols-2">
             <ToothPanel
               tooth={selected}
               session={session}
@@ -323,7 +320,7 @@ function ToothPanel({
     <section className="flex flex-col gap-4 card p-6">
       <h2 className="text-xl font-semibold">{t.tooth.replace('{tooth}', tooth)}</h2>
       <div>
-        <h3 className="text-sm font-medium text-neutral-500">{t.currentState}</h3>
+        <h3 className="text-sm font-medium text-soft">{t.currentState}</h3>
         {now.length === 0 && <p className="text-lg">{t.nothingRecorded}</p>}
         <ul aria-label={t.currentState} className="flex flex-col">
           {now.map(({ state, surface, name }) => (
@@ -337,7 +334,7 @@ function ToothPanel({
                   type="button"
                   disabled={busy}
                   aria-label={t.endNamed.replace('{finding}', name)}
-                  className="h-10 shrink-0 rounded-full bg-slate-100 px-4 text-sm font-medium hover:bg-brand-100 disabled:opacity-50"
+                  className="h-11 shrink-0 rounded-full btn-quiet px-4 text-sm font-medium disabled:opacity-50"
                   onClick={() =>
                     void send({
                       code: state,
@@ -355,10 +352,7 @@ function ToothPanel({
       </div>
 
       {editable && (
-        <form
-          className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4"
-          onSubmit={record}
-        >
+        <form className="flex flex-col gap-3 well p-4" onSubmit={record}>
           <h3 className="font-semibold">{t.addFinding}</h3>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-medium">{t.finding}</span>
@@ -377,9 +371,7 @@ function ToothPanel({
               <legend className="mb-1 text-sm font-medium">
                 {t.surfaces}
                 {scope === 'either' && (
-                  <span className="ml-1 font-normal text-neutral-500">
-                    ({t.wholeTooth} if none)
-                  </span>
+                  <span className="ml-1 font-normal text-soft">({t.wholeTooth} if none)</span>
                 )}
               </legend>
               <div className="flex flex-wrap gap-2">
@@ -388,10 +380,8 @@ function ToothPanel({
                   return (
                     <label
                       key={surface}
-                      className={`flex h-12 min-w-12 cursor-pointer items-center justify-center rounded-lg border px-3 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sky-600 ${
-                        checked
-                          ? 'border-neutral-900 bg-brand-600 text-white'
-                          : 'border-neutral-300'
+                      className={`flex h-12 min-w-12 cursor-pointer items-center justify-center rounded-2xl border px-3 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-800 ${
+                        checked ? 'btn-main' : 'border-line'
                       }`}
                       title={t.surfaceNames[surface]}
                     >
@@ -436,7 +426,7 @@ function ToothPanel({
               onChange={(event) => setNote(event.target.value)}
             />
           </label>
-          {error && <p className="text-sm text-red-700">{error}</p>}
+          {error && <p className="text-sm text-stop">{error}</p>}
           <button type="submit" className={primaryButton} disabled={busy}>
             {busy ? t.recording : t.record}
           </button>
@@ -446,7 +436,7 @@ function ToothPanel({
       <div>
         <h3 className="mb-2 font-semibold">{t.findingsInSession}</h3>
         {findings.length === 0 ? (
-          <p className="text-neutral-500">{t.noFindings}</p>
+          <p className="text-soft">{t.noFindings}</p>
         ) : (
           <ul className="flex flex-col gap-1">
             {findings.map((finding) => (
@@ -459,8 +449,8 @@ function ToothPanel({
                 {finding.amendmentId && <AmendmentBadge />}
                 {finding.surface && ` · ${t.surfaceNames[finding.surface]}`}
                 {finding.value && ` · ${finding.value}`}
-                {finding.note && <span className="text-neutral-500"> · {finding.note}</span>}
-                <span className="text-neutral-400">
+                {finding.note && <span className="text-soft"> · {finding.note}</span>}
+                <span className="text-soft">
                   {' '}
                   ·{' '}
                   {new Date(finding.recordedAt).toLocaleTimeString('en-GB', { timeStyle: 'short' })}
@@ -532,7 +522,7 @@ function PerioPanel({
     <section className="flex flex-col gap-4 card p-6">
       <div>
         <h2 className="text-xl font-semibold">{t.perio}</h2>
-        <p className="text-sm text-neutral-500">{t.perioHint}</p>
+        <p className="text-sm text-soft">{t.perioHint}</p>
       </div>
       <form className="flex flex-col gap-4" onSubmit={save}>
         <div className="grid grid-cols-3 gap-3">
@@ -582,7 +572,7 @@ function PerioPanel({
             <button type="submit" className={secondaryButton} disabled={busy}>
               {t.savePerio}
             </button>
-            {status && <span className="text-sm text-neutral-600">{status}</span>}
+            {status && <span className="text-sm text-soft">{status}</span>}
           </div>
         )}
       </form>
@@ -627,13 +617,13 @@ function NotesPanel({
     <section className="flex flex-col gap-4 card p-6">
       <h2 className="text-xl font-semibold">{t.notes}</h2>
       {session.notes.length === 0 ? (
-        <p className="text-neutral-500">{t.noNotes}</p>
+        <p className="text-soft">{t.noNotes}</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {session.notes.map((note) => (
-            <li key={note.id} className="rounded-lg bg-neutral-50 px-4 py-3">
+            <li key={note.id} className="well px-4 py-3">
               <p className="whitespace-pre-wrap">{note.body}</p>
-              <p className="mt-1 text-xs text-neutral-500">
+              <p className="mt-1 text-xs text-soft">
                 {note.type} ·{' '}
                 {new Date(note.recordedAt).toLocaleTimeString('en-GB', { timeStyle: 'short' })}
                 {note.amendmentId && <AmendmentBadge />}
@@ -667,7 +657,7 @@ function NotesPanel({
             <button type="submit" className={secondaryButton} disabled={busy || !body.trim()}>
               {t.addNote}
             </button>
-            {error && <span className="text-sm text-red-700">{error}</span>}
+            {error && <span className="text-sm text-stop">{error}</span>}
           </div>
         </form>
       )}

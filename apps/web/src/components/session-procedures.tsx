@@ -102,7 +102,7 @@ export function SessionProcedures({
     <section className="flex flex-col gap-4 card p-6">
       <h2 className="text-xl font-semibold">{t.title}</h2>
       {procedures.length === 0 ? (
-        <p className="text-neutral-500">{t.none}</p>
+        <p className="text-soft">{t.none}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {procedures.map((procedure) => (
@@ -116,28 +116,28 @@ export function SessionProcedures({
           ))}
         </ul>
       )}
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p className="text-sm text-stop">{error}</p>}
 
-      {editable && !canPerform && <p className="text-sm text-neutral-500">{t.dentistOnly}</p>}
+      {editable && !canPerform && <p className="text-sm text-soft">{t.dentistOnly}</p>}
 
       {active && (
         <div className="flex flex-col gap-2">
           <h3 className="font-semibold">{t.fromPlan}</h3>
           {waiting.length === 0 ? (
-            <p className="text-sm text-neutral-500">{t.noPlanned}</p>
+            <p className="text-sm text-soft">{t.noPlanned}</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {waiting.map((item) => (
                 <li
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 px-4 py-3"
+                  className="flex flex-wrap items-center justify-between gap-3 well px-4 py-3"
                 >
                   <span>
                     <span className="font-medium">
                       {item.sequence}. {item.procedureType.name}
                     </span>
-                    <span className="ml-2 text-neutral-600">{describeProcedure(item)}</span>
-                    {item.note && <span className="text-sm text-neutral-500"> · {item.note}</span>}
+                    <span className="ml-2 text-soft">{describeProcedure(item)}</span>
+                    {item.note && <span className="text-sm text-soft"> · {item.note}</span>}
                   </span>
                   <button
                     type="button"
@@ -210,12 +210,12 @@ function ProcedureItem({
 
   return (
     <li
-      className={`flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 ${
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 ${
         procedure.status === 'in_progress'
-          ? 'border-2 border-sky-600 bg-sky-50'
+          ? 'border-2 border-brand-700 bg-white/80'
           : procedure.status === 'completed'
-            ? 'border border-neutral-300'
-            : 'border border-neutral-200 bg-neutral-50 text-neutral-500'
+            ? 'well'
+            : 'well text-soft'
       }`}
     >
       <div className="flex flex-col">
@@ -223,32 +223,30 @@ function ProcedureItem({
           className={`text-lg font-medium ${procedure.status === 'cancelled' ? 'line-through' : ''}`}
         >
           {procedure.procedureType.name}
-          <span className="ml-2 text-base font-normal text-neutral-600">
+          <span className="ml-2 text-base font-normal text-soft">
             {describeProcedure(procedure)}
           </span>
         </span>
         <span className="text-sm">
           <span
-            className={`mr-2 rounded-full px-2 py-0.5 text-xs font-semibold uppercase ${
+            className={`mr-2 rounded-full px-2 py-0.5 text-xs font-semibold ${
               procedure.status === 'in_progress'
-                ? 'bg-sky-600 text-white'
+                ? 'tag-info'
                 : procedure.status === 'completed'
-                  ? 'bg-brand-600 text-white'
-                  : 'bg-neutral-200 text-neutral-700'
+                  ? 'tag-good'
+                  : 'tag-plain'
             }`}
           >
             {t.statuses[procedure.status]}
           </span>
           {procedure.status === 'in_progress' && (
-            <span className="mr-2 font-semibold text-sky-800">
+            <span className="mr-2 font-semibold text-brand-800">
               <Elapsed since={procedure.startedAt} />
             </span>
           )}
-          {procedure.planItemId && <span className="text-neutral-600">{t.planned}</span>}
-          {procedure.cancelReason && (
-            <span className="text-neutral-500"> · {procedure.cancelReason}</span>
-          )}
-          {procedure.note && <span className="text-neutral-500"> · {procedure.note}</span>}
+          {procedure.planItemId && <span className="text-soft">{t.planned}</span>}
+          {procedure.cancelReason && <span className="text-soft"> · {procedure.cancelReason}</span>}
+          {procedure.note && <span className="text-soft"> · {procedure.note}</span>}
         </span>
       </div>
       {actions && (
@@ -321,10 +319,7 @@ function AdHoc({
   }
 
   return (
-    <form
-      className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4"
-      onSubmit={submit}
-    >
+    <form className="flex flex-col gap-3 well p-4" onSubmit={submit}>
       <h3 className="font-semibold">{t.adHoc}</h3>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="flex flex-col gap-1 sm:col-span-2">
@@ -378,8 +373,8 @@ function AdHoc({
                 <label
                   key={surface}
                   title={messages.sessions.surfaceNames[surface]}
-                  className={`flex h-12 min-w-12 cursor-pointer items-center justify-center rounded-lg border px-3 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sky-600 ${
-                    checked ? 'border-neutral-900 bg-brand-600 text-white' : 'border-neutral-300'
+                  className={`flex h-12 min-w-12 cursor-pointer items-center justify-center rounded-2xl border px-3 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-800 ${
+                    checked ? 'btn-main' : 'border-line'
                   }`}
                 >
                   <input

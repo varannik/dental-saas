@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { AssistantOrb } from '../../components/assistant-orb';
 import messages from '../../messages/en.json';
 import { api } from '../../lib/api';
 import { useSession } from '../../lib/session';
@@ -11,9 +12,9 @@ import { afterError, afterLogin, START, type SignInStep } from '../../lib/sign-i
 const t = messages.auth;
 
 const inputClass =
-  'h-12 w-full rounded-lg border border-neutral-300 px-3 text-lg outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10';
+  'h-12 w-full rounded-2xl border border-field bg-white/85 px-4 text-lg text-ink outline-none focus:border-brand-700 focus:bg-white focus:ring-3 focus:ring-brand-700/25';
 const buttonClass =
-  'h-12 w-full rounded-lg bg-brand-600 px-4 text-lg font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-neutral-400';
+  'h-12 w-full rounded-full btn-main px-4 text-lg font-semibold disabled:cursor-not-allowed';
 
 export default function SignInPage() {
   const router = useRouter();
@@ -62,11 +63,12 @@ export default function SignInPage() {
   }, [step.step]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-md card p-8">
-        <p className="mb-6 text-sm font-medium uppercase tracking-wide text-neutral-500">
-          {messages.app.name}
-        </p>
+        <div className="mb-6 flex items-center gap-4">
+          <AssistantOrb className="size-16" />
+          <p className="text-lg font-semibold">{messages.app.name}</p>
+        </div>
 
         {step.step === 'credentials' && (
           <form
@@ -115,10 +117,10 @@ export default function SignInPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => void signIn(clinic.id)}
-                    className="flex min-h-14 w-full items-center justify-between rounded-lg border border-neutral-300 px-4 py-3 text-left hover:border-neutral-900 hover:bg-neutral-50 disabled:opacity-50"
+                    className="flex min-h-14 w-full items-center justify-between well px-4 py-3 text-left hover:border-brand-700 hover:bg-white/60 disabled:opacity-50"
                   >
                     <span className="text-lg font-medium">{clinic.name}</span>
-                    <span className="text-sm capitalize text-neutral-500">{clinic.role}</span>
+                    <span className="text-sm capitalize text-soft">{clinic.role}</span>
                   </button>
                 </li>
               ))}
@@ -140,9 +142,9 @@ export default function SignInPage() {
               <>
                 <Heading title={t.enrollTitle} hint={t.enrollHint} />
                 <QrCode value={step.otpauthUrl} />
-                <div className="text-sm text-neutral-600">
+                <div className="text-sm text-soft">
                   <p>{t.enrollManual}</p>
-                  <code className="mt-1 block break-all rounded bg-neutral-100 px-2 py-1 font-mono text-base tracking-wider text-neutral-900">
+                  <code className="mt-1 block break-all rounded well px-2 py-1 font-mono text-base tracking-wider text-ink">
                     {step.secret.match(/.{1,4}/g)?.join(' ')}
                   </code>
                 </div>
@@ -179,7 +181,7 @@ function Heading({ title, hint }: { title: string; hint: string }) {
   return (
     <div className="flex flex-col gap-1">
       <h1 className="text-2xl font-semibold">{title}</h1>
-      <p className="text-neutral-600">{hint}</p>
+      <p className="text-soft">{hint}</p>
     </div>
   );
 }
@@ -195,7 +197,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 function ErrorText({ error }: { error?: string }) {
   return (
-    <p role="alert" aria-live="polite" className={error ? 'text-red-700' : 'hidden'}>
+    <p role="alert" aria-live="polite" className={error ? 'text-stop' : 'hidden'}>
       {error}
     </p>
   );
@@ -206,7 +208,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="h-12 text-neutral-600 underline-offset-4 hover:text-neutral-900 hover:underline"
+      className="h-12 text-soft underline-offset-4 hover:text-ink hover:underline"
     >
       {t.back}
     </button>
@@ -227,7 +229,7 @@ function QrCode({ value }: { value: string }) {
   }, [value]);
   return (
     <div
-      className="mx-auto size-52 rounded-lg border border-neutral-200 bg-white p-1"
+      className="mx-auto size-52 rounded-2xl border border-line bg-white p-1"
       role="img"
       aria-label={t.enrollTitle}
       // Markup generated locally by the qrcode library from the otpauth link.

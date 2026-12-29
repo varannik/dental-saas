@@ -41,8 +41,6 @@ To change code with instant reload, use `make dev` instead. It runs only the dat
 
 The evidence lab is not public. Open it through SSH: `ssh -L 18548:localhost:18548 user@server`, then http://localhost:18548.
 
-Lumina's licensed scene is not in git. Copy `lumina.splinecode` to `apps/web/public/assistant/` before `make up`, or the drawn version shows.
-
 ## Moving from the laptop to the server
 
 Start fresh on the server for real use. To take clinic data along:

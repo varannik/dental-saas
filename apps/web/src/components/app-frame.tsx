@@ -2,19 +2,21 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import messages from '../messages/en.json';
 import type { VoiceFocusUpdate } from '@dental/contracts';
 import { useSession } from '../lib/session';
-import { useVoiceFocus } from '../lib/voice/voice-provider';
-import { ActivityRail } from './activity-rail';
+import { useVoice, useVoiceFocus } from '../lib/voice/voice-provider';
+import { ActivityPanel } from './activity-panel';
+import { AssistantButton, AssistantPanel, useSpaceToTalk } from './assistant-panel';
 import { Icon } from './icons';
-import { VoiceBar } from './voice-bar';
 
 /**
- * The persistent frame every clinical screen shares (spec section K): who is signed in and
- * where, the patient banner (coloured while a session is open), the session strip, the
- * workspace, the activity rail, and the voice bar, which the voice milestones fill.
+ * The persistent frame every clinical screen shares (spec section K): the menu on the left, a bar
+ * with who is signed in and where, the patient banner (outlined while a session is open), the
+ * session strip and the workspace. The assistant is the sphere at the top right; clicking it
+ * opens its panel on the right. The menu shows icons, or icons with text; on a phone it is a bar
+ * at the bottom.
  */
 
 const t = messages.shell;
@@ -25,13 +27,29 @@ const NAV = [
   { href: '/learning', label: t.nav.learning, permission: 'session.read', icon: 'learning' },
 ] as const;
 
+const MENU_KEY = 'dental.menu';
+
+/** The choice made on this device; otherwise open where there is room for it. */
+function readMenuOpen() {
+  if (typeof window === 'undefined') return false;
+  try {
+    const kept = window.localStorage.getItem(MENU_KEY);
+    if (kept) return kept === 'open';
+  } catch {
+    // Without storage the size of the window decides.
+  }
+  return window.innerWidth >= 1280;
+}
+
+const menuItem =
+  'flex min-h-13 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.1rem] border border-transparent text-xs font-semibold md:h-13 md:w-full md:flex-none md:flex-row md:justify-start md:gap-3.5 md:px-3.5 md:text-[0.95rem]';
+
 export function AppFrame({
   children,
   patientBanner,
   sessionStrip,
   sessionOpen = false,
   focus,
-  activity = true,
 }: {
   children: ReactNode;
   /** The open patient, shown in the banner on every screen of that patient. */
@@ -42,96 +60,169 @@ export function AppFrame({
   sessionOpen?: boolean;
   /** What voice commands refer to on this screen; undefined leaves the focus as it was. */
   focus?: VoiceFocusUpdate;
-  /** Off on screens that need the whole width. */
-  activity?: boolean;
 }) {
   const { state, signOut } = useSession();
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(readMenuOpen);
+  const [activityOpen, setActivityOpen] = useState(false);
   useVoiceFocus(focus);
+
+  const voice = useVoice();
+  const { panelOpen } = voice;
+  // Every page has its own frame, so a panel that stays open must not slide in again.
+  const [openAtFirst, setOpenAtFirst] = useState(panelOpen);
+  const headerSphere = useRef<HTMLButtonElement>(null);
+  const panelSphere = useRef<HTMLButtonElement>(null);
+  /** The sphere moves between the bar and the panel, and the keyboard goes with it. */
+  const moveFocus = useRef(false);
+  const followSphere = useCallback(() => {
+    moveFocus.current = true;
+  }, []);
+  useSpaceToTalk(followSphere);
+  useEffect(() => {
+    // One panel at a time beside the page.
+    if (panelOpen) setActivityOpen(false);
+    else setOpenAtFirst(false);
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    (panelOpen ? panelSphere : headerSphere).current?.focus({ preventScroll: true });
+  }, [panelOpen]);
+
   if (state.status !== 'signed_in') return null;
   const { session } = state;
+  // Closed, the text stays for screen readers and as the tooltip.
+  const label = `truncate transition-opacity duration-200 ${menuOpen ? 'md:opacity-100' : 'md:opacity-0'}`;
+
+  function toggleActivity() {
+    if (!activityOpen) voice.closePanel();
+    setActivityOpen(!activityOpen);
+  }
+
+  function toggleMenu() {
+    const next = !menuOpen;
+    setMenuOpen(next);
+    try {
+      window.localStorage.setItem(MENU_KEY, next ? 'open' : 'closed');
+    } catch {
+      // Remembering the choice is a convenience only.
+    }
+  }
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-base">
-      <div className="flex flex-1 flex-col lg:flex-row">
-        <nav
-          aria-label={t.navigation}
-          className="flex shrink-0 gap-1 bg-white/80 px-3 py-2 lg:sticky lg:top-0 lg:h-screen lg:w-24 lg:flex-col lg:items-center lg:gap-3 lg:px-2 lg:py-6"
+    <div className="flex min-h-screen flex-col gap-3 p-3 text-base md:flex-row md:gap-4 md:p-4">
+      <nav
+        aria-label={t.navigation}
+        className={`card sticky bottom-2 z-30 order-last flex shrink-0 gap-1 overflow-hidden p-1.5 transition-[width] duration-300 md:top-4 md:bottom-auto md:order-none md:h-[calc(100dvh-2rem)] md:flex-col md:gap-1.5 md:p-3 ${
+          menuOpen ? 'md:w-56' : 'md:w-[4.85rem]'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={toggleMenu}
+          aria-expanded={menuOpen}
+          title={menuOpen ? t.closeMenu : t.openMenu}
+          className={`${menuItem} hidden! hover:bg-white/65 md:flex!`}
         >
-          <span
-            aria-hidden="true"
-            className="mr-2 size-11 shrink-0 rounded-full border-[11px] border-brand-600 lg:mr-0 lg:mb-6"
+          <Icon
+            name="fold"
+            className={`size-5.5 transition-transform duration-300 ${menuOpen ? '' : 'rotate-180'}`}
           />
-          {NAV.filter(
-            (item) => !item.permission || session.permissions.includes(item.permission)
-          ).map((item) => {
-            const active = pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-xs font-medium lg:w-20 lg:flex-none ${
-                  active ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-brand-50'
-                }`}
-              >
-                <Icon name={item.icon} />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 lg:px-6">
-          <header className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-baseline gap-3">
-              <span className="text-lg font-semibold">{session.clinic.name}</span>
-              <span className="hidden text-sm text-slate-600 sm:inline">{messages.app.name}</span>
-            </div>
-            <div className="flex items-center gap-4">
-              <span className="text-sm text-slate-600">
-                {session.user.email} · <span className="capitalize">{session.role}</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => void signOut()}
-                className="h-11 rounded-full bg-white px-4 text-sm font-medium hover:bg-brand-50"
-              >
-                {t.signOut}
-              </button>
-            </div>
-          </header>
-
-          {/* Patient banner: name, age, file number and alerts once a patient is open. */}
-          {patientBanner && (
-            <section
-              aria-label="Patient"
-              className={`card px-5 py-4 ${sessionOpen ? 'ring-2 ring-brand-500' : ''}`}
+          <span className={label}>{menuOpen ? t.closeMenu : t.openMenu}</span>
+        </button>
+        <hr className="my-1 hidden border-line md:block" />
+        {NAV.filter(
+          (item) => !item.permission || session.permissions.includes(item.permission)
+        ).map((item) => {
+          const active = pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              title={item.label}
+              aria-current={active ? 'page' : undefined}
+              className={`${menuItem} ${active ? 'btn-main' : 'hover:bg-white/65'}`}
             >
-              {patientBanner}
-            </section>
+              <Icon name={item.icon} className="size-5.5" />
+              <span className={label}>{item.label}</span>
+            </Link>
+          );
+        })}
+        <span className="hidden flex-1 md:block" />
+        <button
+          type="button"
+          onClick={toggleActivity}
+          aria-pressed={activityOpen}
+          title={messages.activity.title}
+          className={`${menuItem} ${activityOpen ? 'bg-white/85' : 'hover:bg-white/65'}`}
+        >
+          <Icon name="activity" className="size-5.5" />
+          <span className={label}>{messages.activity.title}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          title={t.signOut}
+          className={`${menuItem} hover:bg-white/65`}
+        >
+          <Icon name="signOut" className="size-5.5" />
+          <span className={label}>{t.signOut}</span>
+        </button>
+      </nav>
+
+      {/* Below the wide layout the panel covers the lower part, so the page can scroll past it. */}
+      <div
+        className={`flex min-w-0 flex-1 flex-col gap-4 ${panelOpen ? 'pb-[62dvh] lg:pb-0' : ''}`}
+      >
+        <header className="card-up sticky top-3 z-20 flex min-h-19 items-center justify-between gap-4 rounded-full! py-2 pr-2 pl-6 md:top-4">
+          <div className="min-w-0">
+            <p className="truncate text-lg leading-tight font-semibold">{session.clinic.name}</p>
+            <p className="truncate text-sm text-soft">
+              {session.user.email} · <span className="capitalize">{session.role}</span>
+            </p>
+          </div>
+          {voice.available && !panelOpen && (
+            <AssistantButton onOpen={followSphere} buttonRef={headerSphere} />
           )}
-          {/* Session strip: time, active procedure, tooth and running material cost. */}
-          {sessionStrip && (
-            <section
-              aria-label="Session"
-              className="rounded-2xl bg-emerald-100 px-5 py-2.5 text-sm text-emerald-950"
-            >
-              {sessionStrip}
-            </section>
-          )}
-          <main className="mx-auto w-full max-w-[96rem] min-w-0 flex-1 py-2">{children}</main>
+        </header>
+
+        {/* Patient banner: name, age, file number and alerts once a patient is open. */}
+        {patientBanner && (
+          <section
+            aria-label="Patient"
+            className={`card px-5 py-4 ${sessionOpen ? 'ring-2 ring-brand-700' : ''}`}
+          >
+            {patientBanner}
+          </section>
+        )}
+        {/* Session strip: time, active procedure, tooth and running material cost. */}
+        {sessionStrip && (
+          <section
+            aria-label="Session"
+            className="rounded-full border border-white bg-good-bg px-5 py-2.5 text-sm text-good"
+          >
+            {sessionStrip}
+          </section>
+        )}
+
+        {/* Beside the page, or above it on narrow screens: it never covers the patient's alerts. */}
+        <div className="flex flex-1 flex-col-reverse justify-end gap-4 xl:flex-row xl:justify-start">
+          <main className="@container mx-auto w-full max-w-[96rem] min-w-0 xl:flex-1">
+            {children}
+          </main>
+          {activityOpen && <ActivityPanel />}
         </div>
-        {activity && <ActivityRail />}
       </div>
 
-      {/* Voice bar: microphone state, live transcript and the last acknowledgement. */}
-      <footer
-        aria-label="Voice"
-        className="sticky bottom-0 z-10 border-t border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"
-      >
-        <VoiceBar />
-      </footer>
+      {voice.panelOpen && (
+        <AssistantPanel
+          onClose={() => {
+            moveFocus.current = true;
+            voice.closePanel();
+          }}
+          sphereRef={panelSphere}
+          arriving={!openAtFirst}
+        />
+      )}
     </div>
   );
 }

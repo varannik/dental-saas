@@ -18,6 +18,9 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   invert: 'M12 3.500a8.500 8.500 0 1 0 0 17zM12 3.500a8.500 8.500 0 0 1 0 17',
   reset: 'M5 12a7 7 0 1 1 2 4.900M5 18v-4h4',
+  activity: 'M3 12h4l3-7 4 14 3-7h4',
+  fold: 'M14 6l-6 6 6 6M19 6v12',
+  signOut: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
   arrow: 'M5 12h14M13 6l6 6-6 6',
 } as const;
 

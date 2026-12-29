@@ -42,7 +42,7 @@ type Line = FindingLine | PositionLine;
 const isFinding = (line: Line): line is FindingLine => 'code' in line;
 
 const pill =
-  'flex h-10 items-center gap-1 rounded-full px-3 text-sm font-semibold disabled:opacity-50';
+  'flex h-11 items-center gap-1 rounded-full px-4 text-sm font-semibold disabled:opacity-50';
 
 export function ReviewLine({
   line,
@@ -75,7 +75,7 @@ export function ReviewLine({
     <li
       aria-label={name}
       data-status={decision}
-      className={`rounded-2xl p-4 ${open ? 'panel-deep' : 'bg-slate-50'}`}
+      className={`p-4 ${open ? 'card-up rounded-3xl!' : 'well'}`}
     >
       <button
         type="button"
@@ -84,8 +84,8 @@ export function ReviewLine({
         className="flex w-full items-start gap-3 text-left"
       >
         <span
-          className={`rounded-xl px-2.5 py-1.5 font-semibold tabular-nums ${
-            open ? 'bg-glow text-brand-950' : 'bg-brand-100 text-brand-700'
+          className={`rounded-2xl px-2.5 py-1.5 font-semibold tabular-nums ${
+            open ? 'btn-main' : 'bg-brand-200 text-brand-800'
           }`}
         >
           {line.tooth}
@@ -97,18 +97,12 @@ export function ReviewLine({
           </span>
           {!isFinding(line) && <span className="text-sm">{positionText(line)}</span>}
           {suggestion && 'note' in suggestion && suggestion.note && (
-            <span className={`text-sm ${open ? 'text-brand-100' : 'text-neutral-600'}`}>
-              {suggestion.note}
-            </span>
+            <span className="text-sm text-soft">{suggestion.note}</span>
           )}
         </span>
         <span
           className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-            decision === 'open'
-              ? 'bg-violet-100 text-violet-900'
-              : decision === 'rejected'
-                ? 'bg-slate-200 text-slate-700'
-                : 'bg-emerald-100 text-emerald-900'
+            decision === 'open' ? 'tag-info' : decision === 'rejected' ? 'tag-plain' : 'tag-good'
           }`}
         >
           {decision === 'open' && suggestion
@@ -122,7 +116,7 @@ export function ReviewLine({
           <label className="flex flex-col gap-1 text-sm">
             {t.tooth}
             <select
-              className={`${inputClass} text-neutral-900`}
+              className={inputClass}
               value={line.tooth}
               onChange={(event) => {
                 const tooth = event.target.value;
@@ -145,7 +139,7 @@ export function ReviewLine({
               <label className="flex flex-col gap-1 text-sm">
                 {t.finding}
                 <FindingSelect
-                  className={`${inputClass} text-neutral-900`}
+                  className={inputClass}
                   value={line.code}
                   onChange={(code) =>
                     onChange({
@@ -176,7 +170,7 @@ export function ReviewLine({
                             })
                           }
                           className={`size-11 rounded-full font-semibold ${
-                            on ? 'bg-glow text-brand-950' : 'bg-white/15 hover:bg-white/25'
+                            on ? 'btn-main' : 'btn-quiet'
                           }`}
                         >
                           {surface}
@@ -189,7 +183,7 @@ export function ReviewLine({
               <label className="col-span-2 flex flex-col gap-1 text-sm">
                 {t.note}
                 <input
-                  className={`${inputClass} text-neutral-900`}
+                  className={inputClass}
                   maxLength={300}
                   value={line.note}
                   onChange={(event) => onChange({ note: event.target.value })}
@@ -201,7 +195,7 @@ export function ReviewLine({
               <label className="flex flex-col gap-1 text-sm">
                 {t.level}
                 <select
-                  className={`${inputClass} text-neutral-900`}
+                  className={inputClass}
                   value={line.level}
                   onChange={(event) => onChange({ level: event.target.value as ToothLevel })}
                 >
@@ -216,14 +210,13 @@ export function ReviewLine({
                 {t.tip}
                 <input
                   type="range"
-                  className="accent-glow"
                   min={-MAX_TIP}
                   max={MAX_TIP}
                   value={line.tip}
                   aria-valuetext={positionText(line)}
                   onChange={(event) => onChange({ tip: Number(event.target.value) })}
                 />
-                <span aria-hidden="true" className="flex justify-between text-xs text-brand-100">
+                <span aria-hidden="true" className="flex justify-between text-xs text-soft">
                   <span>{t.awayFromMidline}</span>
                   <span className="tabular-nums">{line.tip}°</span>
                   <span>{t.toMidline}</span>
@@ -235,9 +228,7 @@ export function ReviewLine({
       )}
 
       {problem && problem !== 'open' && (
-        <p className={`mt-3 text-sm font-medium ${open ? 'text-amber-200' : 'text-amber-900'}`}>
-          {t.problems[problem]}
-        </p>
+        <p className="mt-3 text-sm font-medium text-wait">{t.problems[problem]}</p>
       )}
 
       {editable && (
@@ -246,7 +237,7 @@ export function ReviewLine({
             <>
               <button
                 type="button"
-                className={`${pill} bg-emerald-700 text-white hover:bg-emerald-800`}
+                className={`${pill} btn-main`}
                 onClick={() => {
                   onChange({ status: 'kept' });
                   // Approving is not enough while something is still to be chosen.
@@ -258,7 +249,7 @@ export function ReviewLine({
               </button>
               <button
                 type="button"
-                className={`${pill} bg-white text-neutral-900 ring-1 ring-neutral-300 hover:bg-neutral-100`}
+                className={`${pill} btn-quiet`}
                 onClick={() => {
                   onChange({ status: 'rejected' });
                   onOpen(false);
@@ -272,25 +263,21 @@ export function ReviewLine({
           {line.status !== 'open' && suggestion && (
             <button
               type="button"
-              className={`${pill} bg-white text-neutral-900 ring-1 ring-neutral-300 hover:bg-neutral-100`}
+              className={`${pill} btn-quiet`}
               onClick={() => onChange({ status: 'open' })}
             >
               {t.undo}
             </button>
           )}
           {!suggestion && (
-            <button
-              type="button"
-              className={`${pill} bg-white text-neutral-900 ring-1 ring-neutral-300 hover:bg-neutral-100`}
-              onClick={onRemove}
-            >
+            <button type="button" className={`${pill} btn-quiet`} onClick={onRemove}>
               {t.remove}
             </button>
           )}
           {line.status !== 'rejected' && (
             <button
               type="button"
-              className={`${pill} ${open ? 'bg-white/15 hover:bg-white/25' : 'hover:bg-slate-200'}`}
+              className={`${pill} hover:bg-white`}
               onClick={() => onOpen(!open)}
             >
               <Icon name="edit" className="size-4" />

@@ -57,19 +57,18 @@ function Studio() {
   return (
     <AppFrame
       focus={{ patientId: id }}
-      activity={false}
       patientBanner={patient && <PatientBanner patient={patient} allergies={allergies} />}
     >
       <Link
         href={`/patients/${id}?tab=xrays`}
-        className="mb-4 inline-block text-neutral-600 hover:text-neutral-900"
+        className="mb-4 inline-block text-soft hover:text-ink"
       >
         ← {t.back}
       </Link>
       {data && image ? (
         <ModelStudio image={image} data={data.images} chart={data.chart} onChanged={load} />
       ) : (
-        <p className="text-neutral-600">
+        <p className="text-soft">
           {data ? t.notFound : failed ? messages.xrays.loadFailed : messages.shell.loading}
         </p>
       )}

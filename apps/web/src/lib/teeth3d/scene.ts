@@ -68,7 +68,7 @@ const POINTER = 12;
 
 /** Bone like frosted glass: clear where it faces the viewer, denser towards its edges. */
 const BONE = {
-  uniforms: { colour: { value: new Color('#b4bcd6') } },
+  uniforms: { colour: { value: new Color('#a6bfd8') } },
   vertexShader: `
     varying vec3 vNormal2;
     varying vec3 vView;
@@ -341,7 +341,7 @@ export class TeethScene {
         Mesh<BufferGeometry, MeshBasicMaterial> | undefined;
       if (!outline) continue;
       outline.visible = tooth === this.selected || tooth === this.hovered;
-      outline.material.color.set(tooth === this.selected ? '#0b57e3' : '#7dd3fc');
+      outline.material.color.set(tooth === this.selected ? '#176a9b' : '#89cff0');
     }
     this.draw();
   }
@@ -633,7 +633,7 @@ function numberLabel(tooth: string): Sprite | null {
   context.font = '500 50px system-ui, sans-serif';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.fillStyle = '#64748b';
+  context.fillStyle = '#34526c';
   context.fillText(tooth, 48, 50);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;

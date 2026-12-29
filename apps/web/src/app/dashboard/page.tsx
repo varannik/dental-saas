@@ -76,35 +76,34 @@ function Dashboard() {
 
   return (
     <div className="flex flex-col gap-6">
-      <form onSubmit={find} className="panel-deep flex flex-col gap-4 p-6 sm:p-8">
+      <form onSubmit={find} className="card flex flex-col gap-4 p-6 sm:p-8">
         <label htmlFor="dashboard-find" className="text-3xl font-semibold">
           {t.find}
         </label>
         <div className="flex flex-wrap gap-3">
           <input
             id="dashboard-find"
-            className={`${inputClass} min-w-0 flex-1 text-neutral-900`}
+            className={`${inputClass} min-w-0 flex-1`}
             placeholder={t.findPlaceholder}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             autoFocus
           />
-          <button
-            type="submit"
-            className="h-12 rounded-full bg-glow px-6 font-semibold text-brand-950 hover:bg-white"
-          >
+          <button type="submit" className="h-12 rounded-full btn-main px-6 font-semibold">
             {t.search}
           </button>
         </div>
         {data && (
-          <dl className="mt-2 flex flex-wrap gap-x-10 gap-y-3">
+          <dl className="mt-2 grid grid-cols-2 gap-4 @3xl:grid-cols-4">
             {(canSeeSessions
               ? (['patients', 'openSessions', 'waitingXrays', 'models'] as const)
               : (['patients'] as const)
             ).map((key) => (
               <div key={key} className="flex flex-col-reverse">
-                <dt className="text-sm text-brand-100">{t.counts[key]}</dt>
-                <dd className="text-3xl font-semibold tabular-nums">{data.counts[key]}</dd>
+                <dt className="text-sm text-soft">{t.counts[key]}</dt>
+                <dd className="text-4xl font-semibold tracking-tight tabular-nums">
+                  {data.counts[key]}
+                </dd>
               </div>
             ))}
           </dl>
@@ -112,30 +111,30 @@ function Dashboard() {
       </form>
 
       {canSeeSessions && (
-        <div className="grid items-start gap-6 xl:grid-cols-2">
+        <div className="grid items-start gap-6 @4xl:grid-cols-2">
           <section className="card p-6">
             <h2 className="mb-4 text-xl font-semibold">{t.openSessions}</h2>
             {data === null ? (
-              <p className="text-neutral-500">{messages.shell.loading}</p>
+              <p className="text-soft">{messages.shell.loading}</p>
             ) : data.openSessions.length === 0 ? (
-              <p className="text-neutral-500">{t.noOpenSessions}</p>
+              <p className="text-soft">{t.noOpenSessions}</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {data.openSessions.map((session) => (
                   <li
                     key={session.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 px-4 py-3"
+                    className="flex flex-wrap items-center justify-between gap-3 well px-4 py-3"
                   >
                     <div className="flex flex-col">
                       <span className="text-lg font-semibold">
                         {fullName(session.patient)}
                         {session.mine && (
-                          <span className="ml-2 rounded-full bg-emerald-700 px-2 py-0.5 text-xs font-semibold text-white uppercase">
+                          <span className="ml-2 rounded-full tag-good px-2.5 py-0.5 text-xs font-semibold">
                             {t.yours}
                           </span>
                         )}
                       </span>
-                      <span className="text-sm text-neutral-600">
+                      <span className="text-sm text-soft">
                         {messages.patients.fileNumber} #{session.patient.fileNumber} ·{' '}
                         {t.since.replace(
                           '{time}',
@@ -161,22 +160,22 @@ function Dashboard() {
           </section>
           <section className="card p-6">
             <h2 className="mb-1 text-xl font-semibold">{t.waitingXrays}</h2>
-            <p className="mb-4 text-sm text-neutral-600">{t.waitingHint}</p>
+            <p className="mb-4 text-sm text-soft">{t.waitingHint}</p>
             {data === null ? (
-              <p className="text-neutral-500">{messages.shell.loading}</p>
+              <p className="text-soft">{messages.shell.loading}</p>
             ) : data.waitingXrays.length === 0 ? (
-              <p className="text-neutral-500">{t.noWaiting}</p>
+              <p className="text-soft">{t.noWaiting}</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {data.waitingXrays.map((xray) => (
                   <li key={xray.imageId}>
                     <Link
                       href={`/patients/${xray.patient.id}/xrays/${xray.imageId}`}
-                      className="flex min-h-16 flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand-50 px-4 py-3 hover:bg-brand-100"
+                      className="flex min-h-16 flex-wrap items-center justify-between gap-3 well px-4 py-3 hover:bg-white"
                     >
                       <span className="flex flex-col">
                         <span className="text-lg font-semibold">{fullName(xray.patient)}</span>
-                        <span className="text-sm text-neutral-600">
+                        <span className="text-sm text-soft">
                           {messages.patients.fileNumber} #{xray.patient.fileNumber} ·{' '}
                           {messages.xrays.uploadedOnDate.replace(
                             '{date}',
@@ -184,7 +183,7 @@ function Dashboard() {
                           )}
                         </span>
                       </span>
-                      <span className="rounded-full bg-white px-3 py-1 text-sm font-medium text-brand-700">
+                      <span className="rounded-full bg-white px-3 py-1 text-sm font-medium text-brand-800">
                         {t.drafts[xray.draft]}
                       </span>
                     </Link>
@@ -199,19 +198,19 @@ function Dashboard() {
       <section className="card p-6">
         <h2 className="mb-4 text-xl font-semibold">{t.recentPatients}</h2>
         {data === null ? (
-          <p className="text-neutral-500">{messages.shell.loading}</p>
+          <p className="text-soft">{messages.shell.loading}</p>
         ) : data.recentPatients.length === 0 ? (
-          <p className="text-neutral-500">{t.noRecent}</p>
+          <p className="text-soft">{t.noRecent}</p>
         ) : (
-          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <ul className="grid gap-2 @lg:grid-cols-2 @4xl:grid-cols-4">
             {data.recentPatients.map((patient) => (
               <li key={patient.id}>
                 <Link
                   href={`/patients/${patient.id}`}
-                  className="flex min-h-12 flex-col rounded-2xl bg-slate-50 px-4 py-3 hover:bg-brand-50"
+                  className="flex min-h-12 flex-col well px-4 py-3 hover:bg-white"
                 >
                   <span className="font-semibold">{fullName(patient)}</span>
-                  <span className="text-sm text-neutral-600">
+                  <span className="text-sm text-soft">
                     {messages.patients.age.replace(
                       '{age}',
                       String(ageOn(patient.birthDate, new Date()))

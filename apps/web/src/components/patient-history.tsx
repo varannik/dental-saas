@@ -45,7 +45,7 @@ export function PatientHistorySection({
     <section className="card p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">{t.title}</h2>
-        <label className="flex min-h-11 items-center gap-2 text-sm text-neutral-600">
+        <label className="flex min-h-11 items-center gap-2 text-sm text-soft">
           <input
             type="checkbox"
             className="size-5"
@@ -89,14 +89,14 @@ function HistoryGroup({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className={`text-lg font-semibold ${kind === 'allergy' ? 'text-red-800' : ''}`}>
+      <div className="flex min-h-11 items-center justify-between gap-2">
+        <h3 className={`text-lg font-semibold ${kind === 'allergy' ? 'text-stop' : ''}`}>
           {t.groups[group]}
         </h3>
         {canWrite && !adding && (
           <button
             type="button"
-            className="h-11 rounded-lg px-3 font-medium text-neutral-700 hover:bg-neutral-100"
+            className="h-11 rounded-2xl px-3 font-medium text-soft hover:bg-white/70"
             onClick={() => setAdding(true)}
           >
             + {t.add.replace('{kind}', t.kinds[kind])}
@@ -104,7 +104,7 @@ function HistoryGroup({
         )}
       </div>
 
-      {entries.length === 0 && !adding && <p className="text-neutral-500">{t.none}</p>}
+      {entries.length === 0 && !adding && <p className="text-soft">{t.none}</p>}
       <ul className="flex flex-col gap-2">
         {entries.map((entry) => (
           <HistoryItem
@@ -174,12 +174,12 @@ function HistoryItem({
 
   return (
     <li
-      className={`rounded-lg border px-4 py-3 ${
+      className={`rounded-2xl border px-4 py-3 ${
         ended
-          ? 'border-neutral-200 bg-neutral-50 text-neutral-500'
+          ? 'well text-soft'
           : entry.kind === 'allergy'
-            ? 'border-red-200 bg-red-50'
-            : 'border-neutral-200'
+            ? 'border-stop/40 bg-stop-bg'
+            : 'border-line'
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -191,7 +191,7 @@ function HistoryItem({
             )}
           </span>
           {entry.detail && <span className="text-sm">{entry.detail}</span>}
-          <span className="text-xs text-neutral-500">
+          <span className="text-xs text-soft">
             {ended
               ? t.ended
                   .replace('{date}', entry.endedAt!.slice(0, 10))
@@ -204,7 +204,7 @@ function HistoryItem({
         {canWrite && !ended && !ending && (
           <button
             type="button"
-            className="h-11 rounded-lg px-3 text-sm font-medium text-neutral-700 hover:bg-white"
+            className="h-11 rounded-2xl px-3 text-sm font-medium text-soft hover:bg-white"
             onClick={() => setEnding(true)}
           >
             {t.end}
@@ -239,7 +239,7 @@ function HistoryItem({
               onChange={(event) => setNote(event.target.value)}
             />
           </label>
-          {error && <p className="text-sm text-red-700">{error}</p>}
+          {error && <p className="text-sm text-stop">{error}</p>}
           <div className="flex gap-3">
             <button type="submit" className={primaryButton} disabled={busy}>
               {t.confirmEnd}
@@ -304,10 +304,7 @@ function AddEntryForm({
   }
 
   return (
-    <form
-      className="flex flex-col gap-3 rounded-lg border border-neutral-300 p-4"
-      onSubmit={submit}
-    >
+    <form className="flex flex-col gap-3 well p-4" onSubmit={submit}>
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">{t.label}</span>
         <input
@@ -358,7 +355,7 @@ function AddEntryForm({
           onChange={(event) => setOnsetDate(event.target.value)}
         />
       </label>
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p className="text-sm text-stop">{error}</p>}
       <div className="flex gap-3">
         <button type="submit" className={primaryButton} disabled={busy}>
           {t.save}

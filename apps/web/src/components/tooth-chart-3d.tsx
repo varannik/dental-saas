@@ -34,8 +34,7 @@ export interface Callout {
   answer?: 'open' | 'kept';
 }
 
-const button =
-  'h-10 rounded-full bg-slate-100 px-4 text-sm font-medium hover:bg-brand-100 disabled:opacity-50';
+const button = 'h-11 rounded-full btn-quiet px-4 text-sm font-medium disabled:opacity-50';
 
 const colorOf = (state: string | null) => (state ? lookOf(state).color : COLORS.position);
 
@@ -147,7 +146,7 @@ export function ToothChart3D({
     [entries]
   );
 
-  if (failed) return <p className="text-neutral-600">{m.unavailable}</p>;
+  if (failed) return <p className="text-soft">{m.unavailable}</p>;
 
   return (
     <div className="flex flex-col gap-3">
@@ -181,29 +180,31 @@ export function ToothChart3D({
         >
           +
         </button>
-        {(
-          [
-            [m.jaw, jaw, setJaw],
-            [m.numbers, numbers, setNumbers],
-          ] as const
-        ).map(([label, on, set]) => (
-          <label key={label} className="flex h-10 items-center gap-2 px-1 text-sm">
-            <input
-              type="checkbox"
-              className="size-4"
-              checked={on}
-              onChange={(event) => set(event.target.checked)}
-            />
-            {label}
-          </label>
-        ))}
+        <span className="flex flex-wrap gap-x-3">
+          {(
+            [
+              [m.jaw, jaw, setJaw],
+              [m.numbers, numbers, setNumbers],
+            ] as const
+          ).map(([label, on, set]) => (
+            <label key={label} className="flex h-11 items-center gap-2 px-1 text-sm">
+              <input
+                type="checkbox"
+                className="size-5"
+                checked={on}
+                onChange={(event) => set(event.target.checked)}
+              />
+              {label}
+            </label>
+          ))}
+        </span>
       </div>
       <div className="relative">
         <div
           ref={container}
           data-testid="teeth-3d"
           data-ready={scene !== null}
-          className={`${tall ? 'h-[26rem] sm:h-[36rem]' : 'h-[26rem]'} cursor-grab overflow-hidden rounded-3xl bg-gradient-to-b from-white to-[#f1f3fa] active:cursor-grabbing`}
+          className={`${tall ? 'h-[26rem] sm:h-[36rem]' : 'h-[26rem]'} cursor-grab overflow-hidden stage active:cursor-grabbing`}
         />
         {/* Said again in the list beside the model, so hidden here from screen readers. */}
         <div
@@ -223,13 +224,13 @@ export function ToothChart3D({
                 {tooth}
               </span>
               <span className="max-w-44 truncate">{text}</span>
-              {answer === 'kept' && <Icon name="check" className="size-4 text-emerald-700" />}
-              {answer === 'open' && <span className="size-2 rounded-full bg-violet-600" />}
+              {answer === 'kept' && <Icon name="check" className="size-4 text-good" />}
+              {answer === 'open' && <span className="size-2 rounded-full bg-wait" />}
             </span>
           ))}
         </div>
         {!scene && (
-          <p className="absolute inset-0 flex items-center justify-center text-neutral-500">
+          <p className="absolute inset-0 flex items-center justify-center text-soft">
             {messages.shell.loading}
           </p>
         )}
@@ -242,7 +243,7 @@ export function ToothChart3D({
               key={view}
               type="button"
               onClick={() => scene?.setView(view)}
-              className="flex flex-col items-center gap-1 overflow-hidden rounded-3xl bg-[#f6f7fc] pb-2 text-sm font-medium hover:bg-brand-100"
+              className="flex flex-col items-center gap-1 overflow-hidden well pb-2 text-sm font-medium hover:bg-white"
             >
               <img src={pictures[index]} alt="" className="w-full" />
               {m.views[view]}
@@ -253,7 +254,7 @@ export function ToothChart3D({
       <p aria-live="polite" className="min-h-6 font-medium">
         {current ? describeTooth(current, toothView(entries, current), codeName) : m.hint}
       </p>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-600">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-soft">
         {legend.map((state) => (
           <li key={state} className="flex items-center gap-1.5">
             <span
@@ -264,7 +265,7 @@ export function ToothChart3D({
           </li>
         ))}
       </ul>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-soft">
         {draft ? m.notAnatomyDraft : m.notAnatomy} {m.credit}
       </p>
     </div>

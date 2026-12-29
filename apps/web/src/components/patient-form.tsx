@@ -10,11 +10,13 @@ import type { PatientForm } from '../lib/patients';
 const t = messages.patients;
 
 export const inputClass =
-  'h-12 w-full rounded-xl border border-neutral-300 bg-white px-3 text-base outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 aria-[invalid=true]:border-red-600';
+  'h-12 w-full rounded-2xl border border-field bg-white/85 px-4 text-base text-ink outline-none focus:border-brand-700 focus:bg-white focus:ring-3 focus:ring-brand-700/25 aria-[invalid=true]:border-2 aria-[invalid=true]:border-stop';
 export const primaryButton =
-  'h-12 rounded-full bg-brand-600 px-6 text-base font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-neutral-400';
-export const secondaryButton =
-  'h-12 rounded-full border border-neutral-300 bg-white px-5 font-medium hover:bg-neutral-50 disabled:opacity-50';
+  'h-12 rounded-full btn-main px-6 text-base font-semibold disabled:cursor-not-allowed';
+/** For what writes to the patient's record for good: saving a review, signing. */
+export const finalButton =
+  'h-12 rounded-full btn-final px-6 text-base font-semibold disabled:cursor-not-allowed';
+export const secondaryButton = 'h-12 rounded-full btn-quiet px-5 font-medium disabled:opacity-50';
 
 export function PatientFormFields({
   form,
@@ -93,13 +95,13 @@ function Field({
     <label className="flex flex-col gap-1.5">
       <span className="font-medium">
         {label}
-        {optional && <span className="ml-1 font-normal text-neutral-500">({t.optional})</span>}
+        {optional && <span className="ml-1 font-normal text-soft">({t.optional})</span>}
       </span>
       {children}
       {error ? (
-        <span className="text-sm text-red-700">{error}</span>
+        <span className="text-sm text-stop">{error}</span>
       ) : (
-        hint && <span className="text-sm text-neutral-500">{hint}</span>
+        hint && <span className="text-sm text-soft">{hint}</span>
       )}
     </label>
   );

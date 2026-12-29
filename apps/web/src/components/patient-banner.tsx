@@ -22,7 +22,7 @@ export function PatientBanner({
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
       <span
         aria-hidden="true"
-        className="flex size-14 items-center justify-center rounded-full bg-brand-100 text-lg font-semibold text-brand-700"
+        className="flex size-14 items-center justify-center rounded-full border border-white bg-linear-160 from-white to-brand-300 text-lg font-semibold"
       >
         {patient.givenName[0]}
         {patient.familyName[0]}
@@ -31,21 +31,21 @@ export function PatientBanner({
         {patient.givenName} <span className="font-normal">{patient.familyName}</span>
       </span>
       <span>{t.age.replace('{age}', String(ageOn(patient.birthDate)))}</span>
-      <span className="text-neutral-600">
+      <span className="text-soft">
         {t.fileNumber} #{patient.fileNumber}
       </span>
       {patient.status === 'archived' && (
-        <span className="rounded-full bg-neutral-200 px-2 py-0.5 text-xs font-medium uppercase text-neutral-700">
+        <span className="rounded-full tag-plain px-2 py-0.5 text-xs font-medium text-soft">
           {t.archived}
         </span>
       )}
       {allergies && allergies.length === 0 && (
-        <span className="text-sm text-neutral-500">{messages.history.noAllergiesRecorded}</span>
+        <span className="text-sm text-soft">{messages.history.noAllergiesRecorded}</span>
       )}
       {allergies?.map((allergy) => (
         <span
           key={allergy.id}
-          className="rounded-full bg-red-600 px-3 py-1 text-sm font-semibold text-white"
+          className="rounded-full border border-stop/50 tag-stop px-3 py-1 text-sm font-bold"
         >
           {messages.history.allergyAlert}: {allergy.label}
           {allergy.severity && allergy.severity !== 'unknown'
