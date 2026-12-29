@@ -4,10 +4,12 @@ import { readFileSync } from 'node:fs';
 import { Mesh, Vector3, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { LOOKS } from '../finding-looks';
+import { adjustedShape, dragged } from './adjust';
 import { toothAppearance } from './appearance';
 import { onTooth, paintedTooth, surfaceWeight } from './geometry';
 import { TEETH } from './layout';
 import { parseTeeth } from './model';
+import { shownAdjustment, tidy } from './placing';
 import { buildTooth } from './scene';
 
 const file = readFileSync(new URL('../../../public/models/teeth.bin', import.meta.url));
@@ -252,5 +254,120 @@ describe('buildTooth', () => {
       expect(along('in_line')).toBeGreaterThan(along('below'));
       expect(along('below')).toBeGreaterThan(along('buried'));
     }
+  });
+});
+
+describe('a tooth adjusted by the dentist', () => {
+  const plain = {
+    ...{ tip: 0, turn: 0, along: 0, out: 0, rise: 0 },
+    ...{ crownWidth: 100, crownHeight: 100, rootLength: 100 },
+  };
+  const by = (tooth: string, change: Partial<typeof plain>): ToothPosition => {
+    const { tip, ...rest } = { ...plain, ...change };
+    return {
+      tooth,
+      tip,
+      level: 'in_line',
+      adjusted: { ...rest, adjustedAt: '2026-12-29T00:00:00.000Z', adjustedBy: null },
+    };
+  };
+  const size = (tooth: string, change: Partial<typeof plain>) => {
+    const shape = adjustedShape(shapeOf(tooth), by(tooth, change));
+    const position = shape.geometry.getAttribute('position');
+    const point = new Vector3();
+    const [result, most] = [{ crown: 0, root: 0, width: 0 }, Math.max];
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i);
+      const height = point.dot(shape.occlusal);
+      result.crown = most(result.crown, height);
+      result.root = most(result.root, -height);
+      if (height > 1) result.width = most(result.width, Math.abs(point.dot(shape.mesial)));
+    }
+    return result;
+  };
+
+  it.each(['11', '26', '34', '48'])('%s changes only the part that was changed', (tooth) => {
+    const before = size(tooth, {});
+    const low = size(tooth, { crownHeight: 60 });
+    expect(low.crown / before.crown).toBeCloseTo(0.6, 1);
+    expect(low.root).toBeCloseTo(before.root);
+    const short = size(tooth, { rootLength: 60 });
+    expect(short.root / before.root).toBeCloseTo(0.6, 1);
+    expect(short.crown).toBeCloseTo(before.crown);
+    const wide = size(tooth, { crownWidth: 120 });
+    expect(wide.width / before.width).toBeCloseTo(1.2, 1);
+    expect(wide.crown / before.crown).toBeCloseTo(1, 1);
+  });
+
+  it('never changes the shared typical shape', () => {
+    const before = shapeOf('16').geometry.getAttribute('position').array.slice();
+    buildTooth(shapeOf('16'), [], '16', by('16', { crownWidth: 130, rootLength: 60 }));
+    expect(shapeOf('16').geometry.getAttribute('position').array).toEqual(before);
+    expect(adjustedShape(shapeOf('16'), by('16', { tip: 20 }))).toBe(shapeOf('16'));
+  });
+
+  it('starts from what is shown and does not jump', () => {
+    const positions: (ToothPosition | undefined)[] = [
+      undefined,
+      { tooth: '38', tip: 25, level: 'below' },
+      by('38', { tip: -8, turn: 40, along: 2, out: 1, rise: 3 }),
+    ];
+    for (const state of ['impacted', 'rotated', 'over_erupted', 'caries_root']) {
+      const entries = [entry('38', null, state)];
+      for (const position of positions) {
+        const before = buildTooth(shapeOf('38'), entries, '38', position);
+        const start = tidy(shownAdjustment(entries, '38', position));
+        const after = buildTooth(shapeOf('38'), entries, '38', by('38', start));
+        expect(after.position.distanceTo(before.position)).toBeLessThan(0.1);
+        expect(after.quaternion.angleTo(before.quaternion)).toBeLessThan(0.01);
+      }
+    }
+  });
+
+  it('leaves a gap a gap', () => {
+    const group = buildTooth(
+      shapeOf('16'),
+      [entry('16', null, 'missing')],
+      '16',
+      by('16', { rise: 5 })
+    );
+    expect(group.position.distanceTo(shapeOf('16').neck)).toBeCloseTo(0);
+  });
+
+  const views = {
+    front: [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)],
+    right: [new Vector3(0, 0, 1), new Vector3(0, 1, 0), new Vector3(-1, 0, 0)],
+    left: [new Vector3(0, 0, -1), new Vector3(0, 1, 0), new Vector3(1, 0, 0)],
+  } as const;
+
+  it.each([
+    ['11', 'front'],
+    ['31', 'front'],
+    ['16', 'right'],
+    ['46', 'right'],
+    ['26', 'left'],
+    ['36', 'left'],
+  ] as const)('%s follows the pointer, seen from the %s', (tooth, view) => {
+    const [right, up, eye] = views[view];
+    const screen = { right, up, eye, millimetresPerPixel: 0.1 };
+    const shape = shapeOf(tooth);
+    const at = (change: Partial<typeof plain>, point: Vector3) => {
+      const group = buildTooth(shape, [], tooth, by(tooth, change));
+      group.updateMatrixWorld(true);
+      return group.localToWorld(point.clone());
+    };
+    const middle = new Vector3();
+    const pull = { x: 30, y: 20 };
+    const moved = at(dragged('move', shape, pull, screen), middle).sub(at({}, middle));
+    expect(moved.dot(right)).toBeCloseTo(3, 0);
+    expect(moved.dot(up)).toBeCloseTo(2, 0);
+
+    const bite = shape.occlusal.clone().multiplyScalar(shape.crown);
+    const leaned = at(dragged('lean', shape, { x: 30, y: 0 }, screen), bite).sub(at({}, bite));
+    expect(leaned.dot(right)).toBeGreaterThan(0.5);
+
+    const facing = shape.buccal.clone().multiplyScalar(shape.depth / 2);
+    const turned = at(dragged('turn', shape, { x: 30, y: 0 }, screen), facing).sub(at({}, facing));
+    expect(turned.dot(right)).toBeGreaterThan(0.3);
   });
 });

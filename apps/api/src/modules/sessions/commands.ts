@@ -14,12 +14,14 @@ import {
   type PerioRecord,
   type SessionComplete,
   type SessionStart,
+  toothAdjust,
 } from '@dental/contracts';
 import { uuidv7 } from '@dental/db';
 import { HttpProblem } from '../../platform/http-problem.js';
 import type { AuditChange } from '../audit/chain.js';
 import type { CommandBus, HandlerContext, HandlerOutcome } from '../commands/bus.js';
-import { readChart, recordChartEvent } from './chart.js';
+import { adjustTooth } from './adjust.js';
+import { lockChart, readChart, recordChartEvent } from './chart.js';
 import {
   FINDING_COLUMNS,
   NOTE_COLUMNS,
@@ -29,6 +31,7 @@ import {
   toFinding,
   toNote,
   toSession,
+  type ChartEntryRow,
   type FindingRow,
   type NoteRow,
   type SessionRow,
@@ -151,6 +154,7 @@ export async function addFinding(
 ): Promise<HandlerOutcome<FindingResult>> {
   const session = await openSession(client, payload.sessionId, amendmentId);
 
+  let corrected: ChartEntryRow[] = [];
   if (payload.supersedesId) {
     const earlier = (
       await client.query<{ tooth: string }>(
@@ -163,6 +167,17 @@ export async function addFinding(
         422,
         'domain_rule_violated',
         'A correction must refer to an earlier finding on the same tooth of this patient.'
+      );
+    }
+    await lockChart(client, session.patient_id);
+    corrected = (await readChart(client, session.patient_id)).filter(
+      (entry) => entry.finding_id === payload.supersedesId
+    );
+    if (corrected.length === 0) {
+      throw new HttpProblem(
+        409,
+        'version_conflict',
+        'This finding is no longer on the chart. Someone may have changed it; load the page again.'
       );
     }
   }
@@ -215,6 +230,20 @@ export async function addFinding(
       )
     ).rows[0]!;
     findings.push(toFinding(row));
+
+    // What is corrected goes first, so that the new finding can stand at the same place.
+    for (const entry of corrected.splice(0)) {
+      await recordChartEvent(client, {
+        clinicId: actor.clinicId,
+        patientId: session.patient_id,
+        sessionId: session.id,
+        findingId: row.id,
+        tooth: entry.tooth,
+        surface: entry.surface || null,
+        state: null,
+        endedState: entry.state,
+      });
+    }
 
     await recordChartEvent(client, {
       clinicId: actor.clinicId,
@@ -345,5 +374,6 @@ export function registerSessionCommands(bus: CommandBus) {
   bus.register(sessionComplete, completeSession);
   bus.register(findingAdd, addFinding);
   bus.register(perioRecord, recordPerio);
+  bus.register(toothAdjust, adjustTooth);
   bus.register(noteAdd, addNote);
 }

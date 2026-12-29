@@ -38,6 +38,7 @@ export {
   sessionComplete,
   sessionSign,
   sessionStart,
+  toothAdjust,
   TOOTH_NOTATIONS,
   COMMAND_SOURCES,
   COMMANDS,
@@ -72,6 +73,7 @@ export type {
   SessionComplete,
   SessionSign,
   SessionStart,
+  ToothAdjust,
   CommandDefinition,
   CommandSource,
   CommandType,
@@ -210,6 +212,7 @@ export type {
 export { VOICE_COMMANDS } from './voice-commands.js';
 export type { VoiceCommandSpec, VoiceEntity } from './voice-commands.js';
 export {
+  ADJUSTMENT_LIMITS,
   CERTAINTIES,
   CONSENT_PURPOSES,
   fitsReading,
@@ -245,6 +248,7 @@ export type {
   ReviewDecision,
   ReviewedFinding,
   ReviewedPosition,
+  ToothAdjustment,
   ToothLevel,
   ToothPosition,
   XrayFindingCode,

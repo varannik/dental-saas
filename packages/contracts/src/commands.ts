@@ -13,6 +13,7 @@ import {
 import { FINDING_CODES, FINDINGS, findingsConflict, isGap, type FindingCode } from './findings.js';
 import { ALLERGY_SEVERITIES, HISTORY_END_REASONS, HISTORY_KINDS } from './history.js';
 import {
+  ADJUSTMENT_LIMITS,
   CONSENT_PURPOSES,
   IMAGE_KINDS,
   IMAGE_LIMITS,
@@ -332,7 +333,10 @@ export const findingAdd = defineCommand({
       note: z.string().trim().min(1).max(500).optional(),
       /** The finding is no longer there: it leaves the chart and stays in the history. */
       ended: z.literal(true).optional(),
-      /** An earlier finding on the same place that this one corrects. */
+      /**
+       * An earlier finding on the same tooth that this one corrects. The earlier one leaves the
+       * chart in the same step and stays in the history.
+       */
       supersedesId: z.string().uuid().optional(),
     })
     .strict()
@@ -343,6 +347,39 @@ export const findingAdd = defineCommand({
 });
 
 export type FindingAdd = z.infer<typeof findingAdd.payload>;
+
+const within = (key: keyof typeof ADJUSTMENT_LIMITS) =>
+  z.number().min(ADJUSTMENT_LIMITS[key][0]).max(ADJUSTMENT_LIMITS[key][1]);
+
+export const toothAdjust = defineCommand({
+  type: 'tooth.adjust',
+  description: 'Move or shape a tooth of the 3D model by hand, or take the change back.',
+  // Dentists only, like the positions of an X-ray review.
+  permission: 'diagnosis.write',
+  risk: 'R2',
+  payload: z
+    .object({
+      sessionId: z.string().uuid(),
+      tooth: tooth.refine((code) => Number(code[0]) <= 4, 'The model has only permanent teeth.'),
+      /** Null takes back what was changed by hand. */
+      adjustment: z
+        .object({
+          tip: within('tip').int(),
+          turn: within('turn').int(),
+          along: within('along'),
+          out: within('out'),
+          rise: within('rise'),
+          crownWidth: within('crownWidth').int(),
+          crownHeight: within('crownHeight').int(),
+          rootLength: within('rootLength').int(),
+        })
+        .strict()
+        .nullable(),
+    })
+    .strict(),
+});
+
+export type ToothAdjust = z.infer<typeof toothAdjust.payload>;
 
 export const perioRecord = defineCommand({
   type: 'perio.record',
@@ -830,6 +867,7 @@ export const COMMANDS = {
   'session.start': sessionStart,
   'session.complete': sessionComplete,
   'finding.add': findingAdd,
+  'tooth.adjust': toothAdjust,
   'perio.record': perioRecord,
   'note.add': noteAdd,
   'diagnosis.suggest': diagnosisSuggest,

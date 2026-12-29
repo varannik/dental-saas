@@ -85,6 +85,7 @@ export interface ChartEntryRow {
   surface: string;
   state: string;
   note: string | null;
+  value: string | null;
   finding_id: string;
   updated_at: Date;
 }
@@ -95,6 +96,7 @@ export function toChartEntry(row: ChartEntryRow): ChartEntry {
     surface: row.surface === '' ? null : (row.surface as Surface),
     state: row.state,
     note: row.note,
+    value: row.value,
     findingId: row.finding_id,
     updatedAt: row.updated_at.toISOString(),
   };

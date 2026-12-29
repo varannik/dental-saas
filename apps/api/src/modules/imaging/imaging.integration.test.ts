@@ -419,7 +419,14 @@ describe('the 3D model a dentist finishes', () => {
       body: { findings: [], positions: [], wholeMouthChecked: true, ...body },
     });
   // Different enough to pass the check for duplicates.
-  const people = ['Abram Olsen', 'Bettina Quist', 'Carlos Ruiz', 'Dina Winther', 'Edvin Holm'];
+  const people = [
+    'Abram Olsen',
+    'Bettina Quist',
+    'Carlos Ruiz',
+    'Dina Winther',
+    'Edvin Holm',
+    'Freja Lund',
+  ];
   const newPatient = async () => {
     const [givenName, familyName] = people[0]!.split(' ');
     const birthDate = `19${50 + people.length * 7}-0${people.length}-11`;
@@ -679,5 +686,41 @@ describe('the 3D model a dentist finishes', () => {
     for (const table of ['image_reviews', 'image_review_findings', 'image_review_positions']) {
       await expect(db.owner.query(`DELETE FROM clinical.${table}`)).rejects.toThrow();
     }
+  });
+
+  it('lets a tooth be adjusted by hand later, and a newer X-ray place it again', async () => {
+    const patient = await newPatient();
+    const placed = async (tip: number) => {
+      const { imageId } = await upload(newJpeg(), { patient });
+      const position = { tooth: '26', tip, level: 'below' };
+      expect((await review(imageId, { positions: [position] })).statusCode).toBe(201);
+      return position;
+    };
+    const first = await placed(20);
+    const { id } = (await send('POST', '/v1/sessions', { body: { patientId: patient } })).json<{
+      id: string;
+    }>();
+    const adjust = (adjustment: Record<string, number> | null) =>
+      send('POST', `/v1/sessions/${id}/teeth`, {
+        role: 'dentist',
+        body: { tooth: '26', adjustment },
+      });
+    const byHand = {
+      ...{ tip: 5, turn: 10, along: 0, out: 0, rise: 1 },
+      ...{ crownWidth: 100, crownHeight: 80, rootLength: 100 },
+    };
+    expect((await adjust(byHand)).statusCode).toBe(201);
+    expect((await chart(patient)).positions).toMatchObject([
+      { tooth: '26', tip: 5, level: 'in_line', adjusted: { turn: 10, crownHeight: 80 } },
+    ]);
+    expect((await adjust(null)).statusCode).toBe(201);
+    expect((await chart(patient)).positions).toEqual([first]);
+
+    // The newer X-ray decides where it stands; the shape set by hand stays.
+    await adjust(byHand);
+    const second = await placed(-15);
+    const [now] = (await chart(patient)).positions;
+    expect(now).toMatchObject({ ...second, adjusted: { crownHeight: 80 } });
+    expect(now!.adjusted!.turn).toBeUndefined();
   });
 });

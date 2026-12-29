@@ -4,6 +4,7 @@ import {
   perioRecord,
   sessionComplete,
   sessionStart,
+  toothAdjust,
   type PatientChart,
   type SessionDetail,
 } from '@dental/contracts';
@@ -18,7 +19,7 @@ import { actorFrom, idempotencyKey, sendOutcome } from '../commands/http.js';
 import type { TokenService } from '../identity/tokens.js';
 import { DIAGNOSIS_COLUMNS, toDiagnosis, type DiagnosisRow } from '../diagnoses/commands.js';
 import { sessionAmendments, sessionProcedures } from '../procedures/commands.js';
-import { readPositions } from '../imaging/model.js';
+import { readPositions } from './adjust.js';
 import { readChart } from './chart.js';
 import {
   FINDING_COLUMNS,
@@ -44,7 +45,7 @@ import {
  *   GET  /v1/patients/:id/sessions     GET  /v1/sessions/:id      GET /v1/patients/:id/chart
  *   POST /v1/sessions                  POST /v1/sessions/:id/complete
  *   POST /v1/sessions/:id/findings     POST /v1/sessions/:id/perio
- *   POST /v1/sessions/:id/notes
+ *   POST /v1/sessions/:id/notes        POST /v1/sessions/:id/teeth
  */
 
 const idParams = z.object({ id: z.string().uuid() });
@@ -241,5 +242,10 @@ export async function registerSessionRoutes(
     '/v1/sessions/:id/notes',
     { preHandler: signedIn },
     command(noteAdd.type, 201, withSession)
+  );
+  app.post(
+    '/v1/sessions/:id/teeth',
+    { preHandler: signedIn },
+    command(toothAdjust.type, 201, withSession)
   );
 }
