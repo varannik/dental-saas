@@ -73,16 +73,16 @@ export function PatientSessions({ patientId, canStart }: { patientId: string; ca
           </button>
         </form>
       )}
-      {error && <p className="mb-3 text-red-700">{error}</p>}
+      {error && <p className="mb-3 text-stop">{error}</p>}
 
-      {sessions && sessions.length === 0 && <p className="text-neutral-500">{t.none}</p>}
+      {sessions && sessions.length === 0 && <p className="text-soft">{t.none}</p>}
       {sessions && sessions.length > 0 && (
-        <ul className="flex flex-col divide-y divide-neutral-200">
+        <ul className="flex flex-col divide-y divide-line">
           {sessions.map((session) => (
             <li key={session.id}>
               <Link
                 href={`/sessions/${session.id}`}
-                className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-1 py-2 hover:bg-neutral-50"
+                className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-1 py-2 hover:bg-white/60"
               >
                 <span className="flex flex-col">
                   <span className="font-medium">
@@ -92,14 +92,12 @@ export function PatientSessions({ patientId, canStart }: { patientId: string; ca
                     })}
                   </span>
                   {session.chiefComplaint && (
-                    <span className="text-sm text-neutral-600">{session.chiefComplaint}</span>
+                    <span className="text-sm text-soft">{session.chiefComplaint}</span>
                   )}
                 </span>
                 <span
                   className={`rounded-full px-3 py-1 text-sm font-medium ${
-                    session.status === 'open'
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-neutral-100 text-neutral-700'
+                    session.status === 'open' ? 'bg-good-bg text-good' : 'well text-soft'
                   }`}
                 >
                   {session.status === 'open' ? t.openSession : t.statuses[session.status]}

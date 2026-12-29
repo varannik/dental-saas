@@ -34,12 +34,13 @@ async function register(page: Page, givenName: string) {
 test('the voice context follows the screen, and never crosses patients', async ({ page }) => {
   await signInNewDentist(page, 'CONTEXT');
 
-  // Lumina mirrors the voice bar: present for clinicians who use voice, but never in the way.
-  const lumina = page.getByTestId('assistant-avatar');
-  await expect(lumina).toBeVisible();
-  await expect(lumina).toHaveAttribute('aria-hidden', 'true');
-  await expect(lumina).toHaveCSS('pointer-events', 'none');
-  await expect(lumina).toHaveAttribute('data-mood', 'normal');
+  // The assistant's sphere is on every page for clinicians who use voice; its panel is not.
+  const orb = page.getByTestId('assistant-orb');
+  await expect(orb).toBeVisible();
+  await expect(orb).toHaveAttribute('aria-hidden', 'true');
+  await expect(orb.locator('div').first()).toHaveCSS('pointer-events', 'none');
+  await expect(orb).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByRole('complementary', { name: 'Assistant' })).toHaveCount(0);
   const omid = await register(page, 'Omid');
   const sara = await register(page, 'Sara');
 
@@ -60,7 +61,8 @@ test('the voice context follows the screen, and never crosses patients', async (
   // Only the tooth moved: same version, so a proposal made now would still stand.
   expect(onTooth.version).toBe(inSession.version);
 
-  // Typed text goes through the same interpreter as speech, and the voice bar shows the result.
+  // Typed text goes through the same interpreter as speech, and the conversation shows the result.
+  await page.getByRole('button', { name: /^Talk to the assistant/ }).click();
   const interpreted = page.waitForResponse((r) => r.url().endsWith('/v1/voice/interpret'));
   await page.getByLabel('Type a command').fill('Tooth 16 occlusal caries');
   await page.getByRole('button', { name: 'Send', exact: true }).click();

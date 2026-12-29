@@ -77,12 +77,12 @@ export function PatientXrays({ patientId, canWrite }: { patientId: string; canWr
         {t.title}
       </h2>
       {notice && (
-        <p role="alert" className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-amber-900">
+        <p role="alert" className="mb-4 rounded-2xl bg-wait-bg px-4 py-3 text-wait">
           {notice}
         </p>
       )}
       {!data ? (
-        <p className="text-neutral-500">{loadFailed ? t.loadFailed : messages.shell.loading}</p>
+        <p className="text-soft">{loadFailed ? t.loadFailed : messages.shell.loading}</p>
       ) : (
         <div className="flex flex-col gap-6">
           {canWrite && (
@@ -126,8 +126,8 @@ export function PatientXrays({ patientId, canWrite }: { patientId: string; canWr
               />
             </>
           )}
-          {data.images.length === 0 && <p className="text-neutral-500">{t.none}</p>}
-          <div className="grid gap-4 lg:grid-cols-2">
+          {data.images.length === 0 && <p className="text-soft">{t.none}</p>}
+          <div className="grid gap-4 @3xl:grid-cols-2">
             {data.images.map((image) => (
               <XrayCard
                 key={image.id}
@@ -179,7 +179,7 @@ function UploadForm({
           type="file"
           accept="image/jpeg,image/png"
           aria-describedby="xray-file-hint"
-          className="h-12 rounded-lg border border-neutral-300 px-3 py-2.5 text-sm"
+          className="h-12 rounded-2xl border border-line px-3 py-2.5 text-sm"
           onChange={(event) => setFile(event.target.files?.[0] ?? null)}
         />
       </label>
@@ -195,10 +195,7 @@ function UploadForm({
       <button type="submit" className={primaryButton} disabled={busy || !file || problem !== null}>
         {busy ? t.uploading : t.upload}
       </button>
-      <p
-        id="xray-file-hint"
-        className={`w-full text-sm ${problem ? 'text-red-700' : 'text-neutral-500'}`}
-      >
+      <p id="xray-file-hint" className={`w-full text-sm ${problem ? 'text-stop' : 'text-soft'}`}>
         {problem ? t[problem] : t.fileHint}
       </p>
     </form>
@@ -231,8 +228,8 @@ function XrayCard({
           : 'failed';
   const name = imageName(image);
   return (
-    <article aria-label={name} className="flex flex-col gap-3 rounded-2xl bg-slate-50 p-4">
-      <div className="flex aspect-[2/1] items-center justify-center overflow-hidden rounded-xl bg-brand-950 text-sm text-white">
+    <article aria-label={name} className="flex flex-col gap-3 well p-4">
+      <div className="flex aspect-[2/1] items-center justify-center overflow-hidden rounded-2xl bg-brand-900 text-sm text-white">
         {url ? (
           // A blob made from an authorised download; next/image cannot load it.
           <img src={url} alt={t.imageAlt} className="size-full object-cover" />
@@ -246,13 +243,13 @@ function XrayCard({
         <h3 className="font-semibold">{name}</h3>
         <span
           className={`rounded-full px-3 py-1 text-sm font-medium ${
-            review ? 'bg-emerald-100 text-emerald-900' : 'bg-brand-100 text-brand-700'
+            review ? 'bg-good-bg text-good' : 'bg-brand-200 text-brand-800'
           }`}
         >
           {t.status[status]}
         </span>
       </div>
-      {review && <p className="text-sm text-neutral-600">{reviewSummary(review)}</p>}
+      {review && <p className="text-sm text-soft">{reviewSummary(review)}</p>}
       <div className="flex flex-wrap gap-3">
         <Link
           href={`/patients/${patientId}/xrays/${image.id}`}

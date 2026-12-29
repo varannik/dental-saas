@@ -142,8 +142,8 @@ function PatientProfile() {
   if (loadError) {
     return (
       <AppFrame focus={{ patientId: null }}>
-        <p className="text-red-700">{loadError}</p>
-        <Link href="/patients" className="mt-4 inline-block text-neutral-600 underline">
+        <p className="text-stop">{loadError}</p>
+        <Link href="/patients" className="mt-4 inline-block text-soft underline">
           {t.back}
         </Link>
       </AppFrame>
@@ -152,7 +152,7 @@ function PatientProfile() {
   if (!patient) {
     return (
       <AppFrame>
-        <p className="text-neutral-500">{messages.shell.loading}</p>
+        <p className="text-soft">{messages.shell.loading}</p>
       </AppFrame>
     );
   }
@@ -169,15 +169,18 @@ function PatientProfile() {
       }
     >
       <div className="flex flex-col gap-6">
-        <nav aria-label={p.sections} className="flex flex-wrap items-center gap-2">
+        <nav
+          aria-label={p.sections}
+          className="card flex gap-1 overflow-x-auto rounded-full! p-1.5"
+        >
           {tabs.map(({ tab: each, icon }) => (
             <Link
               key={each}
               href={`/patients/${patient.id}?tab=${each}`}
               scroll={false}
               aria-current={tab === each ? 'page' : undefined}
-              className={`flex h-12 items-center gap-2 rounded-full px-5 font-medium ${
-                tab === each ? 'bg-brand-600 text-white' : 'bg-white hover:bg-brand-50'
+              className={`flex h-12 shrink-0 items-center gap-2 rounded-full border border-transparent px-5 font-medium ${
+                tab === each ? 'bg-white shadow-sm' : 'hover:bg-white/60'
               }`}
             >
               <Icon name={icon} />
@@ -187,7 +190,7 @@ function PatientProfile() {
         </nav>
 
         {notice && (
-          <p role="alert" className="rounded-lg bg-amber-50 px-4 py-3 text-amber-900">
+          <p role="alert" className="rounded-2xl bg-wait-bg px-4 py-3 text-wait">
             {notice}
           </p>
         )}
@@ -302,7 +305,7 @@ function PatientProfile() {
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-sm text-neutral-500">{label}</dt>
+      <dt className="text-sm text-soft">{label}</dt>
       <dd className="text-xl">{children}</dd>
     </div>
   );
@@ -326,14 +329,14 @@ function PatientChartCards({ patientId }: { patientId: string }) {
 
   const states = statesOf(chart?.entries ?? []);
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_20rem]">
       <section className="card min-w-0 p-6">
         <h2 className="mb-4 text-xl font-semibold">{t.chartTitle}</h2>
         {!chart ? (
-          <p className="text-neutral-500">{failed ? t.chartFailed : messages.shell.loading}</p>
+          <p className="text-soft">{failed ? t.chartFailed : messages.shell.loading}</p>
         ) : (
           <>
-            {chart.entries.length === 0 && <p className="mb-3 text-neutral-500">{t.chartEmpty}</p>}
+            {chart.entries.length === 0 && <p className="mb-3 text-soft">{t.chartEmpty}</p>}
             <ToothChart entries={chart.entries} positions={chart.positions} first="model" />
           </>
         )}
@@ -341,8 +344,8 @@ function PatientChartCards({ patientId }: { patientId: string }) {
       {chart && (
         <section className="card p-6">
           <h2 className="text-xl font-semibold">{p.states}</h2>
-          <p className="mb-5 text-sm text-neutral-600">{p.statesHint}</p>
-          {states.length === 0 && <p className="text-neutral-500">{p.noStates}</p>}
+          <p className="mb-5 text-sm text-soft">{p.statesHint}</p>
+          {states.length === 0 && <p className="text-soft">{p.noStates}</p>}
           <ul className="flex flex-col gap-4">
             {states.map(({ state, teeth }) => (
               <li key={state} title={teeth.join(', ')}>
@@ -351,17 +354,20 @@ function PatientChartCards({ patientId }: { patientId: string }) {
                     {messages.sessions.codes[state as keyof typeof messages.sessions.codes] ??
                       state}
                   </span>
-                  <span className="text-sm text-neutral-600 tabular-nums">
+                  <span className="text-sm text-soft tabular-nums">
                     {p.teeth.replace('{count}', String(teeth.length))}
                   </span>
                 </span>
-                <span className="mt-1.5 block h-2 rounded-full bg-brand-100" aria-hidden="true">
+                <span
+                  className="mt-1.5 block h-2.5 rounded-full bg-brand-800/15"
+                  aria-hidden="true"
+                >
                   <span
-                    className="block h-full rounded-full bg-brand-600"
+                    className="block h-full rounded-full bg-brand-700"
                     style={{ width: `${(teeth.length / 32) * 100}%` }}
                   />
                 </span>
-                <span className="mt-1 block text-sm text-neutral-600">{teeth.join(', ')}</span>
+                <span className="mt-1 block text-sm text-soft">{teeth.join(', ')}</span>
               </li>
             ))}
           </ul>

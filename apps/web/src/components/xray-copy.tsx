@@ -55,11 +55,11 @@ export function XrayCopy({
     <div role="group" aria-label={t.prepareTitle} className="flex flex-col gap-4 border-t pt-5">
       <div>
         <h3 className="font-semibold">{t.prepareTitle}</h3>
-        <p className="text-neutral-600">{t.prepareHint}</p>
+        <p className="text-soft">{t.prepareHint}</p>
       </div>
       <div
         data-testid="xray-copy"
-        className="relative cursor-crosshair touch-none select-none overflow-hidden rounded-xl bg-black"
+        className="relative cursor-crosshair touch-none select-none overflow-hidden rounded-2xl bg-black"
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
           from.current = at(event);
@@ -105,7 +105,7 @@ export function XrayCopy({
         >
           {t.undo}
         </button>
-        <span className="text-sm text-neutral-600">
+        <span className="text-sm text-soft">
           {t.covers.replace('{count}', String(covers.length))}
         </span>
       </div>
@@ -118,7 +118,7 @@ export function XrayCopy({
         />
         {t.checked}
       </label>
-      {failed && <p className="text-red-700">{t.failed}</p>}
+      {failed && <p className="text-stop">{t.failed}</p>}
       <div className="flex flex-wrap gap-3">
         <button
           type="button"

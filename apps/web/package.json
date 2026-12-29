@@ -10,13 +10,11 @@
     "lint": "eslint src e2e playwright.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test",
-    "predev": "node scripts/copy-spline-runtime.mjs",
-    "prebuild": "node scripts/copy-spline-runtime.mjs"
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@dental/contracts": "workspace:*",
-    "@splinetool/runtime": "2.0.75",
+    "@fontsource-variable/figtree": "5.2.10",
     "next": "^15.5.4",
     "qrcode": "^1.5.4",
     "react": "^19.1.1",

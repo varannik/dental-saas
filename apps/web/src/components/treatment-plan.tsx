@@ -75,14 +75,12 @@ export function TreatmentPlanCard({ patientId, canEdit }: { patientId: string; c
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">
           {t.title}
-          {open?.title && <span className="ml-2 font-normal text-neutral-600">· {open.title}</span>}
+          {open?.title && <span className="ml-2 font-normal text-soft">· {open.title}</span>}
         </h2>
         {open && (
           <span
             className={`rounded-full px-3 py-1 text-sm font-medium ${
-              open.status === 'accepted'
-                ? 'bg-emerald-100 text-emerald-800'
-                : 'bg-sky-100 text-sky-800'
+              open.status === 'accepted' ? 'bg-good-bg text-good' : 'bg-brand-200 text-brand-800'
             }`}
           >
             {t.statuses[open.status]}
@@ -91,14 +89,14 @@ export function TreatmentPlanCard({ patientId, canEdit }: { patientId: string; c
       </div>
 
       {notice && (
-        <p role="alert" className="rounded-lg bg-amber-50 px-4 py-3 text-amber-900">
+        <p role="alert" className="rounded-2xl bg-wait-bg px-4 py-3 text-wait">
           {notice}
         </p>
       )}
 
       {plans && !open && (
         <>
-          <p className="text-neutral-500">{t.none}</p>
+          <p className="text-soft">{t.none}</p>
           {canEdit && <CreatePlan patientId={patientId} busy={busy} act={act} />}
         </>
       )}
@@ -142,7 +140,7 @@ export function TreatmentPlanCard({ patientId, canEdit }: { patientId: string; c
       )}
 
       {past.length > 0 && (
-        <details className="text-sm text-neutral-600">
+        <details className="text-sm text-soft">
           <summary className="min-h-11 cursor-pointer py-2 font-medium">{t.past}</summary>
           <ul className="flex flex-col gap-1">
             {past.map((plan) => (
@@ -176,7 +174,7 @@ function PlanItems({
   busy: boolean;
   act: Act;
 }) {
-  if (plan.items.length === 0) return <p className="text-neutral-500">{t.empty}</p>;
+  if (plan.items.length === 0) return <p className="text-soft">{t.empty}</p>;
   const ids = plan.items.map((item) => item.id);
   const move = (id: string, direction: -1 | 1) =>
     act((token) =>
@@ -196,8 +194,8 @@ function PlanItems({
         return (
           <li
             key={item.id}
-            className={`flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 ${
-              cancelled ? 'border-neutral-200 bg-neutral-50 text-neutral-500' : 'border-neutral-300'
+            className={`flex flex-wrap items-center gap-3 rounded-2xl border px-3 py-2 ${
+              cancelled ? 'well text-soft' : 'border-line'
             }`}
           >
             <span className="w-8 text-center text-lg font-semibold tabular-nums">
@@ -207,17 +205,17 @@ function PlanItems({
               <span className={`text-lg font-medium ${cancelled ? 'line-through' : ''}`}>
                 {item.procedureType.name}
                 {item.tooth && (
-                  <span className="ml-2 font-normal text-neutral-600">
+                  <span className="ml-2 font-normal text-soft">
                     {t.tooth} {describe(item)}
                   </span>
                 )}
               </span>
               {(item.note || item.cancelReason) && (
-                <span className="text-sm text-neutral-500">{item.cancelReason ?? item.note}</span>
+                <span className="text-sm text-soft">{item.cancelReason ?? item.note}</span>
               )}
             </span>
             {item.status !== 'planned' && (
-              <span className="rounded-full bg-neutral-200 px-2 py-0.5 text-xs font-semibold uppercase">
+              <span className="rounded-full tag-plain px-2.5 py-0.5 text-xs font-semibold">
                 {t.itemStatuses[item.status]}
               </span>
             )}
@@ -225,7 +223,7 @@ function PlanItems({
               <span className="flex gap-1">
                 <button
                   type="button"
-                  className="size-11 rounded-lg border border-neutral-300 text-lg hover:bg-neutral-50 disabled:opacity-30"
+                  className="size-11 rounded-2xl border border-line text-lg hover:bg-white/60 disabled:opacity-30"
                   aria-label={`${t.moveUp}: ${item.procedureType.name}`}
                   disabled={busy || index === 0}
                   onClick={() => void move(item.id, -1)}
@@ -234,7 +232,7 @@ function PlanItems({
                 </button>
                 <button
                   type="button"
-                  className="size-11 rounded-lg border border-neutral-300 text-lg hover:bg-neutral-50 disabled:opacity-30"
+                  className="size-11 rounded-2xl border border-line text-lg hover:bg-white/60 disabled:opacity-30"
                   aria-label={`${t.moveDown}: ${item.procedureType.name}`}
                   disabled={busy || index === plan.items.length - 1}
                   onClick={() => void move(item.id, 1)}
@@ -244,7 +242,7 @@ function PlanItems({
                 {item.status === 'planned' && (
                   <button
                     type="button"
-                    className="h-11 rounded-lg px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
+                    className="h-11 rounded-2xl px-3 text-sm font-medium text-soft hover:bg-white/70"
                     disabled={busy}
                     onClick={() => {
                       const reason = window.prompt(t.cancelItemReason);
@@ -319,10 +317,7 @@ function AddItem({
     (procedure.scope !== 'surfaces' || surfaces.length > 0);
 
   return (
-    <form
-      className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4"
-      onSubmit={submit}
-    >
+    <form className="flex flex-col gap-3 well p-4" onSubmit={submit}>
       <h3 className="font-semibold">{t.addItem}</h3>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="flex flex-col gap-1 sm:col-span-2">
@@ -376,8 +371,8 @@ function AddItem({
                 <label
                   key={surface}
                   title={messages.sessions.surfaceNames[surface]}
-                  className={`flex h-12 min-w-12 cursor-pointer items-center justify-center rounded-lg border px-3 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sky-600 ${
-                    checked ? 'border-neutral-900 bg-brand-600 text-white' : 'border-neutral-300'
+                  className={`flex h-12 min-w-12 cursor-pointer items-center justify-center rounded-2xl border px-3 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-800 ${
+                    checked ? 'btn-main' : 'border-line'
                   }`}
                 >
                   <input

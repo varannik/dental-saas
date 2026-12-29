@@ -16,7 +16,7 @@ export function RequireSession({ children }: { children: ReactNode }) {
 
   if (state.status !== 'signed_in') {
     return (
-      <div className="flex min-h-screen items-center justify-center text-neutral-500">
+      <div className="flex min-h-screen items-center justify-center text-soft">
         {messages.shell.loading}
       </div>
     );

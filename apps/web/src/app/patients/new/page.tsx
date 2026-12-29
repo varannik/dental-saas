@@ -63,7 +63,7 @@ function RegisterPatient() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/patients" className="text-neutral-600 hover:text-neutral-900">
+      <Link href="/patients" className="text-soft hover:text-ink">
         ← {t.back}
       </Link>
       <h1 className="text-3xl font-semibold">{t.newTitle}</h1>
@@ -71,23 +71,23 @@ function RegisterPatient() {
       {duplicates ? (
         <section
           role="alert"
-          className="flex flex-col gap-4 rounded-2xl border-2 border-amber-400 bg-amber-50 p-6"
+          className="flex flex-col gap-4 rounded-2xl border-2 border-wait bg-wait-bg p-6"
         >
           <div>
             <h2 className="text-xl font-semibold">{t.duplicateTitle}</h2>
-            <p className="text-neutral-700">{t.duplicateHint}</p>
+            <p className="text-soft">{t.duplicateHint}</p>
           </div>
           <ul className="flex flex-col gap-2">
             {duplicates.map((candidate) => (
               <li
                 key={candidate.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white px-4 py-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3"
               >
                 <span>
                   <span className="text-lg font-medium">
                     {candidate.givenName} {candidate.familyName}
                   </span>
-                  <span className="ml-3 text-sm text-neutral-600">
+                  <span className="ml-3 text-sm text-soft">
                     {t.fileNumber} #{candidate.fileNumber} · {t.born} {candidate.birthDate}
                   </span>
                 </span>
@@ -111,7 +111,7 @@ function RegisterPatient() {
             </button>
             <button
               type="button"
-              className="h-12 px-3 text-neutral-600 hover:text-neutral-900"
+              className="h-12 px-3 text-soft hover:text-ink"
               onClick={() => setDuplicates(null)}
             >
               {t.cancel}
@@ -128,7 +128,7 @@ function RegisterPatient() {
         >
           <PatientFormFields form={form} onChange={setForm} errors={errors} />
           {failure && (
-            <p role="alert" className="text-red-700">
+            <p role="alert" className="text-stop">
               {failure}
             </p>
           )}

@@ -25,7 +25,7 @@ import { imageName, isWaiting } from '../lib/xrays';
 import messages from '../messages/en.json';
 import { shortName } from './finding-select';
 import { Icon } from './icons';
-import { primaryButton } from './patient-form';
+import { finalButton } from './patient-form';
 import { lineName, positionText, ReviewLine } from './review-lines';
 import { ReviewLog } from './review-log';
 import { ToothChart3D, type Callout } from './tooth-chart-3d';
@@ -207,19 +207,19 @@ export function ModelStudio({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">{t.title}</h1>
-          <p className="text-neutral-600">{imageName(image)}</p>
+          <p className="text-soft">{imageName(image)}</p>
         </div>
         <ol aria-label={t.steps.label} className="flex flex-wrap gap-2">
           {STEPS.map((each, index) => (
             <li
               key={each}
               aria-current={index === step ? 'step' : undefined}
-              className={`flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium ${
+              className={`flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium ${
                 index === step
-                  ? 'bg-brand-600 text-white'
+                  ? 'btn-main'
                   : index < step && !(each === 'draft' && !reading && !review?.readingId)
-                    ? 'bg-brand-100 text-brand-700'
-                    : 'bg-white text-neutral-600'
+                    ? 'bg-brand-200 text-brand-800'
+                    : 'bg-white/60 text-soft'
               }`}
             >
               {index + 1}. {t.steps[each]}
@@ -229,16 +229,12 @@ export function ModelStudio({
       </div>
 
       {notice && (
-        <p role="alert" className="rounded-2xl bg-amber-100 px-5 py-3 text-amber-950">
+        <p role="alert" className="rounded-2xl bg-wait-bg px-5 py-3 text-wait">
           {notice}
         </p>
       )}
       <div aria-live="polite" className="empty:hidden">
-        {waiting && (
-          <p className="rounded-2xl bg-brand-100 px-5 py-3 text-brand-900">
-            {messages.xrays.waiting}
-          </p>
-        )}
+        {waiting && <p className="well px-5 py-3 font-medium">{messages.xrays.waiting}</p>}
       </div>
 
       {preparing && picture.url ? (
@@ -258,7 +254,7 @@ export function ModelStudio({
           />
         </section>
       ) : (
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]">
+        <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_25rem]">
           <div className="flex min-w-0 flex-col gap-6">
             <section aria-label={t.model} className="card min-w-0 p-5">
               <h2 className="mb-3 text-xl font-semibold">{t.model}</h2>
@@ -281,10 +277,8 @@ export function ModelStudio({
                           type="button"
                           aria-pressed={layer === each}
                           onClick={() => setLayer(each)}
-                          className={`flex h-12 items-center gap-2 rounded-2xl px-5 font-medium ${
-                            layer === each
-                              ? 'bg-brand-600 text-white'
-                              : 'text-slate-600 hover:bg-brand-50'
+                          className={`flex h-12 items-center gap-2 rounded-full px-5 font-medium ${
+                            layer === each ? 'btn-main' : 'text-soft hover:bg-white'
                           }`}
                         >
                           {layer === each && <Icon name="tooth" />}
@@ -294,7 +288,7 @@ export function ModelStudio({
                         </button>
                       ))}
                     </div>
-                    <p className="text-sm text-neutral-600">{t.layers.hints[layer]}</p>
+                    <p className="text-sm text-soft">{t.layers.hints[layer]}</p>
                   </div>
                 }
                 selected={tooth}
@@ -319,7 +313,7 @@ export function ModelStudio({
                   {editable ? t.lines : t.linesReadOnly}
                 </h2>
                 {editable && lines.length > 0 && (
-                  <span className="text-sm text-neutral-600 tabular-nums">
+                  <span className="text-sm text-soft tabular-nums">
                     {t.answered
                       .replace('{done}', String(lines.length - left))
                       .replace('{total}', String(lines.length))}
@@ -328,7 +322,7 @@ export function ModelStudio({
               </div>
 
               {canAsk && (
-                <div className="panel-deep flex flex-col gap-3 p-4">
+                <div className="flex flex-col well gap-3 p-4">
                   {image.reading?.status === 'failed' && (
                     <p>
                       {messages.xrays.readingFailed[image.reading.error ?? 'provider_unavailable']}
@@ -339,7 +333,7 @@ export function ModelStudio({
                   ) : (
                     <button
                       type="button"
-                      className="h-12 rounded-full bg-glow px-6 font-semibold text-brand-950 hover:bg-white disabled:opacity-60"
+                      className="h-12 rounded-full btn-main px-6 font-semibold disabled:opacity-60"
                       disabled={busy || !picture.url}
                       onClick={() => setPreparing(true)}
                     >
@@ -349,7 +343,7 @@ export function ModelStudio({
                 </div>
               )}
               {reading && (
-                <p className="text-sm text-neutral-600">
+                <p className="text-sm text-soft">
                   {messages.xrays.suggestionsHint.replace(
                     '{model}',
                     reading.model ?? reading.reader
@@ -357,24 +351,22 @@ export function ModelStudio({
                 </p>
               )}
               {reading?.quality && reading.quality !== 'good' && (
-                <p className="font-medium text-amber-900">
-                  {messages.xrays.quality[reading.quality]}
-                </p>
+                <p className="font-medium text-wait">{messages.xrays.quality[reading.quality]}</p>
               )}
               {reading && reading.quality !== 'unusable' && reading.suggestions.length === 0 && (
                 <p>{messages.xrays.noSuggestions}</p>
               )}
               {!editable && !waiting && (
-                <p className="rounded-2xl bg-amber-100 px-4 py-3 text-amber-950">{t.viewOnly}</p>
+                <p className="rounded-2xl bg-wait-bg px-4 py-3 text-wait">{t.viewOnly}</p>
               )}
 
               {editable && (
-                <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-neutral-300 p-3">
-                  <p className="text-sm text-neutral-600">{reading ? t.pickTooth : t.handOnly}</p>
+                <div className="flex flex-col gap-3 well p-4">
+                  <p className="text-sm text-soft">{reading ? t.pickTooth : t.handOnly}</p>
                   <div className="flex flex-wrap items-center gap-2">
                     <select
                       aria-label={t.toAdd}
-                      className="h-10 flex-1 rounded-full border border-neutral-300 bg-white px-3 font-semibold"
+                      className="h-11 flex-1 rounded-full border border-line bg-white px-3 font-semibold"
                       value={tooth ?? ''}
                       onChange={(event) => pickTooth(event.target.value)}
                     >
@@ -393,7 +385,7 @@ export function ModelStudio({
                         type="button"
                         disabled={!tooth}
                         onClick={() => add(kind)}
-                        className="flex h-10 items-center gap-1 rounded-full bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-600"
+                        className="flex h-11 items-center gap-1 rounded-full btn-quiet px-4 text-sm font-semibold"
                       >
                         <Icon name="plus" className="size-4" />
                         {kind === 'finding' ? t.addFinding : t.addPosition}
@@ -421,7 +413,7 @@ export function ModelStudio({
               )}
 
               {editable && (
-                <div className="flex flex-col gap-3 border-t border-neutral-200 pt-4">
+                <div className="flex flex-col gap-3 border-t border-line pt-4">
                   <label className="flex items-start gap-3 font-medium">
                     <input
                       type="checkbox"
@@ -432,13 +424,13 @@ export function ModelStudio({
                     {t.wholeMouth}
                   </label>
                   {left > 0 && (
-                    <p className="text-sm font-medium text-amber-900">
+                    <p className="text-sm font-medium text-wait">
                       {left === 1 ? t.leftOne : t.left.replace('{count}', String(left))}
                     </p>
                   )}
                   <button
                     type="button"
-                    className={primaryButton}
+                    className={finalButton}
                     disabled={busy || !checked || left > 0}
                     onClick={() =>
                       void run(
@@ -455,8 +447,8 @@ export function ModelStudio({
                   >
                     {busy ? t.submitting : t.submit}
                   </button>
-                  <p className="text-sm text-neutral-600">{t.submitHint}</p>
-                  <p className="text-sm text-neutral-600">
+                  <p className="text-sm text-soft">{t.submitHint}</p>
+                  <p className="text-sm text-soft">
                     {becomesExample ? t.example.yes : t.example.no}
                   </p>
                 </div>

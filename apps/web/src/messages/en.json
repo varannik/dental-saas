@@ -109,7 +109,9 @@
       "patients": "Patients",
       "learning": "AI learning"
     },
-    "navigation": "Main"
+    "navigation": "Main",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "patients": {
     "title": "Patients",
@@ -655,8 +657,6 @@
   },
   "activity": {
     "title": "Activity",
-    "show": "Show activity",
-    "hide": "Hide activity",
     "none": "Nothing yet.",
     "tooth": "tooth {tooth}",
     "voice": "voice",
@@ -696,9 +696,17 @@
     }
   },
   "voice": {
-    "talk": "Hold to talk",
-    "talking": "Listening… release to send",
+    "title": "Assistant",
+    "open": "Talk to the assistant.",
+    "close": "Close the assistant",
+    "talk": "Click and speak",
+    "talking": "Listening…",
+    "stop": "Stop listening and send",
+    "thinking": "Thinking…",
     "spaceHint": "or hold the space bar",
+    "stopHint": "It sends when you pause",
+    "conversation": "Conversation",
+    "you": "You",
     "states": {
       "idle": "Voice ready when you talk",
       "connecting": "Connecting voice…",
@@ -713,12 +721,10 @@
     "dropped": "Some speech could not be kept while offline; please repeat it.",
     "micBlocked": "The microphone is blocked. Allow it in the browser's site settings.",
     "micOff": "Turn microphone off",
-    "micOn": "Microphone on",
     "level": "Input level",
-    "notYet": "Say a command; nothing changes until you confirm it.",
-    "transcript": "What was heard",
-    "nothingHeard": "Nothing was recognised. Please say it again, closer to the microphone.",
-    "speechOff": "Speech recognition is not configured on the server; only the connection is checked.",
+    "notYet": "Say what you see, such as “tooth 16 occlusal caries”. Nothing changes until you confirm it.",
+    "nothingHeard": "I heard nothing. Please say it again, closer to the microphone.",
+    "speechOff": "I can hear you, but this server has no speech recognition yet, so your words are not written down. Please type instead.",
     "speechFailed": "Speech recognition failed. Please say it again.",
     "understood": "Understood",
     "notACommand": "Not a command",

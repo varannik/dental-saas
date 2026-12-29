@@ -61,15 +61,16 @@ export function XrayViewer({
 }) {
   const [look, setLook] = useState(LOOK);
   return (
-    <section aria-label={t.xray} className="panel-deep flex min-w-0 flex-col gap-4 p-5">
+    // The picture itself lies on plain black: tinted glass over it could change what is seen.
+    <section aria-label={t.xray} className="card flex min-w-0 flex-col gap-4 p-5">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <h2 className="mr-auto text-xl font-semibold">{t.xray}</h2>
         <button
           type="button"
           aria-pressed={look.invert}
           onClick={() => setLook({ ...look, invert: !look.invert })}
-          className={`flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium ${
-            look.invert ? 'bg-glow text-brand-950' : 'bg-white/10 hover:bg-white/20'
+          className={`flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium ${
+            look.invert ? 'btn-main' : 'btn-quiet'
           }`}
         >
           <Icon name="invert" />
@@ -80,7 +81,7 @@ export function XrayViewer({
             {t.tools[name]}
             <input
               type="range"
-              className="w-24 accent-glow"
+              className="w-24"
               min={min}
               max={max}
               step={10}
@@ -92,7 +93,7 @@ export function XrayViewer({
         <button
           type="button"
           onClick={() => setLook(LOOK)}
-          className="flex h-10 items-center gap-2 rounded-full bg-white/10 px-4 text-sm font-medium hover:bg-white/20"
+          className="flex h-11 items-center gap-2 rounded-full btn-quiet px-4 text-sm font-medium"
         >
           <Icon name="reset" />
           {t.tools.reset}
@@ -123,7 +124,9 @@ export function XrayViewer({
                 aria-hidden="true"
                 onClick={() => onSelect(key)}
                 className={`absolute rounded-md border-2 ${
-                  selected === key ? 'border-glow bg-glow/25' : 'border-white/70 hover:border-glow'
+                  selected === key
+                    ? 'border-brand-400 bg-brand-400/25'
+                    : 'border-white/70 hover:border-brand-400'
                 }`}
                 style={{
                   left: `${box.x * 100}%`,
@@ -134,7 +137,7 @@ export function XrayViewer({
               >
                 <span
                   className={`absolute bottom-full left-0 mb-1 rounded-full px-2 text-xs font-semibold ${
-                    selected === key ? 'bg-glow text-brand-950' : 'bg-brand-950/80 text-white'
+                    selected === key ? 'bg-brand-400 text-ink' : 'bg-brand-900/85 text-white'
                   }`}
                 >
                   {tooth}

@@ -65,5 +65,3 @@ apps/web/public/assistant/*.glb
 *.spline
 ai_assistant_lumina_paw_11/
 apps/web/public/assistant/*.splinecode
-# Copied from node_modules on each dev and build run
-apps/web/public/assistant/runtime/

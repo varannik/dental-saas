@@ -133,9 +133,10 @@ test('a full session, from sign-in to signature, by click', async ({ page }) => 
     ).toHaveCount(0);
   });
 
-  await test.step('the activity rail shows the work, newest first', async () => {
-    const rail = page.getByRole('complementary', { name: 'Activity' });
-    await expect(rail.getByRole('listitem').first()).toContainText('Session signed');
-    await expect(rail).toContainText('Procedure completed');
+  await test.step('the activity panel shows the work, newest first', async () => {
+    await page.getByRole('button', { name: 'Activity' }).click();
+    const panel = page.getByRole('complementary', { name: 'Activity' });
+    await expect(panel.getByRole('listitem').first()).toContainText('Session signed');
+    await expect(panel).toContainText('Procedure completed');
   });
 });

@@ -44,7 +44,7 @@ export function SessionDiagnoses({
     <section className="flex flex-col gap-4 card p-6">
       <h2 className="text-xl font-semibold">{t.title}</h2>
       {diagnoses.length === 0 ? (
-        <p className="text-neutral-500">{t.none}</p>
+        <p className="text-soft">{t.none}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {diagnoses.map((diagnosis) => (
@@ -118,42 +118,42 @@ function DiagnosisItem({
 
   return (
     <li
-      className={`flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 ${
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 ${
         diagnosis.status === 'suggested'
-          ? 'border-2 border-dashed border-amber-500 bg-amber-50'
+          ? 'border-2 border-dashed border-wait bg-white/70'
           : diagnosis.status === 'confirmed'
-            ? 'border-2 border-solid border-neutral-900'
-            : 'border border-neutral-200 bg-neutral-50 text-neutral-500'
+            ? 'well'
+            : 'well opacity-90 text-soft'
       }`}
     >
       <div className="flex flex-col">
         <span className={`text-lg font-medium ${inactive ? 'line-through' : ''}`}>
           {label(diagnosis)}
-          <span className="ml-2 text-base font-normal text-neutral-600">
+          <span className="ml-2 text-base font-normal text-soft">
             {diagnosis.tooth ? `${t.tooth} ${diagnosis.tooth}` : t.wholeMouth}
           </span>
         </span>
         <span className="text-sm">
           <span
-            className={`mr-2 rounded-full px-2 py-0.5 text-xs font-semibold uppercase ${
+            className={`mr-2 rounded-full px-2 py-0.5 text-xs font-semibold ${
               diagnosis.status === 'suggested'
-                ? 'bg-amber-200 text-amber-900'
+                ? 'tag-wait'
                 : diagnosis.status === 'confirmed'
-                  ? 'bg-brand-600 text-white'
-                  : 'bg-neutral-200 text-neutral-700'
+                  ? 'tag-good'
+                  : 'tag-plain'
             }`}
           >
             {t.statuses[diagnosis.status]}
           </span>
           {diagnosis.amendmentId && (
-            <span className="mr-2 rounded-full bg-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-900 uppercase">
+            <span className="mr-2 rounded-full bg-wait-bg px-2 py-0.5 text-xs font-semibold text-wait">
               {messages.sessions.amendmentBadge}
             </span>
           )}
           {diagnosis.certainty && t.certainties[diagnosis.certainty]}
-          {diagnosis.reason && <span className="text-neutral-500"> · {diagnosis.reason}</span>}
+          {diagnosis.reason && <span className="text-soft"> · {diagnosis.reason}</span>}
         </span>
-        {error && <span className="text-sm text-red-700">{error}</span>}
+        {error && <span className="text-sm text-stop">{error}</span>}
       </div>
       {canDecide && (
         <div className="flex flex-wrap gap-2">
@@ -248,10 +248,7 @@ function AddDiagnosis({
   const toothValid = tooth.trim() === '' || isValidFdi(tooth.trim());
 
   return (
-    <form
-      className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4"
-      onSubmit={submit}
-    >
+    <form className="flex flex-col gap-3 well p-4" onSubmit={submit}>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="flex flex-col gap-1 sm:col-span-2">
           <span className="text-sm font-medium">{t.diagnosis}</span>
@@ -269,8 +266,7 @@ function AddDiagnosis({
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">
-            {t.tooth}{' '}
-            <span className="font-normal text-neutral-500">({t.wholeMouth} if empty)</span>
+            {t.tooth} <span className="font-normal text-soft">({t.wholeMouth} if empty)</span>
           </span>
           <input
             className={inputClass}
@@ -285,8 +281,7 @@ function AddDiagnosis({
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="flex flex-col gap-1 sm:col-span-2">
           <span className="text-sm font-medium">
-            {t.description}{' '}
-            <span className="font-normal text-neutral-500">({t.descriptionHint})</span>
+            {t.description} <span className="font-normal text-soft">({t.descriptionHint})</span>
           </span>
           <input
             className={inputClass}
@@ -321,9 +316,9 @@ function AddDiagnosis({
           {t.asConfirmed}
         </label>
       ) : (
-        <p className="text-sm text-neutral-500">{t.assistantHint}</p>
+        <p className="text-sm text-soft">{t.assistantHint}</p>
       )}
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p className="text-sm text-stop">{error}</p>}
       <button type="submit" className={primaryButton} disabled={busy || !toothValid}>
         {canConfirm && confirmed ? t.record : t.suggest}
       </button>

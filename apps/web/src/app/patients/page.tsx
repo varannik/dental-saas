@@ -91,7 +91,7 @@ function PatientSearch() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-soft">
           <span>{t.searchHint}</span>
           <label className="flex min-h-11 items-center gap-2">
             <input
@@ -105,27 +105,27 @@ function PatientSearch() {
         </div>
       </div>
 
-      {error && <p className="text-red-700">{error}</p>}
-      {results && results.length === 0 && <p className="text-neutral-500">{t.noResults}</p>}
+      {error && <p className="text-stop">{error}</p>}
+      {results && results.length === 0 && <p className="text-soft">{t.noResults}</p>}
       {results && results.length > 0 && (
-        <ul className="flex flex-col divide-y divide-neutral-200 card">
+        <ul className="flex flex-col divide-y divide-line card">
           {results.map((patient) => (
             <li key={patient.id}>
               <Link
                 href={`/patients/${patient.id}`}
-                className="flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3 hover:bg-neutral-50"
+                className="flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3 hover:bg-white/60"
               >
                 <span className="flex items-baseline gap-3">
                   <span className="text-xl font-medium">
                     {patient.givenName} {patient.familyName}
                   </span>
                   {patient.status === 'archived' && (
-                    <span className="rounded-full bg-neutral-200 px-2 py-0.5 text-xs font-medium uppercase text-neutral-700">
+                    <span className="rounded-full tag-plain px-2.5 py-0.5 text-xs font-medium text-soft">
                       {t.archived}
                     </span>
                   )}
                 </span>
-                <span className="flex flex-wrap gap-x-5 text-sm text-neutral-600">
+                <span className="flex flex-wrap gap-x-5 text-sm text-soft">
                   <span>
                     {t.fileNumber} #{patient.fileNumber}
                   </span>

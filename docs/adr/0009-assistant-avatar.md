@@ -1,6 +1,6 @@
 # ADR 0009: The assistant's face (Lumina)
 
-- Status: Accepted
+- Status: Replaced by [ADR 0014](0014-glass-design-system.md)
 - Date: 2026-10-11
 
 ## Context

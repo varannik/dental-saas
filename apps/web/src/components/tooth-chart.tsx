@@ -51,8 +51,8 @@ export function ToothChart({ first = 'diagram', ...props }: ToothChartProps) {
             type="button"
             aria-pressed={mode === each}
             onClick={() => setMode(each)}
-            className={`h-10 rounded-full px-5 text-sm font-medium ${
-              mode === each ? 'bg-brand-600 text-white' : 'bg-slate-100 hover:bg-brand-100'
+            className={`h-11 rounded-full px-5 text-sm font-medium ${
+              mode === each ? 'btn-main' : 'btn-quiet'
             }`}
           >
             {t.model[each]}
@@ -67,7 +67,7 @@ export function ToothChart({ first = 'diagram', ...props }: ToothChartProps) {
 function ToothDiagram({ entries, selected, onSelect }: ToothChartProps) {
   return (
     <div className="flex flex-col gap-2 overflow-x-auto">
-      <div className="flex justify-between text-xs uppercase tracking-wide text-neutral-500">
+      <div className="flex justify-between text-sm text-soft">
         <span>{t.patientRight}</span>
         <span>{t.patientLeft}</span>
       </div>
@@ -130,7 +130,7 @@ function Tooth({
   const has = (state: string) => view.tooth.some((entry) => entry.state === state);
   const missing = has('missing');
   const [first, ...more] = view.tooth;
-  const number = <span className="text-xs font-medium text-neutral-600">{tooth}</span>;
+  const number = <span className="text-xs font-medium text-soft">{tooth}</span>;
 
   return (
     <button
@@ -140,7 +140,7 @@ function Tooth({
       aria-pressed={selected}
       aria-label={describeTooth(tooth, view, codeName)}
       className={`flex flex-col items-center rounded-md px-0.5 py-1 ${
-        selected ? 'bg-sky-100 ring-2 ring-sky-600' : onSelect ? 'hover:bg-neutral-100' : ''
+        selected ? 'bg-brand-200 ring-2 ring-brand-700' : onSelect ? 'hover:bg-white/70' : ''
       }`}
     >
       {upper && number}
@@ -172,7 +172,7 @@ function Tooth({
           />
         )}
       </svg>
-      <span className="h-4 text-[11px] font-semibold leading-4 text-neutral-800">
+      <span className="h-4 text-[11px] font-semibold leading-4 text-ink">
         {first && !missing
           ? `${lookOf(first.state).short}${more.length ? ` +${more.length}` : ''}`
           : ''}
@@ -186,7 +186,7 @@ function Tooth({
 function Legend({ entries }: { entries: ChartEntry[] }) {
   const states = [...new Set([...entries].sort(byListOrder).map((entry) => entry.state))];
   return (
-    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-600">
+    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-soft">
       {states.map((state) => (
         <li key={state} className="flex items-center gap-1.5">
           <span

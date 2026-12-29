@@ -1,48 +1,230 @@
 @import 'tailwindcss';
 
+/*
+ * The design system (ADR 0014): baby blue, frosted glass over one still gradient, dark ink for
+ * text. Pages use the names below, never raw colours, so a change here reaches every screen.
+ */
+
 @theme {
-  --color-brand-50: #eef4ff;
-  --color-brand-100: #dbe7ff;
-  --color-brand-200: #b8d0ff;
-  --color-brand-500: #2f74f5;
-  --color-brand-600: #0b57e3;
-  --color-brand-700: #0846bd;
-  --color-brand-900: #0a2566;
-  --color-brand-950: #071a48;
-  --color-glow: #37d2f5;
-  --color-canvas: #eaeef8;
+  --font-sans: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
+
+  /* Baby blue is 400. Text on 50 to 500 is ink; white is only for 700 and darker. */
+  --color-brand-50: #f1faff;
+  --color-brand-100: #dff3fd;
+  --color-brand-200: #c0e6f9;
+  --color-brand-300: #a5dbf5;
+  --color-brand-400: #89cff0;
+  --color-brand-500: #5bb4e0;
+  --color-brand-600: #2f8fc4;
+  --color-brand-700: #176a9b;
+  --color-brand-800: #0f5a87;
+  --color-brand-900: #0c3350;
+
+  --color-ink: #0a2540;
+  --color-soft: #34526c;
+  --color-line: rgb(12 51 80 / 0.15);
+  --color-field: #6f9dbb;
+
+  /* Nothing is set smaller than 13px, except the tooth numbers in the small diagram. */
+  --text-xs: 0.8125rem;
+
+  --color-good: #0b6b4f;
+  --color-good-bg: #d3f5e6;
+  --color-wait: #7a4a00;
+  --color-wait-bg: #ffeccb;
+  --color-stop: #a3262f;
+  --color-stop-bg: #ffe0e0;
 }
 
+body {
+  background-color: #a9dcf5;
+  color: var(--color-ink);
+}
+
+/* One gradient behind the whole app. It stays still while pages scroll over it. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60% 50% at 8% 4%, rgb(255 255 255 / 0.85), transparent 70%),
+    radial-gradient(48% 46% at 96% 10%, rgb(201 189 248 / 0.72), transparent 72%),
+    radial-gradient(46% 42% at 4% 88%, rgb(143 227 234 / 0.66), transparent 72%),
+    radial-gradient(40% 36% at 88% 96%, rgb(246 195 228 / 0.6), transparent 72%),
+    linear-gradient(155deg, #d9f1fd 0%, #a9dcf5 38%, #89cff0 68%, #a9c9f6 100%);
+}
+
+/* Every block on a page. Only this layer and card-up blur; what is inside them does not. */
 @utility card {
-  border-radius: 1.5rem;
-  background-color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.85);
+  border-radius: 1.75rem;
+  background-image: linear-gradient(150deg, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.48));
   box-shadow:
-    0 1px 2px rgb(10 37 102 / 0.05),
-    0 10px 28px -18px rgb(10 37 102 / 0.28);
+    0 1px 1px rgb(12 51 80 / 0.04),
+    0 18px 40px -26px rgb(12 72 120 / 0.45),
+    inset 0 1px 0 #fff;
+  backdrop-filter: blur(22px) saturate(1.35);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--color-brand-50);
+    backdrop-filter: none;
+  }
 }
 
-/* The deep blue of an X-ray viewer, for what comes from the AI or leads the page. */
-@utility panel-deep {
-  border-radius: 1.5rem;
-  background-image: linear-gradient(120deg, var(--color-brand-950), #0b3f8f 70%, #11608f);
+/* Raised glass: the top bar, the assistant's panel, what is being edited. */
+@utility card-up {
+  border: 1px solid #fff;
+  border-radius: 1.75rem;
+  background-image: linear-gradient(150deg, rgb(255 255 255 / 0.94), rgb(255 255 255 / 0.8));
+  box-shadow:
+    0 2px 4px rgb(12 51 80 / 0.06),
+    0 24px 50px -24px rgb(12 72 120 / 0.6),
+    inset 0 1px 0 #fff;
+  backdrop-filter: blur(22px) saturate(1.35);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: #fff;
+    backdrop-filter: none;
+  }
+}
+
+/* A row or a group inside a card. */
+@utility well {
+  border: 1px solid rgb(255 255 255 / 0.75);
+  border-radius: 1.125rem;
+  background-color: rgb(255 255 255 / 0.55);
+}
+
+/* The light behind the 3D teeth. */
+@utility stage {
+  border-radius: 1.25rem;
+  background-image: radial-gradient(
+    70% 70% at 50% 40%,
+    rgb(255 255 255 / 0.92),
+    rgb(255 255 255 / 0.35)
+  );
+}
+
+/* The main action, and whatever is switched on. */
+@utility btn-main {
+  border: 1px solid rgb(255 255 255 / 0.7);
+  background-image: linear-gradient(180deg, var(--color-brand-300), #7cc6eb);
+  color: var(--color-ink);
+  box-shadow:
+    0 10px 20px -13px rgb(23 106 155 / 0.85),
+    inset 0 1px 0 rgb(255 255 255 / 0.7);
+  &:hover {
+    background-image: linear-gradient(180deg, #95d4f3, #64b9e4);
+  }
+  &:disabled {
+    border-color: var(--color-line);
+    background: rgb(255 255 255 / 0.45);
+    color: var(--color-soft);
+    box-shadow: none;
+  }
+}
+
+/* Writes to the patient's record for good: dark, so it is never pressed by habit. */
+@utility btn-final {
+  border: 1px solid transparent;
+  background-color: var(--color-brand-900);
   color: #fff;
+  box-shadow: 0 12px 24px -14px rgb(12 51 80 / 0.85);
+  &:hover {
+    background-color: #114468;
+  }
+  &:disabled {
+    border-color: var(--color-line);
+    background-color: rgb(255 255 255 / 0.45);
+    color: var(--color-soft);
+    box-shadow: none;
+  }
+}
+
+@utility btn-quiet {
+  border: 1px solid var(--color-line);
+  background-color: rgb(255 255 255 / 0.75);
+  color: var(--color-ink);
+  &:hover {
+    background-color: #fff;
+  }
+}
+
+/* Status labels. Always with a word, never colour alone. */
+@utility tag-good {
+  background-color: var(--color-good-bg);
+  color: var(--color-good);
+}
+@utility tag-wait {
+  background-color: var(--color-wait-bg);
+  color: var(--color-wait);
+}
+@utility tag-stop {
+  background-color: var(--color-stop-bg);
+  color: var(--color-stop);
+}
+@utility tag-info {
+  background-color: var(--color-brand-200);
+  color: var(--color-brand-800);
+}
+@utility tag-plain {
+  background-color: rgb(255 255 255 / 0.8);
+  color: var(--color-soft);
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-brand-500);
+  outline: 3px solid var(--color-brand-800);
   outline-offset: 2px;
 }
 
-/* The drawn Lumina (assistant-avatar.tsx): an iridescent glass orb like the 3D one. */
-.lumina-orb {
+input[type='checkbox'],
+input[type='radio'],
+input[type='range'] {
+  accent-color: var(--color-brand-700);
+}
+
+::placeholder {
+  color: #4a6a84;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* The assistant's panel, when it has just been opened. */
+.panel-in {
+  animation: panel-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(2rem);
+  }
+}
+
+/* The assistant when it cannot be drawn live (assistant-orb.tsx): the same sphere, still. */
+.orb-still {
   background:
-    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.7), transparent 22%),
-    radial-gradient(circle at 70% 70%, rgb(64 214 196 / 0.55), transparent 45%),
-    radial-gradient(circle at 30% 75%, rgb(236 112 199 / 0.55), transparent 50%),
-    radial-gradient(circle at 50% 50%, #4b2fd6, #2a1b8f 70%);
-  box-shadow:
-    0 0 0 3px rgb(110 150 255 / 0.35),
-    0 0 10px rgb(110 150 255 / 0.45);
+    radial-gradient(circle at 32% 24%, #fff, transparent 40%),
+    conic-gradient(
+      from 20deg,
+      #1f7f92,
+      #89cff0,
+      #fff,
+      #c9bdf8,
+      #1f7f92,
+      #89cff0,
+      #fff,
+      #f6c3e4,
+      #1f7f92
+    );
 }
 
 /* A label in the 3D model. The scene moves it and sets --point and --stem (scene.ts). */
@@ -60,11 +242,11 @@
   font-size: 0.875rem;
   font-weight: 500;
   white-space: nowrap;
-  color: var(--color-brand-700);
+  color: var(--color-brand-800);
   filter: drop-shadow(0 4px 10px rgb(10 37 102 / 0.18));
 }
 .tooth-callout > :first-child {
-  color: #1e293b;
+  color: var(--color-ink);
 }
 .tooth-callout::after {
   content: '';

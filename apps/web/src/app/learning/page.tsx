@@ -40,11 +40,11 @@ function Learning() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="panel-deep flex flex-col gap-4 p-6 sm:p-8">
+      <section className="card flex flex-col gap-4 p-6 sm:p-8">
         <h1 className="text-3xl font-semibold">{t.title}</h1>
-        <p className="max-w-3xl text-brand-100">{t.lead}</p>
+        <p className="max-w-3xl text-soft">{t.lead}</p>
         {data && (
-          <dl className="mt-2 flex flex-wrap gap-x-10 gap-y-3">
+          <dl className="mt-2 grid grid-cols-2 gap-4 @3xl:grid-cols-4">
             {(
               [
                 [t.reviews, data.reviews],
@@ -53,21 +53,21 @@ function Learning() {
               ] as const
             ).map(([label, value]) => (
               <div key={label} className="flex flex-col-reverse">
-                <dt className="text-sm text-brand-100">{label}</dt>
-                <dd className="text-3xl font-semibold tabular-nums">{value}</dd>
+                <dt className="text-sm text-soft">{label}</dt>
+                <dd className="text-4xl font-semibold tracking-tight tabular-nums">{value}</dd>
               </div>
             ))}
           </dl>
         )}
-        <p className="text-sm text-brand-100">{t.examplesHint}</p>
+        <p className="text-sm text-soft">{t.examplesHint}</p>
       </section>
       {!data ? (
-        <p className="text-neutral-600">{failed ? t.loadFailed : messages.shell.loading}</p>
+        <p className="text-soft">{failed ? t.loadFailed : messages.shell.loading}</p>
       ) : (
         <>
           <section className="card p-6">
             <h2 className="text-xl font-semibold">{t.agreement}</h2>
-            <p className="mb-5 text-sm text-neutral-600">{t.agreementHint}</p>
+            <p className="mb-5 text-sm text-soft">{t.agreementHint}</p>
             <dl className="flex max-w-2xl flex-col gap-5">
               {(['withExamples', 'withoutExamples'] as const).map((group) => {
                 const { kept, drafted } = data.agreement[group];
@@ -76,7 +76,7 @@ function Learning() {
                   <div key={group}>
                     <div className="flex justify-between gap-3">
                       <dt className="font-medium">{t[group]}</dt>
-                      <dd className="text-neutral-600 tabular-nums">
+                      <dd className="text-soft tabular-nums">
                         {drafted
                           ? `${share}% · ${t.share
                               .replace('{kept}', String(kept))
@@ -84,9 +84,9 @@ function Learning() {
                           : t.noData}
                       </dd>
                     </div>
-                    <div aria-hidden="true" className="mt-1.5 h-2 rounded-full bg-brand-100">
+                    <div aria-hidden="true" className="mt-1.5 h-2.5 rounded-full bg-brand-800/15">
                       <div
-                        className="h-full rounded-full bg-brand-600"
+                        className="h-full rounded-full bg-brand-700"
                         style={{ width: `${share}%` }}
                       />
                     </div>
@@ -98,10 +98,10 @@ function Learning() {
           <section className="card overflow-x-auto p-6">
             <h2 className="mb-4 text-xl font-semibold">{t.findings}</h2>
             {data.findings.length === 0 ? (
-              <p className="text-neutral-600">{t.none}</p>
+              <p className="text-soft">{t.none}</p>
             ) : (
               <table className="w-full min-w-[32rem] text-left">
-                <thead className="text-sm text-neutral-600">
+                <thead className="text-sm text-soft">
                   <tr>
                     <th className="py-2 font-medium">{t.columns.finding}</th>
                     {COLUMNS.map((column) => (
@@ -113,7 +113,7 @@ function Learning() {
                 </thead>
                 <tbody>
                   {data.findings.map((row) => (
-                    <tr key={row.code} className="border-t border-neutral-200">
+                    <tr key={row.code} className="border-t border-line">
                       <th scope="row" className="py-3 font-medium">
                         {codeName(row.code)}
                       </th>
