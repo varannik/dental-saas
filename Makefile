@@ -9,7 +9,7 @@ DC := docker compose --env-file $(ENV) -f infra/compose/compose.yml
 DEV := docker compose -f infra/compose/compose.dev.yml
 
 .PHONY: help server setup up clinic evidence down restart status logs deploy backup restore \
-  restic onboard demo demo-patient audit psql evidence-index check dev dev-down
+  restic onboard demo demo-patient audit psql evidence-index evidence-token check dev dev-down
 
 help: ## List the commands
 	@awk 'BEGIN { FS = ":.*## " } \
@@ -37,7 +37,7 @@ clinic: $(ENV) ## Start the clinic app only
 	$(DC) up -d --build --wait caddy
 
 evidence: $(ENV) ## Start the evidence service only (the first time downloads 800 MB)
-	$(DC) up -d --build --wait evidence
+	$(DC) up -d --build --wait evidence evidence-editor
 
 down: $(ENV) ## Stop everything; data is kept
 	$(DC) down
@@ -87,6 +87,9 @@ psql: $(ENV) ## Open the clinic database
 evidence-index: $(ENV) ## Rebuild the evidence collection and graph
 	$(DC) run --rm --build evidence-index sh index.sh --force
 	$(DC) up -d --wait --force-recreate --no-deps evidence
+
+evidence-token: $(ENV) ## Show the token for adding and removing papers in the lab
+	@sed -n 's/^EVIDENCE_TOKEN=//p' $(ENV)
 
 ## Develop with instant reload (needs Node.js and pnpm)
 

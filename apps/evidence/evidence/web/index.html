@@ -6,7 +6,7 @@
     <link rel="icon" href="/static/mark.svg" />
     <title>Dental evidence lab</title>
     <link rel="stylesheet" href="/static/lab.css" />
-    <script src="/static/lab.js" defer></script>
+    <script type="module" src="/static/lab.js"></script>
   </head>
   <body>
     <nav id="menu" class="card" aria-label="Lab">
@@ -15,11 +15,45 @@
         <span>Close menu</span>
       </button>
       <hr />
+      <button id="menu-workflow" title="Workflow">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 5h6v5H4zM14 14h6v5h-6zM10 7.5h4a3 3 0 0 1 3 3V14" />
+        </svg>
+        <span>Workflow</span>
+      </button>
+      <button id="menu-data" title="Data" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M5 7c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3zM5 7v10c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"
+          />
+        </svg>
+        <span>Data</span>
+      </button>
+      <button id="menu-relations" title="Relationships" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M7 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9.4 7.4l5.2 2.2M10 16l5-4M7.2 9l.6 6"
+          />
+        </svg>
+        <span>Relationships</span>
+      </button>
       <button id="menu-papers" title="Paper search" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.5 4.5M8.5 9.5h5M8.5 12.5h3" />
         </svg>
         <span>Paper search</span>
+      </button>
+      <button id="menu-calculation" title="Calculation">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 4h6v4H9zM3 16h6v4H3zM15 16h6v4h-6zM12 8v4M6 16v-4h12v4" />
+        </svg>
+        <span>Calculation</span>
+      </button>
+      <button id="menu-experiments" title="Experiments" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 20h16M7 20v-6M12 20V5M17 20v-9" />
+        </svg>
+        <span>Experiments</span>
       </button>
       <button id="menu-live" title="Ask via API">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -97,6 +131,105 @@
 
         <p role="status" id="status"></p>
 
+        <section id="view-workflow" class="view" hidden>
+          <div class="card top">
+            <div class="row">
+              <h2>From papers to a checked answer</h2>
+              <div class="facts">
+                <span id="flow-name" class="small"></span>
+                <div
+                  id="flow-arms"
+                  class="segments"
+                  role="group"
+                  aria-label="Show the steps of"
+                ></div>
+              </div>
+            </div>
+            <div id="flow"></div>
+          </div>
+          <div id="flow-detail" class="card pane"></div>
+        </section>
+
+        <section id="view-data" class="view" hidden>
+          <div class="card top">
+            <form id="add-paper" class="query-row">
+              <label for="paper-number">Add a paper</label>
+              <input
+                id="paper-number"
+                required
+                pattern="\s*(PMC|pmc)?[1-9][0-9]{3,9}\s*"
+                placeholder="PubMed Central number, such as PMC8971510"
+              />
+              <label for="paper-quality">Quality</label>
+              <input id="paper-quality" type="number" min="0" max="1" step="0.05" value="0.7" />
+              <button class="main">Add paper</button>
+              <button type="button" class="quiet" id="restore">Restore original</button>
+            </form>
+            <small id="edit-note"></small>
+            <p id="edit-state" role="status"></p>
+          </div>
+          <div class="panes">
+            <section class="card pane" aria-label="Collection">
+              <div id="data-groups" class="segments" role="group" aria-label="Kind of data"></div>
+              <input
+                id="data-filter"
+                type="search"
+                aria-label="Filter the list"
+                placeholder="Filter"
+              />
+              <div id="data-list" class="scroll"></div>
+            </section>
+            <section
+              id="data-reader"
+              class="card pane"
+              aria-label="Details"
+              tabindex="-1"
+            ></section>
+          </div>
+        </section>
+
+        <section id="view-relations" class="view" hidden>
+          <div class="panes narrow">
+            <section class="card pane" aria-label="Topics">
+              <h2>Topics</h2>
+              <div id="topic-list" class="scroll"></div>
+            </section>
+            <section id="topic-reader" class="card pane" aria-label="Graph" tabindex="-1"></section>
+          </div>
+        </section>
+
+        <form id="calc-form" class="card top" hidden>
+          <div class="query-row">
+            <label for="calc-question">Question</label>
+            <input type="search" id="calc-question" dir="auto" required maxlength="600" />
+            <button class="main" id="calc-run">Calculate</button>
+            <div id="calc-samples" class="facts" role="group" aria-label="Examples"></div>
+          </div>
+        </form>
+
+        <section id="view-calculation" class="view" hidden>
+          <div class="panes narrow">
+            <section class="card pane" aria-label="Evidence">
+              <div class="row">
+                <h2>Evidence found</h2>
+                <span id="calc-count" class="tag plain"></span>
+              </div>
+              <div id="calc-list" class="scroll"></div>
+            </section>
+            <section class="card pane" aria-label="Calculation tree">
+              <div id="calc-tabs" class="segments" role="group" aria-label="Novelty"></div>
+              <div id="calc-tree" class="scroll" tabindex="0" aria-label="Tree"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="view-experiments" class="view" hidden>
+          <div class="card pane">
+            <div id="exp-tabs" class="segments" role="group" aria-label="Experiment"></div>
+            <div id="exp-body" class="scroll"></div>
+          </div>
+        </section>
+
         <section id="empty" class="card" hidden>
           <h2 id="empty-title"></h2>
           <p id="empty-text"></p>
@@ -150,5 +283,20 @@
         </div>
       </main>
     </div>
+
+    <dialog id="dialog" class="card-up" aria-labelledby="dialog-title">
+      <form method="dialog">
+        <h2 id="dialog-title"></h2>
+        <p id="dialog-text"></p>
+        <div id="dialog-field" class="field">
+          <label for="dialog-input" id="dialog-label"></label>
+          <input id="dialog-input" type="password" autocomplete="off" />
+        </div>
+        <div class="actions">
+          <button class="quiet" value="" formnovalidate>Cancel</button>
+          <button class="main" id="dialog-ok" value="ok"></button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>

@@ -17,6 +17,23 @@ The PDF embeds the fonts for printing. The editable Persian edition uses Vazirma
 
 The [review kit](research/review/README.md) contains 100 draft Persian questions, two randomized reference forms, a source register and blank forms for reviewing assertions and pairs. Scores and system names are hidden from the reviewers.
 
+## Show the thesis
+
+`make evidence` from the repository root starts the full lab on [localhost:18548](http://localhost:18548/). Its menu follows the story of the thesis.
+
+| Page              | Shows                                                                                                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Workflow**      | Every step from paper to answer, with the two novelties marked. Choose L to D to see which steps each configuration uses.                                                           |
+| **Data**          | All papers, passages and relations. Add a paper by its PubMed Central number, set its quality, add a relation to a passage, remove any of them, or restore the original collection. |
+| **Relationships** | The knowledge graph: a map of topics and papers, and for each topic its relations, values and papers.                                                                               |
+| **Paper search**  | Passages with their keyword and vector ranks, graph links and compared statements.                                                                                                  |
+| **Calculation**   | The selection score and the confidence of one question as tree diagrams with the real numbers.                                                                                      |
+| **Experiments**   | Six configurations on one question, the ten-question search test, the compared pairs, and the hypotheses with what is still missing.                                                |
+
+The calculation and the six configurations run the pipeline's own code without a language model. The words of the question choose the required relations, so they can differ from what the model would choose in **Ask via API**. No answer is written, and one question is not a result.
+
+A change needs `EVIDENCE_TOKEN`, which `make evidence-token` prints. The [editor service](evidence/editor.py) rebuilds and checks the whole collection beside the one in use, which takes about 15 to 30 seconds. If a check fails, nothing changes. Changes are kept in one file apart from [the manifest](evidence/data/expanded.json), and each result has its own version. Only papers with the CC BY 4.0 licence are accepted. Without that service, as in `scripts/research.sh`, the page only shows the data.
+
 ## Search 19 dental papers
 
 Open [Paper search](http://127.0.0.1:18547/#papers) after starting the research service. You can search in Persian or English without a provider key. PostgreSQL with pgvector retrieves excerpts, and Neo4j shows the annotated passages linked to the question. To run the full lab, use Python 3.12 and Docker Compose. On Ubuntu 24.04 install `python3.12-venv`, `ca-certificates`, `libpq5` and `libgomp1`.
@@ -73,12 +90,17 @@ The application does not persist recordings, questions, or answers. CLI output i
 
 ## HTTP and CLI
 
-| Route                                   | Contract                                                                                                                                                                                                                        |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /healthz`                          | Process health only.                                                                                                                                                                                                            |
-| `GET /evidence/demo`                    | Fixed offline comparison. No user input or external calls.                                                                                                                                                                      |
-| `POST /evidence/transcribe?language=fa` | Bearer token and a raw audio body up to 8 MiB. Supports `fa` and `en`, WAV, WebM, Ogg, MP4 and MPEG audio. Returns the editable transcript.                                                                                     |
-| `POST /evidence/ask`                    | Bearer token and `{"question":"..."}`, up to 2,000 characters. Only D is exposed for user questions. The response contains `answer_fa`, claims, source anchors, candidate scores, context, conflict pairs and policy decisions. |
+| Route                                                        | Contract                                                                                                                                                                                                                        |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /healthz`                                               | Process health only.                                                                                                                                                                                                            |
+| `GET /evidence/demo`                                         | Fixed offline comparison. No user input or external calls.                                                                                                                                                                      |
+| `GET /evidence/library`, `GET /evidence/library/{source_id}` | The papers, relations and compared pairs, and the passages of one paper.                                                                                                                                                        |
+| `POST /evidence/explain`                                     | `{"question":"..."}`. Scores, confidence and decision of all six arms, without a language model.                                                                                                                                |
+| `POST /evidence/probe`, `GET /evidence/method`               | The ten-question search test, and the weights and limits in use.                                                                                                                                                                |
+| `GET /evidence/edit`                                         | Whether the collection can be changed, what the editor is doing and how the collection differs from the original.                                                                                                               |
+| `POST /evidence/edit`                                        | Bearer token and one [change](evidence/changes.py). Returns at once; poll the route above.                                                                                                                                      |
+| `POST /evidence/transcribe?language=fa`                      | Bearer token and a raw audio body up to 8 MiB. Supports `fa` and `en`, WAV, WebM, Ogg, MP4 and MPEG audio. Returns the editable transcript.                                                                                     |
+| `POST /evidence/ask`                                         | Bearer token and `{"question":"..."}`, up to 2,000 characters. Only D is exposed for user questions. The response contains `answer_fa`, claims, source anchors, candidate scores, context, conflict pairs and policy decisions. |
 
 For a typed question, the CLI uses the same text API settings and reads standard input. It does not need the local HTTP server. The research-only comparison can incur up to seven text calls per question, one shared analysis and up to six generations. Use public development questions only.
 

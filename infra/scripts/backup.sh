@@ -2,6 +2,7 @@
 # Dumps the clinic database, checks the dump, copies new X-rays, and sends both off this
 # machine if configured.
 # The evidence databases are not included: make evidence-index rebuilds them from the papers.
+# Papers and relations changed in the lab are one small file, which is copied.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 umask 077
@@ -31,6 +32,15 @@ echo "Saved infra/backups/$name"
   done
 ' < /dev/null
 echo "Copied new X-rays to infra/backups/images"
+
+changes=infra/backups/evidence-changes.json
+if "${compose[@]}" exec -T evidence-editor cat .research/changes.json \
+  > "$changes.partial" 2> /dev/null < /dev/null; then
+  mv "$changes.partial" "$changes"
+  echo "Copied the changes to the paper collection to $changes"
+else
+  rm -f "$changes.partial"
+fi
 
 # Only this script's own files. The timestamp in the name sorts them by age.
 old=$(find infra/backups -maxdepth 1 -name 'dental-*Z.dump' | sort -r | tail -n +$((keep + 1)))

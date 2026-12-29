@@ -1,6 +1,6 @@
 import pytest
 
-from evidence.corpus import chunks, parse_paper
+from evidence.corpus import chunks, parse_paper, read_record
 
 
 def paper():
@@ -45,3 +45,18 @@ def test_long_paragraph_reversible_offsets_without_truncation():
 def test_missing_section_id_uses_stable_ordinal():
     _, items = parse_paper(paper().replace(b' id="Sec4"', b""), "42", "test-doi")
     assert list(items) == ["section-1/p2"]
+
+
+def test_record_gives_its_own_citation():
+    names = "".join(
+        f"<contrib><name><surname>{n}</surname></name></contrib>"
+        for n in ("Paul", "Roe", "Lee")
+    )
+    xml = paper().replace(
+        b"<permissions>",
+        f"<contrib-group>{names}</contrib-group><pub-date><year>2025</year></pub-date>"
+        "<pub-date><year>2024</year></pub-date><permissions>".encode(),
+    )
+    assert read_record(xml) == ("test-doi", "Paul et al. (2024)")
+    with pytest.raises(ValueError, match="Incomplete"):
+        read_record(paper())

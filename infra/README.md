@@ -13,7 +13,7 @@ make demo     # a demo clinic with test users
 make demo-patient   # an invented patient who shows every screen
 ```
 
-Open http://localhost:8080 in Chrome or Firefox. Safari does not keep the secure sign-in cookie over plain HTTP. The evidence lab is on http://localhost:18548; its access token is `EVIDENCE_TOKEN` in `infra/.env`.
+Open http://localhost:8080 in Chrome or Firefox. Safari does not keep the secure sign-in cookie over plain HTTP. The evidence lab is on http://localhost:18548; `make evidence-token` shows its access token, which you need to change the paper collection or to ask a question.
 
 To change code with instant reload, use `make dev` instead. It runs only the databases in Docker, with their own data, and needs Node.js 22 and pnpm. If port 3000 is taken: `make dev WEB_PORT=3100`.
 
@@ -50,7 +50,13 @@ Start fresh on the server for real use. To take clinic data along:
 2. On the server: `make setup DOMAIN=...`, then copy `AUTH_PRIVATE_KEY`, `DATA_ENCRYPTION_KEY` and `MFA_ENCRYPTION_KEY` from the laptop's `infra/.env`.
 3. Copy the dump and the `images` folder into `infra/backups/` on the server, then `make up` and `make restore FILE=infra/backups/<name>.dump CONFIRM=yes`.
 
-The evidence collection is rebuilt on the server, so it does not need copying.
+The evidence collection is rebuilt on the server, so it does not need copying. If you added or removed papers or relations in the lab, `make backup` also wrote `infra/backups/evidence-changes.json`. Copy it to the server and load it there:
+
+```bash
+docker compose --env-file infra/.env -f infra/compose/compose.yml exec -T evidence-editor \
+  sh -c 'cat > .research/changes.json' < infra/backups/evidence-changes.json
+make evidence-index
+```
 
 ## X-ray suggestions
 
@@ -87,6 +93,7 @@ To go back to an older version: `git checkout <commit>` and `make up`. Database 
 | `postgres`          | Patient records                      | `clinic-data`                                    |
 | `valkey`            | Voice context                        | `clinic-data`                                    |
 | `evidence`          | Answers from papers                  | `evidence-data`, `evidence-link`, `evidence-out` |
+| `evidence-editor`   | Adds and removes papers for the lab  | `evidence-data`, `evidence-out`                  |
 | `evidence-postgres` | Passages and vectors                 | `evidence-data`                                  |
 | `evidence-graph`    | Neo4j concepts and relations         | `evidence-data`                                  |
 

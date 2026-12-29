@@ -183,12 +183,13 @@ services:
       EVIDENCE_TEXT_MODEL: ${EVIDENCE_TEXT_MODEL:-}
       EVIDENCE_TEXT_API_KEY: ${EVIDENCE_TEXT_API_KEY:-}
       DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+      EVIDENCE_EDITOR_URL: http://evidence-editor:8000
     # This computer only. On a server, open it through an SSH tunnel.
     ports:
       - '127.0.0.1:${EVIDENCE_PORT:-18548}:8000'
     volumes:
       - evidence_assets:/app/.research:ro
-    healthcheck:
+    healthcheck: &evidence-health
       test:
         [
           'CMD',
@@ -221,6 +222,28 @@ services:
     depends_on:
       evidence-postgres: { condition: service_healthy }
       evidence-graph: { condition: service_healthy }
+    networks: [evidence-data, evidence-out]
+    mem_limit: 4g
+
+  # Adds and removes papers for the lab. The only running service with the owner password, so it
+  # publishes no port: the lab passes on edits that carry the right token.
+  evidence-editor:
+    <<: *evidence
+    command:
+      ['python', '-m', 'uvicorn', 'evidence.editor:app', '--host', '0.0.0.0', '--no-access-log']
+    environment:
+      EVIDENCE_PG_HOST: evidence-postgres
+      EVIDENCE_PG_PORT: '5432'
+      EVIDENCE_GRAPH_URI: bolt://evidence-graph:7687
+      EVIDENCE_OWNER_PASSWORD: ${EVIDENCE_OWNER_PASSWORD:?}
+      EVIDENCE_READER_PASSWORD: ${EVIDENCE_READER_PASSWORD:?}
+      EVIDENCE_GRAPH_PASSWORD: ${EVIDENCE_GRAPH_PASSWORD:?}
+      EVIDENCE_TOKEN: ${EVIDENCE_TOKEN:?}
+    volumes:
+      - evidence_assets:/app/.research
+    healthcheck: *evidence-health
+    depends_on:
+      evidence-index: { condition: service_completed_successfully }
     networks: [evidence-data, evidence-out]
     mem_limit: 4g
 
