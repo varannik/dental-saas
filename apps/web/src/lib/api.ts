@@ -116,10 +116,16 @@ export function createApi(fetcher: Fetcher = (...args) => fetch(...args), baseUr
     logout: () => call<void>('/v1/auth/logout', { method: 'POST', csrf: true }),
     me: (token: string) => call<MeResponse>('/v1/me', { token }),
 
-    searchPatients: (token: string, query: string, options: { includeArchived?: boolean } = {}) =>
+    /** An empty query lists the patients by name. */
+    searchPatients: (
+      token: string,
+      query: string,
+      options: { includeArchived?: boolean; limit?: number } = {}
+    ) =>
       call<PatientSearchResponse>(
         `/v1/patients?${new URLSearchParams({
-          q: query,
+          ...(query ? { q: query } : {}),
+          ...(options.limit ? { limit: String(options.limit) } : {}),
           ...(options.includeArchived ? { includeArchived: 'true' } : {}),
         })}`,
         { token }

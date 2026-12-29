@@ -13,6 +13,8 @@ import messages from '../../messages/en.json';
 
 const t = messages.patients;
 const SEARCH_DELAY_MS = 250;
+/** The most the API returns at once. */
+const LIST_SIZE = 50;
 
 export default function PatientsPage() {
   return (
@@ -30,6 +32,8 @@ function PatientSearch() {
   const [includeArchived, setIncludeArchived] = useState(false);
   const [results, setResults] = useState<PatientHit[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A single character finds too much, so it still shows the whole list.
+  const search = query.trim().length < 2 ? '' : query.trim();
   const canRegister =
     state.status === 'signed_in' && state.session.permissions.includes('patient.write');
 
@@ -40,31 +44,29 @@ function PatientSearch() {
   }, []);
 
   useEffect(() => {
-    const trimmed = query.trim();
-    if (trimmed.length < 2) {
-      setResults(null);
-      return;
-    }
     let active = true;
-    const timer = setTimeout(() => {
-      authed((token) => api.searchPatients(token, trimmed, { includeArchived }))
-        .then((response) => {
-          if (!active) return;
-          setResults(response.results);
-          setError(null);
-        })
-        .catch((failure: unknown) => {
-          if (!active) return;
-          setError(
-            failure instanceof ApiError && failure.status === 403 ? t.noPermission : t.failed
-          );
-        });
-    }, SEARCH_DELAY_MS);
+    const timer = setTimeout(
+      () => {
+        authed((token) => api.searchPatients(token, search, { includeArchived, limit: LIST_SIZE }))
+          .then((response) => {
+            if (!active) return;
+            setResults(response.results);
+            setError(null);
+          })
+          .catch((failure: unknown) => {
+            if (!active) return;
+            setError(
+              failure instanceof ApiError && failure.status === 403 ? t.noPermission : t.failed
+            );
+          });
+      },
+      search ? SEARCH_DELAY_MS : 0
+    );
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [authed, includeArchived, query]);
+  }, [authed, includeArchived, search]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -106,7 +108,9 @@ function PatientSearch() {
       </div>
 
       {error && <p className="text-stop">{error}</p>}
-      {results && results.length === 0 && <p className="text-soft">{t.noResults}</p>}
+      {results && results.length === 0 && (
+        <p className="text-soft">{search ? t.noResults : t.none}</p>
+      )}
       {results && results.length > 0 && (
         <ul className="flex flex-col divide-y divide-line card">
           {results.map((patient) => (
@@ -139,6 +143,9 @@ function PatientSearch() {
             </li>
           ))}
         </ul>
+      )}
+      {!search && results?.length === LIST_SIZE && (
+        <p className="text-sm text-soft">{t.more.replace('{count}', String(LIST_SIZE))}</p>
       )}
     </div>
   );
