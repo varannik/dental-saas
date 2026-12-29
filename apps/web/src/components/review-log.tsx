@@ -40,7 +40,10 @@ export function ReviewLog({ review }: { review: ImageReview }) {
     })),
   ];
   return (
-    <section aria-labelledby="log-title" className="card p-5">
+    <section
+      aria-labelledby="log-title"
+      className="card p-5 lg:max-h-[calc(100dvh-(--spacing(57)))] lg:overflow-y-auto"
+    >
       <h2 id="log-title" className="text-xl font-semibold">
         {t.log}
       </h2>

@@ -21,7 +21,8 @@ The product owner rejected the first look of the app and approved a new design s
 9. **A click listens until a pause** of 1.5 s, for 8 s when nothing is said, and never for more than a minute. Closing the panel turns the microphone off.
 10. **The sphere moves with the real voice.** Its size, waves and glow follow the microphone level on every drawn frame, and only while listening. A meter shows the same level for people who turned motion off.
 11. **The conversation is not stored.** It lives in the browser tab and is cleared for another patient and at sign-out, so one patient's words never stand beside another's record.
-12. **The font is Figtree**, shipped with the app. Its licence, OFL-1.1, joins the approved list.
+12. **A screen of work fits a laptop.** With a mouse, spacing, buttons and text are about a fifth smaller (`globals.css`); touch screens keep the large targets. The open patient and their allergies are in the bar at the top, always in sight. The 3D model takes the height that is left in the window, and long lists scroll in their own card. A session is still longer than one screen.
+13. **The font is Figtree**, shipped with the app. Its licence, OFL-1.1, joins the approved list.
 
 ## Consequences
 

@@ -12,7 +12,7 @@ import { lookOf } from '../lib/finding-looks';
 import { treatmentFirst } from '../lib/teeth3d/appearance';
 import messages from '../messages/en.json';
 import { codeName } from './finding-select';
-import { ToothChart3D } from './tooth-chart-3d';
+import { modelGrid, ToothChart3D } from './tooth-chart-3d';
 
 /**
  * The permanent dentition as five-area tooth diagrams, upper arch above lower, from the
@@ -43,7 +43,7 @@ interface ToothChartProps {
 export function ToothChart({ first = 'diagram', ...props }: ToothChartProps) {
   const [mode, setMode] = useState(first);
   return (
-    <div className="flex flex-col gap-4">
+    <div className={mode === 'model' ? modelGrid : 'flex flex-col gap-3'}>
       <div role="group" aria-label={t.model.show} className="flex gap-1">
         {(['diagram', 'model'] as const).map((each) => (
           <button
@@ -51,7 +51,7 @@ export function ToothChart({ first = 'diagram', ...props }: ToothChartProps) {
             type="button"
             aria-pressed={mode === each}
             onClick={() => setMode(each)}
-            className={`h-11 rounded-full px-5 text-sm font-medium ${
+            className={`h-11 rounded-full px-4 text-sm font-medium ${
               mode === each ? 'btn-main' : 'btn-quiet'
             }`}
           >
@@ -66,7 +66,7 @@ export function ToothChart({ first = 'diagram', ...props }: ToothChartProps) {
 
 function ToothDiagram({ entries, selected, onSelect }: ToothChartProps) {
   return (
-    <div className="flex flex-col gap-2 overflow-x-auto">
+    <div className="flex w-full flex-col gap-2 overflow-x-auto">
       <div className="flex justify-between text-sm text-soft">
         <span>{t.patientRight}</span>
         <span>{t.patientLeft}</span>
@@ -144,7 +144,7 @@ function Tooth({
       }`}
     >
       {upper && number}
-      <svg width="44" height="44" viewBox="4 4 48 48" aria-hidden="true">
+      <svg className="size-12" viewBox="4 4 48 48" aria-hidden="true">
         {(Object.keys(AREAS) as Area[]).map((area) => {
           // A problem shows over the treatment on the same surface.
           const state = treatmentFirst(view.surfaces[layout[area]] ?? []).at(-1)?.state;

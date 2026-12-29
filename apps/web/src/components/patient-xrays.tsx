@@ -84,7 +84,7 @@ export function PatientXrays({ patientId, canWrite }: { patientId: string; canWr
       {!data ? (
         <p className="text-soft">{loadFailed ? t.loadFailed : messages.shell.loading}</p>
       ) : (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
           {canWrite && (
             <>
               <fieldset disabled={busy} className="flex flex-col gap-2">
@@ -127,7 +127,7 @@ export function PatientXrays({ patientId, canWrite }: { patientId: string; canWr
             </>
           )}
           {data.images.length === 0 && <p className="text-soft">{t.none}</p>}
-          <div className="grid gap-4 @3xl:grid-cols-2">
+          <div className="grid gap-4 @3xl:grid-cols-2 @6xl:grid-cols-3">
             {data.images.map((image) => (
               <XrayCard
                 key={image.id}

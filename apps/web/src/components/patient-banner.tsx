@@ -19,15 +19,15 @@ export function PatientBanner({
   allergies: HistoryEntry[] | null;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <span
         aria-hidden="true"
-        className="flex size-14 items-center justify-center rounded-full border border-white bg-linear-160 from-white to-brand-300 text-lg font-semibold"
+        className="flex size-11 items-center justify-center rounded-full border border-white bg-linear-160 from-white to-brand-300 font-semibold"
       >
         {patient.givenName[0]}
         {patient.familyName[0]}
       </span>
-      <span className="text-2xl font-semibold">
+      <span className="text-xl font-semibold">
         {patient.givenName} <span className="font-normal">{patient.familyName}</span>
       </span>
       <span>{t.age.replace('{age}', String(ageOn(patient.birthDate)))}</span>

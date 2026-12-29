@@ -28,7 +28,7 @@ import { Icon } from './icons';
 import { finalButton } from './patient-form';
 import { lineName, positionText, ReviewLine } from './review-lines';
 import { ReviewLog } from './review-log';
-import { ToothChart3D, type Callout } from './tooth-chart-3d';
+import { modelGrid, ToothChart3D, type Callout } from './tooth-chart-3d';
 import { XrayCopy } from './xray-copy';
 import { useImageUrl, XrayViewer } from './xray-viewer';
 
@@ -203,9 +203,9 @@ export function ModelStudio({
   const step = review ? 4 : reading || dirty ? 2 : 1;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="flex flex-wrap items-baseline gap-x-3">
           <h1 className="text-2xl font-semibold">{t.title}</h1>
           <p className="text-soft">{imageName(image)}</p>
         </div>
@@ -214,7 +214,7 @@ export function ModelStudio({
             <li
               key={each}
               aria-current={index === step ? 'step' : undefined}
-              className={`flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium ${
+              className={`flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium ${
                 index === step
                   ? 'btn-main'
                   : index < step && !(each === 'draft' && !reading && !review?.readingId)
@@ -254,46 +254,51 @@ export function ModelStudio({
           />
         </section>
       ) : (
-        <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_25rem]">
-          <div className="flex min-w-0 flex-col gap-6">
-            <section aria-label={t.model} className="card min-w-0 p-5">
-              <h2 className="mb-3 text-xl font-semibold">{t.model}</h2>
-              <ToothChart3D
-                entries={model.entries}
-                positions={model.positions}
-                callouts={model.callouts}
-                draft={!review && layer !== 'health' && lines.length > 0}
-                tall
-                tabs={
-                  <div>
-                    <div
-                      role="group"
-                      aria-label={t.layers.label}
-                      className="flex flex-wrap gap-2 py-1"
-                    >
-                      {(['analysis', 'health', 'alignment'] as const).map((each) => (
-                        <button
-                          key={each}
-                          type="button"
-                          aria-pressed={layer === each}
-                          onClick={() => setLayer(each)}
-                          className={`flex h-12 items-center gap-2 rounded-full px-5 font-medium ${
-                            layer === each ? 'btn-main' : 'text-soft hover:bg-white'
-                          }`}
-                        >
-                          {layer === each && <Icon name="tooth" />}
-                          {each === 'analysis' && !reading && !review?.readingId
-                            ? t.layers.byHand
-                            : t.layers[each]}
-                        </button>
-                      ))}
+        <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_21rem] @6xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_20rem]">
+          {/* Side by side with the X-ray where there is room, so one is checked against the other. */}
+          <div className="flex min-w-0 flex-col gap-4 @6xl:contents">
+            <section
+              aria-label={t.model}
+              className="card @container flex min-w-0 flex-col p-5 lg:min-h-[calc(100dvh-(--spacing(57)))]"
+            >
+              <div className={modelGrid}>
+                <h2 className="self-center text-xl font-semibold">{t.model}</h2>
+                <ToothChart3D
+                  entries={model.entries}
+                  positions={model.positions}
+                  callouts={model.callouts}
+                  draft={!review && layer !== 'health' && lines.length > 0}
+                  tabs={
+                    <div className="w-full">
+                      <div
+                        role="group"
+                        aria-label={t.layers.label}
+                        className="flex flex-wrap gap-1 pb-1"
+                      >
+                        {(['analysis', 'health', 'alignment'] as const).map((each) => (
+                          <button
+                            key={each}
+                            type="button"
+                            aria-pressed={layer === each}
+                            onClick={() => setLayer(each)}
+                            className={`flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium ${
+                              layer === each ? 'btn-main' : 'text-soft hover:bg-white'
+                            }`}
+                          >
+                            {layer === each && <Icon name="tooth" />}
+                            {each === 'analysis' && !reading && !review?.readingId
+                              ? t.layers.byHand
+                              : t.layers[each]}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="text-sm text-soft">{t.layers.hints[layer]}</p>
                     </div>
-                    <p className="text-sm text-soft">{t.layers.hints[layer]}</p>
-                  </div>
-                }
-                selected={tooth}
-                onSelect={pickTooth}
-              />
+                  }
+                  selected={tooth}
+                  onSelect={pickTooth}
+                />
+              </div>
             </section>
             <XrayViewer
               url={picture.url}
@@ -307,7 +312,10 @@ export function ModelStudio({
           {review ? (
             <ReviewLog review={review} />
           ) : (
-            <section aria-labelledby="lines-title" className="card flex flex-col gap-4 p-5">
+            <section
+              aria-labelledby="lines-title"
+              className="card flex flex-col gap-3 p-5 lg:max-h-[calc(100dvh-(--spacing(57)))] lg:overflow-y-auto"
+            >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="lines-title" className="text-xl font-semibold">
                   {editable ? t.lines : t.linesReadOnly}

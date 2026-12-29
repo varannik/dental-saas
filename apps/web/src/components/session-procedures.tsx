@@ -321,7 +321,7 @@ function AdHoc({
   return (
     <form className="flex flex-col gap-3 well p-4" onSubmit={submit}>
       <h3 className="font-semibold">{t.adHoc}</h3>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 @xs:grid-cols-2 @xl:grid-cols-3">
         <label className="flex flex-col gap-1 sm:col-span-2">
           <span className="text-sm font-medium">{t.procedure}</span>
           <select

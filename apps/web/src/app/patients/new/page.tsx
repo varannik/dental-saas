@@ -62,7 +62,7 @@ function RegisterPatient() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <Link href="/patients" className="text-soft hover:text-ink">
         ← {t.back}
       </Link>
@@ -120,7 +120,7 @@ function RegisterPatient() {
         </section>
       ) : (
         <form
-          className="flex flex-col gap-6 card p-6"
+          className="flex flex-col gap-4 card p-6"
           onSubmit={(event: FormEvent) => {
             event.preventDefault();
             void register(false);

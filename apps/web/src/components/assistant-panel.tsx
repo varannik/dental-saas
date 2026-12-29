@@ -498,7 +498,7 @@ export function AssistantPanel({
   return (
     <aside
       aria-label={t.title}
-      className={`card-up fixed inset-x-2 bottom-[5.25rem] z-30 flex h-[62dvh] flex-col gap-3 overflow-y-auto p-4 text-sm md:right-4 md:bottom-4 md:left-auto md:w-[23rem] lg:sticky lg:top-4 lg:bottom-auto lg:h-[calc(100dvh-2rem)] lg:w-[22rem] lg:shrink-0 lg:self-start ${
+      className={`card-up fixed inset-x-2 bottom-[5.25rem] z-30 flex h-[62dvh] flex-col gap-3 overflow-y-auto p-4 text-sm md:right-4 md:bottom-4 md:left-auto md:w-[23rem] lg:sticky lg:top-4 lg:bottom-auto lg:h-[calc(100dvh-(--spacing(8)))] lg:w-[20rem] lg:shrink-0 lg:self-start ${
         arriving ? 'panel-in' : ''
       }`}
     >

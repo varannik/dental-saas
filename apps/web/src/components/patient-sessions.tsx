@@ -52,12 +52,12 @@ export function PatientSessions({ patientId, canStart }: { patientId: string; ca
   }
 
   return (
-    <section className="card p-6">
-      <h2 className="mb-4 text-xl font-semibold">{t.title}</h2>
+    <section className="card shrink-0 p-5">
+      <h2 className="mb-2 text-xl font-semibold">{t.title}</h2>
 
       {canStart && !open && (
-        <form className="mb-5 flex flex-wrap items-end gap-3" onSubmit={start}>
-          <label className="flex min-w-64 flex-1 flex-col gap-1.5">
+        <form className="mb-3 flex flex-wrap items-end gap-3" onSubmit={start}>
+          <label className="flex min-w-48 flex-1 flex-col gap-1.5">
             <span className="font-medium">
               {t.chiefComplaint} ({messages.patients.optional})
             </span>
@@ -77,7 +77,7 @@ export function PatientSessions({ patientId, canStart }: { patientId: string; ca
 
       {sessions && sessions.length === 0 && <p className="text-soft">{t.none}</p>}
       {sessions && sessions.length > 0 && (
-        <ul className="flex flex-col divide-y divide-line">
+        <ul className="-mr-2 flex max-h-48 flex-col divide-y divide-line overflow-y-auto pr-2">
           {sessions.map((session) => (
             <li key={session.id}>
               <Link

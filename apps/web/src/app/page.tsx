@@ -22,7 +22,7 @@ export default function LandingPage() {
   const { state } = useSession();
   const signedIn = state.status === 'signed_in';
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
         <span className="text-lg font-semibold">{messages.app.name}</span>
         <Link
@@ -32,7 +32,7 @@ export default function LandingPage() {
           {signedIn ? t.open : t.signIn}
         </Link>
       </header>
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 pb-12">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 pb-6">
         <section className="card grid items-center gap-8 p-8 sm:p-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-5">
             <h1 className="max-w-3xl text-4xl font-semibold text-balance tracking-tight sm:text-5xl">

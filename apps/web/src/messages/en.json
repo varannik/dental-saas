@@ -162,7 +162,6 @@
     "notSet": "—",
     "back": "All patients",
     "chartTitle": "Chart",
-    "chartEmpty": "Nothing charted yet.",
     "chartFailed": "The chart could not be loaded."
   },
   "history": {

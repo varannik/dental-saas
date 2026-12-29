@@ -75,8 +75,8 @@ function Dashboard() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <form onSubmit={find} className="card flex flex-col gap-4 p-6 sm:p-8">
+    <div className="flex flex-col gap-4">
+      <form onSubmit={find} className="card flex flex-col gap-4 p-6">
         <label htmlFor="dashboard-find" className="text-3xl font-semibold">
           {t.find}
         </label>
@@ -111,7 +111,7 @@ function Dashboard() {
       </form>
 
       {canSeeSessions && (
-        <div className="grid items-start gap-6 @4xl:grid-cols-2">
+        <div className="grid items-start gap-4 @4xl:grid-cols-2">
           <section className="card p-6">
             <h2 className="mb-4 text-xl font-semibold">{t.openSessions}</h2>
             {data === null ? (

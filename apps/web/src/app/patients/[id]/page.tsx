@@ -168,18 +168,15 @@ function PatientProfile() {
         <PatientBanner patient={patient} allergies={canReadHistory ? activeAllergies : null} />
       }
     >
-      <div className="flex flex-col gap-6">
-        <nav
-          aria-label={p.sections}
-          className="card flex gap-1 overflow-x-auto rounded-full! p-1.5"
-        >
+      <div className="flex flex-col gap-4">
+        <nav aria-label={p.sections} className="card flex gap-1 overflow-x-auto rounded-full! p-1">
           {tabs.map(({ tab: each, icon }) => (
             <Link
               key={each}
               href={`/patients/${patient.id}?tab=${each}`}
               scroll={false}
               aria-current={tab === each ? 'page' : undefined}
-              className={`flex h-12 shrink-0 items-center gap-2 rounded-full border border-transparent px-5 font-medium ${
+              className={`flex h-10 shrink-0 items-center gap-2 rounded-full border border-transparent px-5 font-medium ${
                 tab === each ? 'bg-white shadow-sm' : 'hover:bg-white/60'
               }`}
             >
@@ -233,7 +230,7 @@ function PatientProfile() {
 
             {editing && form ? (
               <form
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-4"
                 onSubmit={(event: FormEvent) => {
                   event.preventDefault();
                   void save(updateBody(patient, form));
@@ -266,11 +263,12 @@ function PatientProfile() {
 
         {tab === 'overview' && (
           <>
-            <PatientChartCards key={`chart-${refreshKey}`} patientId={patient.id} />
-            <PatientSessions
-              patientId={patient.id}
-              canStart={permissions.includes('session.write') && !archived}
-            />
+            <PatientChartCards key={`chart-${refreshKey}`} patientId={patient.id}>
+              <PatientSessions
+                patientId={patient.id}
+                canStart={permissions.includes('session.write') && !archived}
+              />
+            </PatientChartCards>
           </>
         )}
         {tab === 'xrays' && (
@@ -312,7 +310,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** The chart as it stands, read-only; it changes only within a session or an X-ray review. */
-function PatientChartCards({ patientId }: { patientId: string }) {
+function PatientChartCards({ patientId, children }: { patientId: string; children: ReactNode }) {
   const { authed } = useSession();
   const [chart, setChart] = useState<PatientChart | null>(null);
   const [failed, setFailed] = useState(false);
@@ -329,50 +327,53 @@ function PatientChartCards({ patientId }: { patientId: string }) {
 
   const states = statesOf(chart?.entries ?? []);
   return (
-    <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_20rem]">
-      <section className="card min-w-0 p-6">
-        <h2 className="mb-4 text-xl font-semibold">{t.chartTitle}</h2>
+    <div className="grid items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <section className="card @container flex min-w-0 flex-col p-5 lg:min-h-[calc(100dvh-(--spacing(48)))]">
+        <h2 className="sr-only">{t.chartTitle}</h2>
         {!chart ? (
           <p className="text-soft">{failed ? t.chartFailed : messages.shell.loading}</p>
         ) : (
           <>
-            {chart.entries.length === 0 && <p className="mb-3 text-soft">{t.chartEmpty}</p>}
             <ToothChart entries={chart.entries} positions={chart.positions} first="model" />
           </>
         )}
       </section>
-      {chart && (
-        <section className="card p-6">
-          <h2 className="text-xl font-semibold">{p.states}</h2>
-          <p className="mb-5 text-sm text-soft">{p.statesHint}</p>
-          {states.length === 0 && <p className="text-soft">{p.noStates}</p>}
-          <ul className="flex flex-col gap-4">
-            {states.map(({ state, teeth }) => (
-              <li key={state} title={teeth.join(', ')}>
-                <span className="flex justify-between gap-3">
-                  <span className="font-medium">
-                    {messages.sessions.codes[state as keyof typeof messages.sessions.codes] ??
-                      state}
+      <div className="flex flex-col gap-4 lg:@3xl:max-h-[calc(100dvh-(--spacing(48)))]">
+        {children}
+        {chart && (
+          // A long list scrolls in its own card, so the page itself stays still.
+          <section className="card flex min-h-40 flex-col p-5">
+            <h2 className="text-xl font-semibold">{p.states}</h2>
+            <p className="mb-3 text-sm text-soft">{p.statesHint}</p>
+            {states.length === 0 && <p className="text-soft">{p.noStates}</p>}
+            <ul className="-mr-2 flex flex-col gap-3 overflow-y-auto pr-2" tabIndex={0}>
+              {states.map(({ state, teeth }) => (
+                <li key={state} title={teeth.join(', ')}>
+                  <span className="flex justify-between gap-3">
+                    <span className="font-medium">
+                      {messages.sessions.codes[state as keyof typeof messages.sessions.codes] ??
+                        state}
+                    </span>
+                    <span className="text-sm text-soft tabular-nums">
+                      {p.teeth.replace('{count}', String(teeth.length))}
+                    </span>
                   </span>
-                  <span className="text-sm text-soft tabular-nums">
-                    {p.teeth.replace('{count}', String(teeth.length))}
-                  </span>
-                </span>
-                <span
-                  className="mt-1.5 block h-2.5 rounded-full bg-brand-800/15"
-                  aria-hidden="true"
-                >
                   <span
-                    className="block h-full rounded-full bg-brand-700"
-                    style={{ width: `${(teeth.length / 32) * 100}%` }}
-                  />
-                </span>
-                <span className="mt-1 block text-sm text-soft">{teeth.join(', ')}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                    className="mt-1.5 block h-2.5 rounded-full bg-brand-800/15"
+                    aria-hidden="true"
+                  >
+                    <span
+                      className="block h-full rounded-full bg-brand-700"
+                      style={{ width: `${(teeth.length / 32) * 100}%` }}
+                    />
+                  </span>
+                  <span className="mt-1 block text-sm text-soft">{teeth.join(', ')}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

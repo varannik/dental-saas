@@ -13,8 +13,8 @@ import { Icon } from './icons';
 
 /**
  * The persistent frame every clinical screen shares (spec section K): the menu on the left, a bar
- * with who is signed in and where, the patient banner (outlined while a session is open), the
- * session strip and the workspace. The assistant is the sphere at the top right; clicking it
+ * that stays at the top with the open patient and their alerts (outlined while a session is
+ * open) and who is signed in, the session strip and the workspace. The assistant is the sphere at the top right; clicking it
  * opens its panel on the right. The menu shows icons, or icons with text; on a phone it is a bar
  * at the bottom.
  */
@@ -112,8 +112,8 @@ export function AppFrame({
     <div className="flex min-h-screen flex-col gap-3 p-3 text-base md:flex-row md:gap-4 md:p-4">
       <nav
         aria-label={t.navigation}
-        className={`card sticky bottom-2 z-30 order-last flex shrink-0 gap-1 overflow-hidden p-1.5 transition-[width] duration-300 md:top-4 md:bottom-auto md:order-none md:h-[calc(100dvh-2rem)] md:flex-col md:gap-1.5 md:p-3 ${
-          menuOpen ? 'md:w-56' : 'md:w-[4.85rem]'
+        className={`card sticky bottom-2 z-30 order-last flex shrink-0 gap-1 overflow-hidden p-1.5 transition-[width] duration-300 md:top-4 md:bottom-auto md:order-none md:h-[calc(100dvh-(--spacing(8)))] md:flex-col md:gap-1.5 md:p-3 ${
+          menuOpen ? 'md:w-56' : 'md:w-20'
         }`}
       >
         <button
@@ -173,9 +173,28 @@ export function AppFrame({
       <div
         className={`flex min-w-0 flex-1 flex-col gap-4 ${panelOpen ? 'pb-[62dvh] lg:pb-0' : ''}`}
       >
-        <header className="card-up sticky top-3 z-20 flex min-h-19 items-center justify-between gap-4 rounded-full! py-2 pr-2 pl-6 md:top-4">
-          <div className="min-w-0">
-            <p className="truncate text-lg leading-tight font-semibold">{session.clinic.name}</p>
+        <header
+          className={`card-up sticky top-3 z-20 flex min-h-19 items-center gap-4 rounded-[2.4rem]! py-2 pr-2 pl-3 md:top-4 ${
+            sessionOpen ? 'ring-2 ring-brand-700' : ''
+          }`}
+        >
+          {/* Name, age, file number and alerts: in sight however far the page is scrolled. */}
+          {patientBanner && (
+            <section
+              aria-label="Patient"
+              className="max-h-[30dvh] min-w-0 flex-1 overflow-y-auto md:max-h-none"
+            >
+              {patientBanner}
+            </section>
+          )}
+          <div
+            className={
+              patientBanner
+                ? 'hidden max-w-80 min-w-0 pr-2 text-right lg:block'
+                : 'min-w-0 flex-1 pl-3'
+            }
+          >
+            <p className="truncate leading-tight font-semibold">{session.clinic.name}</p>
             <p className="truncate text-sm text-soft">
               {session.user.email} · <span className="capitalize">{session.role}</span>
             </p>
@@ -185,20 +204,11 @@ export function AppFrame({
           )}
         </header>
 
-        {/* Patient banner: name, age, file number and alerts once a patient is open. */}
-        {patientBanner && (
-          <section
-            aria-label="Patient"
-            className={`card px-5 py-4 ${sessionOpen ? 'ring-2 ring-brand-700' : ''}`}
-          >
-            {patientBanner}
-          </section>
-        )}
         {/* Session strip: time, active procedure, tooth and running material cost. */}
         {sessionStrip && (
           <section
             aria-label="Session"
-            className="rounded-full border border-white bg-good-bg px-5 py-2.5 text-sm text-good"
+            className="rounded-full border border-white bg-good-bg px-5 py-1.5 text-sm text-good"
           >
             {sessionStrip}
           </section>
@@ -206,7 +216,7 @@ export function AppFrame({
 
         {/* Beside the page, or above it on narrow screens: it never covers the patient's alerts. */}
         <div className="flex flex-1 flex-col-reverse justify-end gap-4 xl:flex-row xl:justify-start">
-          <main className="@container mx-auto w-full max-w-[96rem] min-w-0 xl:flex-1">
+          <main className="@container mx-auto w-full max-w-[110rem] min-w-0 xl:flex-1">
             {children}
           </main>
           {activityOpen && <ActivityPanel />}

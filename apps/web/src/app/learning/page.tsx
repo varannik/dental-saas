@@ -39,8 +39,8 @@ function Learning() {
   }, [authed]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="card flex flex-col gap-4 p-6 sm:p-8">
+    <div className="flex flex-col gap-4">
+      <section className="card flex flex-col gap-4 p-6">
         <h1 className="text-3xl font-semibold">{t.title}</h1>
         <p className="max-w-3xl text-soft">{t.lead}</p>
         {data && (
@@ -64,7 +64,7 @@ function Learning() {
       {!data ? (
         <p className="text-soft">{failed ? t.loadFailed : messages.shell.loading}</p>
       ) : (
-        <>
+        <div className="grid items-start gap-4 @4xl:grid-cols-2">
           <section className="card p-6">
             <h2 className="text-xl font-semibold">{t.agreement}</h2>
             <p className="mb-5 text-sm text-soft">{t.agreementHint}</p>
@@ -128,7 +128,7 @@ function Learning() {
               </table>
             )}
           </section>
-        </>
+        </div>
       )}
     </div>
   );
