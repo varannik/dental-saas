@@ -49,9 +49,18 @@ Start fresh on the server for real use. To take clinic data along:
 
 1. On the laptop: `make backup`.
 2. On the server: `make setup DOMAIN=...`, then copy `AUTH_PRIVATE_KEY`, `DATA_ENCRYPTION_KEY` and `MFA_ENCRYPTION_KEY` from the laptop's `infra/.env`.
-3. Copy the dump into `infra/backups/` on the server, then `make up` and `make restore FILE=infra/backups/<name>.dump CONFIRM=yes`.
+3. Copy the dump and the `images` folder into `infra/backups/` on the server, then `make up` and `make restore FILE=infra/backups/<name>.dump CONFIRM=yes`.
 
 The evidence collection is rebuilt on the server, so it does not need copying.
+
+## X-ray suggestions
+
+`XRAY_READER` in `infra/.env` chooses who suggests findings on X-rays. After a change, run `make up`.
+
+- `claude` sends a copy without patient details to Anthropic. It needs `ANTHROPIC_API_KEY`. The default model, `XRAY_MODEL=claude-opus-5-5`, can be used under a zero data retention agreement; `claude-opus-5-6` needs 30-day retention.
+- `manual` sends nothing. Dentists record findings themselves.
+
+A clinic also needs a regulatory profile that allows external AI. The `standard` profile does not, until a legal review says so.
 
 ## Daily work
 
@@ -65,7 +74,7 @@ The evidence collection is rebuilt on the server, so it does not need copying.
 
 To go back to an older version: `git checkout <commit>` and `make up`. Database migrations only go forward, so if the new version changed the database, restore the backup that `make deploy` took as well.
 
-`make backup` keeps 14 dumps in `infra/backups`. They are **not encrypted**, so use a server with disk encryption. The off-site copies are encrypted with `RESTIC_PASSWORD`. To get the newest one back as `infra/backups/offsite/dental.dump`: `make restic ARGS="restore latest --target /backups/offsite"`.
+`make backup` keeps 14 dumps in `infra/backups`. They are **not encrypted**, so use a server with disk encryption. X-rays are kept next to them in `infra/backups/images`, encrypted with `DATA_ENCRYPTION_KEY`: without that key they are lost. The off-site copies are encrypted with `RESTIC_PASSWORD`. To get the newest one back as `infra/backups/offsite/dental.dump`: `make restic ARGS="restore latest --tag clinic --target /backups/offsite"`. For the X-rays: `make restic ARGS="restore latest --tag images --target /"`, then `make restore`.
 
 ## What runs
 
@@ -82,6 +91,6 @@ To go back to an older version: `git checkout <commit>` and `make up`. Database 
 
 `migrate` and `evidence-index` run once at each start and then show as exited, which is normal.
 
-No database port is published. Docker's published ports bypass the `ufw` firewall, so do not add one. The clinic API can reach `http://evidence:8000` over `evidence-link`, but it has no code that calls it yet. SeaweedFS and the clinic's own Neo4j are left out because nothing uses them; development can start them with `--profile extras`.
+No database port is published. Docker's published ports bypass the `ufw` firewall, so do not add one. The clinic API can reach `http://evidence:8000` over `evidence-link`, but it has no code that calls it yet. X-rays are encrypted files in the `image_files` volume, which only the API uses. SeaweedFS and the clinic's own Neo4j are left out because nothing uses them; development can start them with `--profile extras`.
 
 Not included yet: monitoring and alerts from a second machine.

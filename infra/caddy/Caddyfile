@@ -13,6 +13,10 @@
 	# One address for both apps, so the sign-in cookie never crosses sites.
 	@api path /v1/* /healthz /readyz
 	handle @api {
+		# Slightly above the largest X-ray that the API accepts.
+		request_body {
+			max_size 25MB
+		}
 		reverse_proxy api:4000
 	}
 	handle {

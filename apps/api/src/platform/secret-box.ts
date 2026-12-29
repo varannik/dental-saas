@@ -17,10 +17,12 @@ const VERSION = 'v1';
 
 export class SecretBox {
   private readonly indexKey: Buffer;
+  private readonly fileKey: Buffer;
 
   private constructor(private readonly key: Buffer) {
-    // A separate subkey, so the keyed hash and the encryption never share key material.
+    // Separate subkeys, so the uses never share key material.
     this.indexKey = Buffer.from(hkdfSync('sha256', key, Buffer.alloc(0), 'blind-index', 32));
+    this.fileKey = Buffer.from(hkdfSync('sha256', key, Buffer.alloc(0), 'files', 32));
   }
 
   /** From a base64-encoded 32-byte key, as printed by auth:keygen. */
@@ -63,5 +65,25 @@ export class SecretBox {
       decipher.update(Buffer.from(ciphertext, 'base64url')),
       decipher.final(),
     ]).toString('utf8');
+  }
+
+  /**
+   * Encrypts a file as iv, tag and ciphertext. `context` names where the file belongs; it is
+   * checked when decrypting, so one patient's file cannot stand in for another's.
+   */
+  encryptBytes(plain: Buffer, context: string): Buffer {
+    const iv = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', this.fileKey, iv);
+    cipher.setAAD(Buffer.from(context));
+    const ciphertext = Buffer.concat([cipher.update(plain), cipher.final()]);
+    return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]);
+  }
+
+  /** Throws when the file was changed, belongs elsewhere or was written with another key. */
+  decryptBytes(sealed: Buffer, context: string): Buffer {
+    const decipher = createDecipheriv('aes-256-gcm', this.fileKey, sealed.subarray(0, 12));
+    decipher.setAAD(Buffer.from(context));
+    decipher.setAuthTag(sealed.subarray(12, 28));
+    return Buffer.concat([decipher.update(sealed.subarray(28)), decipher.final()]);
   }
 }

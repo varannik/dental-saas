@@ -31,7 +31,7 @@ temporary=$(mktemp infra/.env.XXXXXX)
 trap 'rm -f "$temporary"' EXIT
 cat > "$temporary" <<EOF
 # Settings and secrets of this machine. Not in git. Keep a copy in a password manager:
-# a database backup is not fully readable without DATA_ENCRYPTION_KEY and MFA_ENCRYPTION_KEY.
+# a backup's X-rays and patient identifiers are not readable without DATA_ENCRYPTION_KEY and MFA_ENCRYPTION_KEY.
 
 # Address. After changing it, run make up; the web app is rebuilt for the new address.
 SITE_ADDRESS=$site
@@ -49,6 +49,10 @@ VOICE_INTERPRETER=anthropic
 ANTHROPIC_API_KEY=
 OPENAI_API_KEY=
 RUNBIOS_API_KEY=
+
+# X-ray suggestions: claude (uses ANTHROPIC_API_KEY above), or manual for no AI.
+XRAY_READER=claude
+XRAY_MODEL=claude-opus-5-5
 
 # Evidence answers. Search works without a key.
 EVIDENCE_TEXT_BASE_URL=https://api.runbios.ai/v1

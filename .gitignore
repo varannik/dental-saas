@@ -49,6 +49,7 @@ npm-debug.log*
 pnpm-debug.log*
 
 # Local data volumes and database backups (patient data)
+.data/
 infra/compose/data/
 infra/backups/
 infra/.env.*

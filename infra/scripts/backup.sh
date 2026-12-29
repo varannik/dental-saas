@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Dumps the clinic database, checks the dump, and copies it off this machine if configured.
+# Dumps the clinic database, checks the dump, copies new X-rays, and sends both off this
+# machine if configured.
 # The evidence databases are not included: make evidence-index rebuilds them from the papers.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -16,6 +17,21 @@ trap 'rm -f "$partial"' EXIT
 mv "$partial" "infra/backups/$name"
 echo "Saved infra/backups/$name"
 
+# After the dump, so every image that the dump knows is included. The files are encrypted by
+# the API and never change, so only new ones are copied.
+"${compose[@]}" run --rm -T --entrypoint sh restic -c '
+  set -e
+  mkdir -p /backups/images
+  cd /images
+  find . -type f ! -name "*.partial" | while IFS= read -r file; do
+    [ -e "/backups/images/$file" ] && continue
+    mkdir -p "/backups/images/${file%/*}"
+    cp "$file" "/backups/images/$file.partial"
+    mv "/backups/images/$file.partial" "/backups/images/$file"
+  done
+' < /dev/null
+echo "Copied new X-rays to infra/backups/images"
+
 # Only this script's own files. The timestamp in the name sorts them by age.
 old=$(find infra/backups -maxdepth 1 -name 'dental-*Z.dump' | sort -r | tail -n +$((keep + 1)))
 [[ -z $old ]] || while IFS= read -r file; do rm -f -- "$file"; done <<< "$old"
@@ -31,6 +47,7 @@ restic cat config < /dev/null > /dev/null 2>&1 || status=$?
 if [[ $status == 10 ]]; then restic init; elif [[ $status != 0 ]]; then restic cat config; fi
 # Piped in, because restic cannot read files from a Docker Desktop shared folder.
 restic backup --host dental --tag clinic --stdin --stdin-filename dental.dump < "infra/backups/$name"
-restic forget --host dental --tag clinic --group-by host,tags \
+restic backup --host dental --tag images /images < /dev/null
+restic forget --host dental --group-by host,tags \
   --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune
 echo "Copied to off-site storage."

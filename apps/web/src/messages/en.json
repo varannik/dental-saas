@@ -217,6 +217,64 @@
     "allergyAlert": "Allergy",
     "noAllergiesRecorded": "No allergies recorded"
   },
+  "xrays": {
+    "title": "X-rays",
+    "none": "No X-rays yet.",
+    "loadFailed": "The X-rays could not be loaded.",
+    "consentTitle": "Patient consent",
+    "consents": {
+      "ai_image_analysis": "The patient agrees that a copy of the X-ray, without name or details, goes to an outside AI",
+      "ai_training": "The patient agrees that reviewed X-rays may be used to train an AI later"
+    },
+    "upload": "Upload OPG",
+    "uploading": "Uploading…",
+    "file": "OPG image",
+    "fileHint": "JPEG or PNG, up to 20 MB. For DICOM, export a JPEG or PNG first.",
+    "takenOn": "Taken on",
+    "tooLarge": "The file is larger than 20 MB.",
+    "wrongType": "Choose a JPEG or PNG image.",
+    "opg": "OPG",
+    "takenOnDate": "OPG taken on {date}",
+    "uploadedOnDate": "OPG uploaded on {date}",
+    "imageAlt": "Panoramic X-ray. The patient's right is on the left side.",
+    "imageFailed": "The image could not be loaded.",
+    "remove": "Remove",
+    "removePrompt": "Why is this X-ray removed? For example: uploaded to the wrong patient.",
+    "askAi": "Suggest findings with AI",
+    "reasons": {
+      "manual": "AI suggestions are turned off on this server. Record findings by hand in a session.",
+      "not_configured": "AI suggestions are not set up yet. Record findings by hand in a session.",
+      "clinic_forbids": "This clinic's rules do not allow patient data to go to an outside AI."
+    },
+    "needsConsent": "To use AI suggestions, record the patient's consent first.",
+    "prepareTitle": "Hide patient details",
+    "prepareHint": "Drag over every name, number and date to cover it. Only this copy is sent. The original does not change.",
+    "undo": "Undo last cover",
+    "covers": "{count} covered",
+    "checked": "I looked at the whole image. No name, number or date of birth is visible.",
+    "send": "Send copy to {label}",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "waiting": "The AI is reading the X-ray. This can take a few minutes, and you can leave this page.",
+    "failed": "That could not be saved. Try again.",
+    "readingFailed": {
+      "provider_unavailable": "The AI service could not be reached. Try again later.",
+      "refused": "The AI service declined to read this image.",
+      "unusable_output": "The AI gave an answer that could not be used. Try again.",
+      "not_configured": "The AI service refused the server's key. Tell your administrator.",
+      "not_allowed": "The X-ray was not sent, because consent or the clinic's rules changed.",
+      "file_missing": "The copy of the X-ray could not be read. Try again."
+    },
+    "suggestions": "AI suggestions, not checked",
+    "suggestionsHint": "A draft by {model}. It can be wrong and can miss things. Nothing here is in the patient's record.",
+    "noSuggestions": "The AI suggested nothing. That does not mean that nothing is there.",
+    "quality": {
+      "limited": "The AI could not judge parts of this image.",
+      "unusable": "The AI could not read this image as a panoramic X-ray."
+    },
+    "certainty": { "high": "Clear", "medium": "Likely", "low": "Look closely" },
+    "tooth": "Tooth {tooth}: {finding}"
+  },
   "sessions": {
     "title": "Sessions",
     "start": "Start session",
@@ -519,7 +577,11 @@
       "procedure.complete": "Procedure completed",
       "procedure.cancel": "Procedure cancelled",
       "session.sign": "Session signed",
-      "session.amend": "Session amended"
+      "session.amend": "Session amended",
+      "consent.record": "Consent recorded",
+      "image.add": "X-ray uploaded",
+      "image.remove": "X-ray removed",
+      "image.read": "X-ray sent to AI"
     }
   },
   "voice": {

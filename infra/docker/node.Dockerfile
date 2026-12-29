@@ -32,6 +32,8 @@ COPY --from=api-build /app/package.json ./
 COPY --from=api-build /app/node_modules ./node_modules
 COPY --from=api-build /app/packages ./packages
 COPY --from=api-build /app/apps/api ./apps/api
+# A new volume mounted here takes over this owner.
+RUN install -d -o node -g node -m 700 /data/images
 USER node
 CMD ["node", "apps/api/dist/main.js"]
 

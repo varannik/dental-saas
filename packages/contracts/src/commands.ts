@@ -13,6 +13,7 @@ import {
   type FindingCode,
 } from './chart.js';
 import { ALLERGY_SEVERITIES, HISTORY_END_REASONS, HISTORY_KINDS } from './history.js';
+import { CONSENT_PURPOSES, IMAGE_KINDS, IMAGE_LIMITS, IMAGE_TYPES } from './imaging.js';
 import { PATIENT_SEX } from './patients.js';
 import type { PermissionKey } from './permissions.js';
 
@@ -655,6 +656,78 @@ export const sessionAmend = defineCommand({
 
 export type SessionAmend = z.infer<typeof sessionAmend.payload>;
 
+export const consentRecord = defineCommand({
+  type: 'consent.record',
+  description: 'Record that a patient gave or withdrew consent for one purpose.',
+  permission: 'session.write',
+  risk: 'R2',
+  payload: z
+    .object({
+      patientId: z.string().uuid(),
+      purpose: z.enum(CONSENT_PURPOSES),
+      granted: z.boolean(),
+    })
+    .strict(),
+});
+
+export type ConsentRecord = z.infer<typeof consentRecord.payload>;
+
+const sha256Hex = z.string().regex(/^[0-9a-f]{64}$/);
+
+/** The file is stored before the command runs; the payload only describes it. */
+export const imageAdd = defineCommand({
+  type: 'image.add',
+  description: 'Add an X-ray image to a patient.',
+  permission: 'session.write',
+  risk: 'R2',
+  payload: z
+    .object({
+      patientId: z.string().uuid(),
+      imageId: z.string().uuid(),
+      kind: z.enum(IMAGE_KINDS),
+      contentType: z.enum(IMAGE_TYPES),
+      width: z.number().int().min(IMAGE_LIMITS.minWidth).max(IMAGE_LIMITS.maxSide),
+      height: z.number().int().min(IMAGE_LIMITS.minHeight).max(IMAGE_LIMITS.maxSide),
+      byteSize: z.number().int().positive().max(IMAGE_LIMITS.originalBytes),
+      sha256: sha256Hex,
+      takenOn: z.iso.date().optional(),
+    })
+    .strict(),
+});
+
+export type ImageAdd = z.infer<typeof imageAdd.payload>;
+
+export const imageRemove = defineCommand({
+  type: 'image.remove',
+  description: 'Take an image off a patient, for example one uploaded to the wrong patient.',
+  permission: 'session.write',
+  risk: 'R3',
+  payload: z
+    .object({ imageId: z.string().uuid(), reason: z.string().trim().min(3).max(500) })
+    .strict(),
+});
+
+export type ImageRemove = z.infer<typeof imageRemove.payload>;
+
+export const imageRead = defineCommand({
+  type: 'image.read',
+  description: 'Send a copy of an X-ray without patient details to the AI reader.',
+  permission: 'session.write',
+  risk: 'R2',
+  payload: z
+    .object({
+      imageId: z.string().uuid(),
+      copySha256: sha256Hex,
+      copyWidth: z.number().int().positive(),
+      copyHeight: z.number().int().positive(),
+      /** Staff looked at the copy and saw no name, number or date of birth. */
+      detailsHidden: z.literal(true),
+    })
+    .strict(),
+});
+
+export type ImageRead = z.infer<typeof imageRead.payload>;
+
 /** Keyed by type; a test checks every key matches its definition's type. */
 export const COMMANDS = {
   'clinic.onboard': clinicOnboard,
@@ -684,6 +757,10 @@ export const COMMANDS = {
   'procedure.cancel': procedureCancel,
   'session.sign': sessionSign,
   'session.amend': sessionAmend,
+  'consent.record': consentRecord,
+  'image.add': imageAdd,
+  'image.remove': imageRemove,
+  'image.read': imageRead,
 } as const satisfies Record<string, CommandDefinition>;
 
 export type CommandType = keyof typeof COMMANDS;

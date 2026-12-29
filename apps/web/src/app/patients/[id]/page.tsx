@@ -9,6 +9,7 @@ import { FormActions, PatientFormFields, secondaryButton } from '../../../compon
 import { PatientBanner } from '../../../components/patient-banner';
 import { PatientHistorySection } from '../../../components/patient-history';
 import { PatientSessions } from '../../../components/patient-sessions';
+import { PatientXrays } from '../../../components/patient-xrays';
 import { RequireSession } from '../../../components/require-session';
 import { ToothChart } from '../../../components/tooth-chart';
 import { TreatmentPlanCard } from '../../../components/treatment-plan';
@@ -230,6 +231,12 @@ function PatientProfile() {
         </section>
 
         {canReadHistory && <PatientChartCard key={`chart-${refreshKey}`} patientId={patient.id} />}
+        {canReadHistory && (
+          <PatientXrays
+            patientId={patient.id}
+            canWrite={permissions.includes('session.write') && !archived}
+          />
+        )}
         {canReadHistory && (
           <PatientSessions
             patientId={patient.id}

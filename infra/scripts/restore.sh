@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Replaces the clinic database with a backup.
+# Replaces the clinic database with a backup, and puts back X-rays that are missing.
 #   infra/scripts/restore.sh infra/backups/dental-....dump yes
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -40,6 +40,30 @@ db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q <<'SQL'
 DROP DATABASE dental WITH (FORCE);
 ALTER DATABASE dental_restore RENAME TO dental;
 SQL
+
+# Adds files only: images uploaded after the backup stay, and nothing refers to them.
+missing=$(
+  {
+    "${compose[@]}" exec -T postgres psql -U postgres -d dental -At -c "
+      SELECT clinic_id || '/' || id || '/' || sha256 FROM clinical.images
+      UNION SELECT clinic_id || '/' || image_id || '/' || copy_sha256 FROM clinical.image_readings"
+  } | "${compose[@]}" run --rm -T --entrypoint sh restic -c '
+    set -e
+    while IFS= read -r file; do
+      [ -n "$file" ] || continue
+      if [ ! -e "/images/$file" ] && [ -e "/backups/images/$file" ]; then
+        mkdir -p "/images/${file%/*}"
+        cp "/backups/images/$file" "/images/$file.partial"
+        mv "/images/$file.partial" "/images/$file"
+      fi
+      [ -e "/images/$file" ] || echo "$file"
+    done
+    chown -R 1000:1000 /images'
+)
 "${compose[@]}" up -d --wait caddy
 finished=yes
+if [[ -n $missing ]]; then
+  echo "WARNING: these X-ray files are in neither place:" >&2
+  echo "$missing" >&2
+fi
 echo "Restored $file. The previous data is in the newest file in infra/backups."

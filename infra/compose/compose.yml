@@ -97,6 +97,11 @@ services:
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
       RUNBIOS_API_KEY: ${RUNBIOS_API_KEY:-}
       RUNBIOS_MODEL: ${RUNBIOS_MODEL:-openai/gpt-4.1-mini}
+      IMAGE_DIR: /data/images
+      XRAY_READER: ${XRAY_READER:-claude}
+      XRAY_MODEL: ${XRAY_MODEL:-claude-opus-5-5}
+    volumes:
+      - image_files:/data/images
     healthcheck:
       test:
         [
@@ -268,12 +273,15 @@ services:
       AWS_SECRET_ACCESS_KEY: ${RESTIC_SECRET_ACCESS_KEY:-}
     volumes:
       - ../backups:/backups
+      - image_files:/images
 
 volumes:
   caddy_data:
   caddy_config:
   postgres_data:
   valkey_data:
+  # X-rays, encrypted by the API. Files are only added, never changed.
+  image_files:
   evidence_assets:
   evidence_postgres_data:
   evidence_graph_data:

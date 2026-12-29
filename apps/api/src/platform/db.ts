@@ -13,7 +13,13 @@ export type Pool = pg.Pool;
 export type PoolClient = pg.PoolClient;
 
 export function createPool(connectionString: string): Pool {
-  return new pg.Pool({ connectionString, max: 10 });
+  const pool = new pg.Pool({ connectionString, max: 10 });
+  // PostgreSQL drops its connections when it restarts. Without these listeners node treats that
+  // as a crash of the whole API. The pool replaces a lost connection by itself, and a request
+  // that was using one gets the error from its next query.
+  pool.on('error', () => undefined);
+  pool.on('connect', (client) => client.on('error', () => undefined));
+  return pool;
 }
 
 /** Refuses a connection that would bypass row-level security, such as a superuser. */

@@ -65,10 +65,10 @@ demo: $(ENV) ## Laptop only: add a demo clinic with test users
 	@grep -q '^PUBLIC_URL=http://localhost' $(ENV) || { echo "Demo users are for a laptop only." >&2; exit 2; }
 	$(DC) run --rm -e NODE_ENV=development migrate node apps/api/dist/scripts/seed-dev.js
 
-backup: $(ENV) ## Back up the clinic database
+backup: $(ENV) ## Back up the clinic database and X-rays
 	@infra/scripts/backup.sh
 
-restore: $(ENV) ## Replace the clinic database (FILE=infra/backups/... CONFIRM=yes)
+restore: $(ENV) ## Replace the clinic database, add missing X-rays (FILE=infra/backups/... CONFIRM=yes)
 	@infra/scripts/restore.sh "$(FILE)" "$(CONFIRM)"
 
 restic: $(ENV) ## Work with off-site backups (make restic ARGS=snapshots)

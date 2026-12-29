@@ -7,6 +7,7 @@ export type { SystemRole } from './roles.js';
 export {
   clinicOnboard,
   clinicUpdateSettings,
+  consentRecord,
   diagnosisConfirm,
   diagnosisRecord,
   diagnosisReject,
@@ -15,6 +16,9 @@ export {
   findingAdd,
   historyAdd,
   historyEnd,
+  imageAdd,
+  imageRead,
+  imageRemove,
   noteAdd,
   patientCreate,
   patientUpdate,
@@ -41,11 +45,15 @@ export {
 export type {
   ClinicOnboard,
   ClinicUpdateSettings,
+  ConsentRecord,
   DiagnosisAdd,
   DiagnosisDecision,
   FindingAdd,
   HistoryAdd,
   HistoryEnd,
+  ImageAdd,
+  ImageRead,
+  ImageRemove,
   NoteAdd,
   PatientCreate,
   PatientUpdate,
@@ -187,3 +195,32 @@ export type {
 } from './voice-context.js';
 export { VOICE_COMMANDS } from './voice-commands.js';
 export type { VoiceCommandSpec, VoiceEntity } from './voice-commands.js';
+export {
+  CERTAINTIES,
+  CONSENT_PURPOSES,
+  fitsReading,
+  IMAGE_KINDS,
+  IMAGE_LIMITS,
+  IMAGE_QUALITIES,
+  IMAGE_TYPES,
+  READING_ERRORS,
+  readingSize,
+  XRAY_FINDING_CODES,
+} from './imaging.js';
+export type {
+  Certainty,
+  ConsentPurpose,
+  ConsentState,
+  ImageBox,
+  ImageKind,
+  ImageQuality,
+  ImageReading,
+  ImageSuggestion,
+  ImageType,
+  PatientImage,
+  PatientImages,
+  ReadingError,
+  ReadingStatus,
+  XrayFindingCode,
+  XrayReaderStatus,
+} from './imaging.js';

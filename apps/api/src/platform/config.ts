@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { XRAY_READER_IDS } from '../modules/imaging/readers/index.js';
 import { INTERPRETER_IDS } from '../modules/voice/interpreters.js';
 
 /** An optional secret; an empty value such as `KEY=` in .env counts as unset. */
@@ -38,7 +39,13 @@ const configSchema = z
     AUTH_ACCESS_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(600),
     AUTH_REFRESH_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
     VALKEY_URL: z.string().url(),
-    // File storage and the clinic graph are not used yet, so their settings are optional.
+    /** The private folder for encrypted X-ray images. */
+    IMAGE_DIR: z.string().min(1).default('.data/images'),
+    /** Who suggests findings on X-rays: claude (needs ANTHROPIC_API_KEY), or manual for no AI. */
+    XRAY_READER: z.enum(XRAY_READER_IDS).default('claude'),
+    /** Opus 5.5 also works under zero data retention, which the specification asks for. */
+    XRAY_MODEL: z.string().min(1).default('claude-opus-5-5'),
+    // Object storage and the clinic graph are not used yet, so their settings are optional.
     S3_ENDPOINT: z.string().url().optional(),
     S3_REGION: z.string().min(1).default('us-east-1'),
     S3_BUCKET: z.string().min(1).optional(),

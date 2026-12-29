@@ -5,6 +5,7 @@ import {
   type ChartEntry,
   type ClinicalNote,
   type ClinicalSession,
+  type ConsentPurpose,
   type Diagnosis,
   type Finding,
   type HistoryEntry,
@@ -15,6 +16,9 @@ import {
   type Procedure,
   type SessionAmendment,
   type PatientHistory,
+  type PatientImage,
+  type PatientImages,
+  type ImageReading,
   type PatientChart,
   type PatientSearchResponse,
   type ProcedureType,
@@ -54,6 +58,8 @@ export class ApiError extends Error {
 interface CallOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT';
   body?: unknown;
+  /** A file, sent as it is instead of a JSON body. */
+  file?: Blob;
   token?: string;
   /** The cookie endpoints require the CSRF header. */
   csrf?: boolean;
@@ -70,6 +76,7 @@ export function createApi(fetcher: Fetcher = (...args) => fetch(...args), baseUr
   async function call<T>(path: string, options: CallOptions = {}): Promise<T> {
     const headers: Record<string, string> = {};
     if (options.body !== undefined) headers['content-type'] = 'application/json';
+    if (options.file) headers['content-type'] = options.file.type;
     if (options.token) headers.authorization = `Bearer ${options.token}`;
     if (options.csrf) headers[CSRF_HEADER] = 'fetch';
     if (options.idempotencyKey) headers['idempotency-key'] = options.idempotencyKey;
@@ -79,7 +86,8 @@ export function createApi(fetcher: Fetcher = (...args) => fetch(...args), baseUr
       response = await fetcher(`${baseUrl}${path}`, {
         method: options.method ?? 'GET',
         headers,
-        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+        body:
+          options.file ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
         credentials: 'include',
       });
     } catch {
@@ -168,6 +176,57 @@ export function createApi(fetcher: Fetcher = (...args) => fetch(...args), baseUr
       ),
     getSession: (token: string, sessionId: string) =>
       call<SessionDetail>(`/v1/sessions/${encodeURIComponent(sessionId)}`, { token }),
+    listImages: (token: string, patientId: string) =>
+      call<PatientImages>(`/v1/patients/${encodeURIComponent(patientId)}/images`, { token }),
+    /** Files need the access token, so they are fetched instead of linked. */
+    imageFile: async (token: string, imageId: string): Promise<Blob> => {
+      const response = await fetcher(`${baseUrl}/v1/images/${encodeURIComponent(imageId)}/file`, {
+        headers: { authorization: `Bearer ${token}` },
+        credentials: 'include',
+      }).catch(() => null);
+      if (!response) throw new ApiError(0, 'network_error', {});
+      if (!response.ok) throw new ApiError(response.status, 'internal_error', {});
+      return response.blob();
+    },
+    uploadImage: (
+      token: string,
+      patientId: string,
+      image: { id: string; file: Blob; takenOn: string },
+      idempotencyKey: string
+    ) =>
+      call<PatientImage>(
+        `/v1/patients/${encodeURIComponent(patientId)}/images/${encodeURIComponent(image.id)}${
+          image.takenOn ? `?${new URLSearchParams({ takenOn: image.takenOn })}` : ''
+        }`,
+        { method: 'PUT', file: image.file, token, idempotencyKey }
+      ),
+    removeImage: (token: string, imageId: string, reason: string, idempotencyKey: string) =>
+      call<{ id: string }>(`/v1/images/${encodeURIComponent(imageId)}/remove`, {
+        method: 'POST',
+        body: { reason },
+        token,
+        idempotencyKey,
+      }),
+    /** `copy` is the prepared copy, never the original. */
+    requestReading: (token: string, imageId: string, copy: Blob, idempotencyKey: string) =>
+      call<ImageReading>(`/v1/images/${encodeURIComponent(imageId)}/readings?detailsHidden=true`, {
+        method: 'POST',
+        file: copy,
+        token,
+        idempotencyKey,
+      }),
+    recordConsent: (
+      token: string,
+      patientId: string,
+      body: { purpose: ConsentPurpose; granted: boolean },
+      idempotencyKey: string
+    ) =>
+      call<{ granted: boolean }>(`/v1/patients/${encodeURIComponent(patientId)}/consents`, {
+        method: 'POST',
+        body,
+        token,
+        idempotencyKey,
+      }),
     getChart: (token: string, patientId: string) =>
       call<PatientChart>(`/v1/patients/${encodeURIComponent(patientId)}/chart`, { token }),
     startSession: (token: string, body: Record<string, unknown>, idempotencyKey: string) =>
