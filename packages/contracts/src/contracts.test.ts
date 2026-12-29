@@ -10,6 +10,7 @@ import {
   RISK_TIERS,
 } from './commands.js';
 import { ERROR_CODES } from './errors.js';
+import { fitsReading, readingSize } from './imaging.js';
 import { isPermissionKey, PERMISSIONS } from './permissions.js';
 import { MFA_REQUIRED_ROLES, ROLE_PERMISSIONS, SYSTEM_ROLES } from './roles.js';
 
@@ -214,5 +215,33 @@ describe('Universal tooth numbering', () => {
     expect(universalToFdi(0)).toBeNull();
     expect(universalToFdi(33)).toBeNull();
     expect(fdiToUniversal('55')).toBeNull();
+  });
+
+  it('sizes the copy for the AI reader so that it is never shrunk again', () => {
+    expect(readingSize(1200, 600)).toEqual({ width: 1200, height: 600 });
+    for (const [width, height] of [
+      [2880, 1440],
+      [4000, 1100],
+      [1500, 3000],
+      [6000, 6000],
+    ] as const) {
+      const size = readingSize(width, height);
+      expect(fitsReading(size.width, size.height)).toBe(true);
+      expect(size.width / size.height).toBeCloseTo(width / height, 1);
+      expect(fitsReading(size.width + 28, size.height + 28)).toBe(false);
+    }
+  });
+
+  it('refuses to send an X-ray unless staff say that patient details are hidden', () => {
+    const payload = {
+      imageId: '0192f3a1-7c1e-7d7a-9b0e-3d2a4c5e6f70',
+      copySha256: 'a'.repeat(64),
+      copyWidth: 2000,
+      copyHeight: 1000,
+    };
+    const read = COMMANDS['image.read'].payload;
+    expect(read.safeParse({ ...payload, detailsHidden: true }).success).toBe(true);
+    expect(read.safeParse({ ...payload, detailsHidden: false }).success).toBe(false);
+    expect(read.safeParse(payload).success).toBe(false);
   });
 });

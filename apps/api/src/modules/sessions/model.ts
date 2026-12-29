@@ -54,13 +54,14 @@ export interface FindingRow {
   value: string | null;
   note: string | null;
   supersedes_id: string | null;
+  ended: boolean;
   recorded_at: Date;
   recorded_by: string | null;
   amendment_id: string | null;
 }
 
 export const FINDING_COLUMNS =
-  'id, session_id, tooth, surface, code, value, note, supersedes_id, recorded_at, recorded_by, amendment_id';
+  'id, session_id, tooth, surface, code, value, note, supersedes_id, ended, recorded_at, recorded_by, amendment_id';
 
 export function toFinding(row: FindingRow): Finding {
   return {
@@ -72,6 +73,7 @@ export function toFinding(row: FindingRow): Finding {
     value: row.value,
     note: row.note,
     supersedesId: row.supersedes_id,
+    ended: row.ended,
     recordedAt: row.recorded_at.toISOString(),
     recordedBy: row.recorded_by,
     amendmentId: row.amendment_id,
@@ -82,6 +84,7 @@ export interface ChartEntryRow {
   tooth: string;
   surface: string;
   state: string;
+  note: string | null;
   finding_id: string;
   updated_at: Date;
 }
@@ -91,6 +94,7 @@ export function toChartEntry(row: ChartEntryRow): ChartEntry {
     tooth: row.tooth,
     surface: row.surface === '' ? null : (row.surface as Surface),
     state: row.state,
+    note: row.note,
     findingId: row.finding_id,
     updatedAt: row.updated_at.toISOString(),
   };
@@ -101,6 +105,7 @@ export interface ChartEventRow {
   tooth: string;
   surface: Surface | null;
   state: string | null;
+  ended_state: string | null;
   finding_id: string;
   session_id: string;
   recorded_at: Date;
@@ -112,6 +117,7 @@ export function toChartEvent(row: ChartEventRow): ChartEvent {
     tooth: row.tooth,
     surface: row.surface,
     state: row.state,
+    endedState: row.ended_state,
     findingId: row.finding_id,
     sessionId: row.session_id,
     recordedAt: row.recorded_at.toISOString(),

@@ -106,8 +106,10 @@
     "comingSoon": "Sessions, charting and treatment arrive in the next milestones.",
     "nav": {
       "home": "Home",
-      "patients": "Patients"
-    }
+      "patients": "Patients",
+      "learning": "AI learning"
+    },
+    "navigation": "Main"
   },
   "patients": {
     "title": "Patients",
@@ -158,7 +160,8 @@
     "notSet": "—",
     "back": "All patients",
     "chartTitle": "Chart",
-    "chartEmpty": "Nothing charted yet."
+    "chartEmpty": "Nothing charted yet.",
+    "chartFailed": "The chart could not be loaded."
   },
   "history": {
     "title": "Medical history",
@@ -217,6 +220,77 @@
     "allergyAlert": "Allergy",
     "noAllergiesRecorded": "No allergies recorded"
   },
+  "xrays": {
+    "title": "X-rays and 3D models",
+    "none": "No X-rays yet. Upload a panoramic X-ray to start the 3D model.",
+    "loadFailed": "The X-rays could not be loaded.",
+    "consentTitle": "Patient consent",
+    "consents": {
+      "ai_image_analysis": "The patient agrees that a copy of the X-ray, without name or details, goes to an outside AI",
+      "ai_training": "The patient agrees that reviewed X-rays, without name or details, may be used to improve the AI: sent as an example with later X-rays, and for training later"
+    },
+    "upload": "Upload OPG",
+    "uploading": "Uploading…",
+    "file": "OPG image",
+    "fileHint": "JPEG or PNG, up to 20 MB. For DICOM, export a JPEG or PNG first.",
+    "takenOn": "Taken on",
+    "tooLarge": "The file is larger than 20 MB.",
+    "wrongType": "Choose a JPEG or PNG image.",
+    "opg": "OPG",
+    "takenOnDate": "OPG taken on {date}",
+    "uploadedOnDate": "OPG uploaded on {date}",
+    "imageAlt": "Panoramic X-ray. The patient's right is on the left side.",
+    "imageFailed": "The image could not be loaded.",
+    "remove": "Remove",
+    "removePrompt": "Why is this X-ray removed? For example: uploaded to the wrong patient.",
+    "askAi": "Suggest findings with AI",
+    "reasons": {
+      "manual": "AI suggestions are turned off on this server. You can build the model by hand.",
+      "not_configured": "AI suggestions are not set up yet. You can build the model by hand.",
+      "clinic_forbids": "This clinic's rules do not allow patient data to go to an outside AI."
+    },
+    "needsConsent": "To use AI suggestions, record the patient's consent on the X-rays page first.",
+    "prepareTitle": "Hide patient details",
+    "prepareHint": "Drag over every name, number and date to cover it. Only this copy is sent. The original does not change.",
+    "undo": "Undo last cover",
+    "covers": "{count} covered",
+    "checked": "I looked at the whole image. No name, number or date of birth is visible.",
+    "send": "Send copy to {label}",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "waiting": "The AI is reading the X-ray. This can take a few minutes, and you can leave this page.",
+    "failed": "That could not be saved. Try again.",
+    "readingFailed": {
+      "provider_unavailable": "The AI service could not be reached. Try again later.",
+      "refused": "The AI service declined to read this image.",
+      "unusable_output": "The AI gave an answer that could not be used. Try again.",
+      "not_configured": "The AI service refused the server's key. Tell your administrator.",
+      "not_allowed": "The X-ray was not sent, because consent or the clinic's rules changed.",
+      "file_missing": "The copy of the X-ray could not be read. Try again."
+    },
+    "suggestions": "AI suggestions, not checked",
+    "suggestionsHint": "A draft by {model}. It can be wrong and can miss things. Nothing here is in the patient's record.",
+    "noSuggestions": "The AI suggested nothing. That does not mean that nothing is there.",
+    "quality": {
+      "limited": "The AI could not judge parts of this image.",
+      "unusable": "The AI could not read this image as a panoramic X-ray."
+    },
+    "certainty": {
+      "high": "Clear",
+      "medium": "Likely",
+      "low": "Look closely"
+    },
+    "tooth": "Tooth {tooth}: {finding}",
+    "openStudio": "Open 3D review",
+    "seeModel": "See 3D model",
+    "status": {
+      "none": "Not reviewed",
+      "waiting": "AI is reading",
+      "ready": "AI draft ready",
+      "failed": "AI reading failed",
+      "reviewed": "Reviewed"
+    }
+  },
   "sessions": {
     "title": "Sessions",
     "start": "Start session",
@@ -236,6 +310,27 @@
     "stripClosed": "Session {status} · {date}",
     "chart": "Tooth chart",
     "chartHint": "Select a tooth to record a finding, probing or to see its history.",
+    "model": {
+      "show": "Show the chart as",
+      "diagram": "Diagram",
+      "model": "3D model",
+      "views": {
+        "front": "Front",
+        "right": "Patient's right",
+        "left": "Patient's left",
+        "upper": "Upper teeth",
+        "lower": "Lower teeth"
+      },
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "hint": "Drag to turn. Select a tooth to see what is recorded.",
+      "notAnatomyDraft": "Typical tooth shapes, not this patient's anatomy. Colours show recorded findings and this unsaved draft.",
+      "notAnatomy": "Typical tooth shapes, not this patient's anatomy. Colours show recorded findings.",
+      "unavailable": "The 3D model cannot run in this browser. Use the diagram instead.",
+      "jaw": "Jaw bone",
+      "numbers": "Tooth numbers",
+      "credit": "Shapes: BodyParts3D, © The Database Center for Life Science, CC BY 4.0, adapted."
+    },
     "upper": "Upper",
     "lower": "Lower",
     "patientRight": "Patient's right",
@@ -249,7 +344,7 @@
     "surfaces": "Surfaces",
     "wholeTooth": "Whole tooth",
     "value": "Detail",
-    "valueHint": "e.g. composite, grade 2",
+    "valueHint": "e.g. composite, grade 2, 4 mm",
     "note": "Note",
     "record": "Record",
     "recording": "Recording…",
@@ -272,15 +367,75 @@
     "codes": {
       "sound": "Sound",
       "caries": "Caries",
-      "restoration": "Restoration",
+      "caries_secondary": "Caries at a filling or crown",
+      "caries_root": "Root caries",
+      "caries_arrested": "Arrested caries",
+      "caries_early": "Early caries (white spot)",
       "fracture": "Fracture",
-      "watch": "Watch",
+      "crack": "Crack",
+      "wear": "Tooth wear",
+      "attrition": "Attrition (worn by grinding)",
+      "erosion": "Erosion (worn by acid)",
+      "abrasion": "Abrasion (worn by brushing)",
+      "abfraction": "Abfraction (notch at the neck)",
+      "hypoplasia": "Enamel defect (hypoplasia, MIH)",
+      "fluorosis": "Fluorosis",
+      "discoloration": "Discoloration",
+      "shape_anomaly": "Unusual shape or size",
+      "sensitivity": "Sensitive to cold or touch",
+      "periapical_lesion": "Root tip infection (periapical lesion)",
+      "abscess": "Abscess or swelling",
+      "fistula": "Sinus tract (gum boil)",
+      "pulp_exposed": "Exposed pulp",
+      "nonvital": "No response to vitality test",
+      "percussion_pain": "Pain when tapped",
+      "root_fracture": "Root fracture",
+      "root_resorption": "Root resorption",
+      "canal_calcified": "Calcified canal or pulp stone",
+      "plaque": "Plaque",
+      "calculus": "Calculus (tartar)",
+      "gum_inflammation": "Inflamed or bleeding gum",
+      "gum_overgrowth": "Gum overgrowth",
+      "recession": "Gum recession",
+      "bone_loss": "Bone loss",
+      "furcation": "Furcation involvement",
+      "mobility": "Mobility",
+      "pericoronitis": "Pericoronitis",
+      "peri_implantitis": "Peri-implantitis",
+      "bone_lesion": "Cyst or other bone lesion",
+      "soft_tissue_lesion": "Ulcer, lump or other soft tissue lesion",
       "missing": "Missing",
-      "crown": "Crown",
-      "root_canal_treated": "Root canal treated",
-      "implant": "Implant",
+      "retained_root": "Retained root",
       "impacted": "Impacted",
-      "mobility": "Mobility"
+      "unerupted": "Unerupted",
+      "partially_erupted": "Partially erupted",
+      "retained_primary": "Baby tooth still there",
+      "supernumerary": "Extra tooth next to it",
+      "rotated": "Rotated",
+      "crowded": "Crowded",
+      "spaced": "Gap to the next tooth",
+      "over_erupted": "Over-erupted",
+      "under_erupted": "Under-erupted (infraocclusion)",
+      "crossbite": "Crossbite",
+      "ectopic": "Wrong place (ectopic)",
+      "restoration": "Restoration",
+      "inlay_onlay": "Inlay or onlay",
+      "temporary_restoration": "Temporary filling",
+      "sealant": "Sealant",
+      "veneer": "Veneer",
+      "crown": "Crown",
+      "temporary_crown": "Temporary crown",
+      "pontic": "Bridge tooth (pontic)",
+      "denture_tooth": "Denture tooth",
+      "implant": "Implant",
+      "root_canal_treated": "Root canal treated",
+      "post": "Post",
+      "defective_restoration": "Faulty filling",
+      "defective_crown": "Faulty crown",
+      "root_canal_faulty": "Faulty root canal filling",
+      "broken_instrument": "Broken instrument in the canal",
+      "watch": "Watch",
+      "other": "Something else"
     },
     "surfaceNames": {
       "M": "Mesial",
@@ -303,7 +458,23 @@
     "activeProcedure": "Now: {name}",
     "activeTooth": "Tooth {tooth}",
     "stale": "The latest changes could not be loaded; what you see may be out of date.",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "groups": {
+      "decay": "Decay",
+      "damage": "Damage and wear",
+      "root": "Nerve and root",
+      "gum": "Gum and bone",
+      "presence": "Missing or not erupted",
+      "position": "Position and bite",
+      "treatment": "Treatment already there",
+      "failed": "Problems with old treatment",
+      "other": "Other"
+    },
+    "end": "No longer there",
+    "endNamed": "{finding} is no longer there",
+    "ended": "No longer there: {finding}",
+    "soundOption": "Sound (clears what is on the chart here)",
+    "noteNeeded": "needed: say what it is"
   },
   "diagnoses": {
     "title": "Diagnoses",
@@ -465,7 +636,22 @@
     "since": "since {time}",
     "recentPatients": "Recently opened",
     "noRecent": "Patients you open appear here.",
-    "openedAt": "Opened {date}"
+    "openedAt": "Opened {date}",
+    "counts": {
+      "patients": "Patients",
+      "openSessions": "Open sessions",
+      "waitingXrays": "X-rays to review",
+      "models": "Finished 3D models"
+    },
+    "waitingXrays": "X-rays waiting for review",
+    "waitingHint": "A dentist checks each one before it enters the record.",
+    "noWaiting": "No X-ray is waiting.",
+    "drafts": {
+      "none": "No AI draft",
+      "waiting": "AI is reading",
+      "ready": "AI draft ready",
+      "failed": "AI reading failed"
+    }
   },
   "activity": {
     "title": "Activity",
@@ -501,7 +687,12 @@
       "procedure.complete": "Procedure completed",
       "procedure.cancel": "Procedure cancelled",
       "session.sign": "Session signed",
-      "session.amend": "Session amended"
+      "session.amend": "Session amended",
+      "consent.record": "Consent recorded",
+      "image.add": "X-ray uploaded",
+      "image.remove": "X-ray removed",
+      "image.read": "X-ray sent to AI",
+      "image.review": "3D model finished"
     }
   },
   "voice": {
@@ -603,5 +794,169 @@
     "done": "Done.",
     "undo": "Undo last voice command",
     "confirmFailed": "That could not be done: {reason}"
+  },
+  "landing": {
+    "title": "The dental record you can speak to and see in 3D.",
+    "lead": "Record a visit by voice, see every tooth in one model, and keep the dentist in charge of what is written down.",
+    "open": "Open the clinic",
+    "signIn": "Sign in",
+    "points": {
+      "voice": {
+        "title": "Speak, then confirm",
+        "text": "Say what you see. Nothing is saved until you confirm it."
+      },
+      "model": {
+        "title": "From X-ray to 3D model",
+        "text": "The AI drafts what it sees on a panoramic X-ray. The dentist corrects it on the model."
+      },
+      "control": {
+        "title": "The dentist decides",
+        "text": "Every change is logged with who made it and when."
+      }
+    }
+  },
+  "profile": {
+    "sections": "Patient record",
+    "tabs": {
+      "overview": "Overview",
+      "xrays": "X-rays & 3D",
+      "plan": "Treatment plan",
+      "history": "Medical history",
+      "details": "Details"
+    },
+    "states": "Teeth by state",
+    "statesHint": "Teeth with at least one record, out of 32.",
+    "noStates": "Nothing is charted yet.",
+    "teeth": "{count} of 32"
+  },
+  "studio": {
+    "title": "3D model from X-ray",
+    "back": "X-rays of this patient",
+    "notFound": "This X-ray was not found. It may have been removed.",
+    "steps": {
+      "label": "Progress",
+      "xray": "X-ray uploaded",
+      "draft": "AI draft",
+      "review": "Dentist review",
+      "record": "In the record"
+    },
+    "model": "3D model",
+    "xray": "X-ray",
+    "tools": {
+      "invert": "Invert",
+      "brightness": "Brightness",
+      "contrast": "Contrast",
+      "zoom": "Zoom",
+      "reset": "Reset"
+    },
+    "lines": "AI suggestions and your changes",
+    "linesReadOnly": "AI suggestions",
+    "handOnly": "There is no AI draft. Click a tooth on the model, or choose it here, and add what you see.",
+    "viewOnly": "This account cannot add or change findings. Sign out and sign in as a dentist.",
+    "toAdd": "Tooth to add to",
+    "chooseTooth": "Choose a tooth",
+    "answered": "{done} of {total} answered",
+    "selected": "Tooth {tooth}",
+    "pickTooth": "To add something the AI missed, click a tooth on the model or choose it here.",
+    "addFinding": "Add finding",
+    "addPosition": "Add position",
+    "approve": "Approve",
+    "keepChange": "Keep my change",
+    "reject": "Reject",
+    "undo": "Undo",
+    "remove": "Remove",
+    "change": "Change",
+    "close": "Done",
+    "statuses": {
+      "open": "Not answered",
+      "kept": "Kept",
+      "approved": "Approved",
+      "corrected": "Corrected",
+      "rejected": "Rejected",
+      "added": "Added by dentist"
+    },
+    "tooth": "Tooth",
+    "finding": "Finding",
+    "surfaces": "Surfaces",
+    "note": "Note for the record",
+    "tip": "Lean",
+    "level": "Height",
+    "levels": {
+      "above": "Above the others",
+      "in_line": "In line",
+      "below": "Below the others",
+      "buried": "Under the gum"
+    },
+    "lean": {
+      "none": "upright",
+      "front": "{degrees}° towards the midline",
+      "back": "{degrees}° away from the midline"
+    },
+    "position": "Position",
+    "toMidline": "to midline",
+    "awayFromMidline": "away",
+    "problems": {
+      "open": "Approve, change or reject this line.",
+      "surfaces": "Choose the surfaces.",
+      "surface": "This tooth does not have that surface.",
+      "twice": "This tooth has the same line twice.",
+      "missing": "A missing tooth cannot have another finding or a position.",
+      "note": "Say what it is in the note.",
+      "conflict": "These findings cannot both be true for one tooth."
+    },
+    "wholeMouth": "I looked at every tooth on the X-ray, not only at the suggestions.",
+    "submit": "Save 3D model to the record",
+    "submitting": "Saving…",
+    "left": "{count} lines still need you.",
+    "leftOne": "1 line still needs you.",
+    "submitHint": "The findings you keep go into the patient's chart. Every change you made to the draft is logged.",
+    "example": {
+      "yes": "With the patient's consent, your corrections also become an example for later AI readings.",
+      "no": "Your corrections stay in this record only. They become an AI example when there is an AI draft and the patient agreed to both AI uses."
+    },
+    "leave": "Your review is not saved yet. Leave this page?",
+    "failed": "The 3D model could not be saved. Nothing was changed. Try again.",
+    "log": "What the dentist changed",
+    "logHint": "Reviewed on {date}. This log cannot be edited.",
+    "logEmpty": "The dentist found nothing to record.",
+    "was": "AI draft: {draft}",
+    "openVisit": "Open the visit to sign it",
+    "summary": "{approved} approved, {corrected} corrected, {rejected} rejected, {added} added",
+    "layers": {
+      "label": "Show on the model",
+      "analysis": "AI analysis",
+      "byHand": "Your review",
+      "health": "Tooth health",
+      "alignment": "Position & alignment",
+      "hints": {
+        "analysis": "Everything in this review.",
+        "health": "Only what is already in the patient’s chart.",
+        "alignment": "Only teeth that lean or stand higher or lower."
+      }
+    }
+  },
+  "learning": {
+    "title": "AI learning",
+    "lead": "No AI model is trained here, so no special hardware is needed. When the AI reads a new X-ray, the clinic sends a few X-rays that a dentist already corrected as worked examples.",
+    "loadFailed": "The numbers could not be loaded.",
+    "reviews": "Finished reviews",
+    "examples": "Usable as examples",
+    "perReading": "Examples sent with each reading",
+    "examplesHint": "Usable means that both consents are still given and a copy without patient details exists.",
+    "agreement": "How often dentists keep the AI’s line",
+    "agreementHint": "Shows whether examples help. The X-rays differ, so this is a sign, not proof.",
+    "withExamples": "With examples",
+    "withoutExamples": "Without examples",
+    "share": "{kept} of {drafted} kept",
+    "noData": "No data yet",
+    "findings": "What dentists did with each finding",
+    "none": "Numbers appear after the first review of an AI draft.",
+    "columns": {
+      "finding": "Finding",
+      "approved": "Approved",
+      "corrected": "Corrected",
+      "rejected": "Rejected",
+      "added": "Missed by AI"
+    }
   }
 }

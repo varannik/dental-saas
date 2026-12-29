@@ -1,11 +1,12 @@
 'use client';
 
-import type { FindingCode, SessionDetail } from '@dental/contracts';
+import type { Finding, SessionDetail } from '@dental/contracts';
 import { useState, type FormEvent } from 'react';
 import { api, ApiError } from '../lib/api';
 import { newIdempotencyKey } from '../lib/patients';
 import { useSession } from '../lib/session';
 import messages from '../messages/en.json';
+import { codeName } from './finding-select';
 import { inputClass, primaryButton } from './patient-form';
 import { describeProcedure } from './session-procedures';
 
@@ -26,6 +27,12 @@ function usePermissions() {
     : { permissions: [] as string[], userId: null };
 }
 
+/** Something the list does not name is what its note says. */
+function findingText({ code, note, ended }: Finding): string {
+  const name = code === 'other' && note ? note : codeName(code).toLowerCase();
+  return ended ? messages.sessions.ended.replace('{finding}', name) : name;
+}
+
 export function SessionSummary({ session }: { session: SessionDetail }) {
   const performed = session.procedures.filter((p) => p.status === 'completed');
   const diagnoses = session.diagnoses.filter((d) => d.status === 'confirmed');
@@ -36,7 +43,7 @@ export function SessionSummary({ session }: { session: SessionDetail }) {
       : (messages.diagnoses.codes[code as keyof typeof messages.diagnoses.codes] ?? code);
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-6">
+    <section className="flex flex-col gap-4 card p-6">
       <h2 className="text-xl font-semibold">{t.summary}</h2>
       <dl className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -67,12 +74,7 @@ export function SessionSummary({ session }: { session: SessionDetail }) {
           <dd>
             {findings.length === 0
               ? t.nothing
-              : findings
-                  .map(
-                    (f) =>
-                      `${f.tooth}${f.surface ?? ''} ${(messages.sessions.codes[f.code as FindingCode] ?? f.code).toLowerCase()}`
-                  )
-                  .join(', ')}
+              : findings.map((f) => `${f.tooth}${f.surface ?? ''} ${findingText(f)}`).join(', ')}
           </dd>
         </div>
         <div>
@@ -141,7 +143,7 @@ export function SignedRecord({
   const signedAt = session.signedAt ? dateTime(session.signedAt) : '';
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-6">
+    <section className="flex flex-col gap-4 card p-6">
       <div>
         <p className="text-lg font-semibold">
           {(session.signedBy === userId ? t.signedByYou : t.signed).replace('{date}', signedAt)}

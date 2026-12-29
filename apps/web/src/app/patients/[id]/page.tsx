@@ -1,18 +1,21 @@
 'use client';
 
-import type { ChartEntry, HistoryEntry, Patient, PatientHistory } from '@dental/contracts';
+import type { HistoryEntry, Patient, PatientChart, PatientHistory } from '@dental/contracts';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { AppFrame } from '../../../components/app-frame';
 import { FormActions, PatientFormFields, secondaryButton } from '../../../components/patient-form';
 import { PatientBanner } from '../../../components/patient-banner';
 import { PatientHistorySection } from '../../../components/patient-history';
 import { PatientSessions } from '../../../components/patient-sessions';
+import { PatientXrays } from '../../../components/patient-xrays';
+import { Icon, type IconName } from '../../../components/icons';
 import { RequireSession } from '../../../components/require-session';
 import { ToothChart } from '../../../components/tooth-chart';
 import { TreatmentPlanCard } from '../../../components/treatment-plan';
 import { api, ApiError, COMMAND_EVENT } from '../../../lib/api';
+import { statesOf } from '../../../lib/chart';
 import {
   fieldErrors,
   formFrom,
@@ -24,6 +27,16 @@ import { useSession } from '../../../lib/session';
 import messages from '../../../messages/en.json';
 
 const t = messages.patients;
+const p = messages.profile;
+
+type Tab = keyof typeof p.tabs;
+const TABS: { tab: Tab; icon: IconName }[] = [
+  { tab: 'overview', icon: 'overview' },
+  { tab: 'xrays', icon: 'xray' },
+  { tab: 'plan', icon: 'plan' },
+  { tab: 'history', icon: 'history' },
+  { tab: 'details', icon: 'person' },
+];
 
 export default function PatientPage() {
   return (
@@ -35,6 +48,7 @@ export default function PatientPage() {
 
 function PatientProfile() {
   const { id } = useParams<{ id: string }>();
+  const asked = useSearchParams().get('tab');
   const { state, authed } = useSession();
   const [patient, setPatient] = useState<Patient | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -144,6 +158,9 @@ function PatientProfile() {
   }
 
   const archived = patient.status === 'archived';
+  // Without clinical access only the details are there to see.
+  const tabs = TABS.filter(({ tab }) => canReadHistory || tab === 'details');
+  const tab = tabs.find((each) => each.tab === asked)?.tab ?? tabs[0]!.tab;
   return (
     <AppFrame
       focus={{ patientId: patient.id }}
@@ -152,9 +169,22 @@ function PatientProfile() {
       }
     >
       <div className="flex flex-col gap-6">
-        <Link href="/patients" className="text-neutral-600 hover:text-neutral-900">
-          ← {t.back}
-        </Link>
+        <nav aria-label={p.sections} className="flex flex-wrap items-center gap-2">
+          {tabs.map(({ tab: each, icon }) => (
+            <Link
+              key={each}
+              href={`/patients/${patient.id}?tab=${each}`}
+              scroll={false}
+              aria-current={tab === each ? 'page' : undefined}
+              className={`flex h-12 items-center gap-2 rounded-full px-5 font-medium ${
+                tab === each ? 'bg-brand-600 text-white' : 'bg-white hover:bg-brand-50'
+              }`}
+            >
+              <Icon name={icon} />
+              {p.tabs[each]}
+            </Link>
+          ))}
+        </nav>
 
         {notice && (
           <p role="alert" className="rounded-lg bg-amber-50 px-4 py-3 text-amber-900">
@@ -162,82 +192,91 @@ function PatientProfile() {
           </p>
         )}
 
-        <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-semibold">{t.details}</h2>
-            {canEdit && !editing && (
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  className={secondaryButton}
-                  onClick={() => {
-                    setForm(formFrom(patient));
-                    setErrors({});
-                    setEditing(true);
-                  }}
-                >
-                  {t.edit}
-                </button>
-                <button
-                  type="button"
-                  className={secondaryButton}
-                  disabled={busy}
-                  onClick={() => {
-                    if (archived || window.confirm(t.archiveConfirm)) {
-                      void save({
-                        version: patient.version,
-                        status: archived ? 'active' : 'archived',
-                      });
-                    }
-                  }}
-                >
-                  {archived ? t.restore : t.archive}
-                </button>
-              </div>
+        {tab === 'details' && (
+          <section className="card p-6">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-semibold">{t.details}</h2>
+              {canEdit && !editing && (
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    className={secondaryButton}
+                    onClick={() => {
+                      setForm(formFrom(patient));
+                      setErrors({});
+                      setEditing(true);
+                    }}
+                  >
+                    {t.edit}
+                  </button>
+                  <button
+                    type="button"
+                    className={secondaryButton}
+                    disabled={busy}
+                    onClick={() => {
+                      if (archived || window.confirm(t.archiveConfirm)) {
+                        void save({
+                          version: patient.version,
+                          status: archived ? 'active' : 'archived',
+                        });
+                      }
+                    }}
+                  >
+                    {archived ? t.restore : t.archive}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {editing && form ? (
+              <form
+                className="flex flex-col gap-6"
+                onSubmit={(event: FormEvent) => {
+                  event.preventDefault();
+                  void save(updateBody(patient, form));
+                }}
+              >
+                <PatientFormFields
+                  form={form}
+                  onChange={setForm}
+                  errors={errors}
+                  nationalIdMasked={patient.nationalId}
+                />
+                <FormActions busy={busy} onCancel={() => setEditing(false)} />
+              </form>
+            ) : (
+              <dl className="grid gap-5 sm:grid-cols-3">
+                <Detail label={t.birthDate}>{patient.birthDate}</Detail>
+                <Detail label={t.sex}>
+                  {t.sexOptions[patient.sex as keyof typeof t.sexOptions] ?? patient.sex}
+                </Detail>
+                <Detail label={t.fileNumber}>#{patient.fileNumber}</Detail>
+                <Detail label={t.phone}>{patient.phone ?? t.notSet}</Detail>
+                <Detail label={t.email}>{patient.email ?? t.notSet}</Detail>
+                <Detail label={t.nationalId}>
+                  <span className="font-mono">{patient.nationalId ?? t.notSet}</span>
+                </Detail>
+              </dl>
             )}
-          </div>
-
-          {editing && form ? (
-            <form
-              className="flex flex-col gap-6"
-              onSubmit={(event: FormEvent) => {
-                event.preventDefault();
-                void save(updateBody(patient, form));
-              }}
-            >
-              <PatientFormFields
-                form={form}
-                onChange={setForm}
-                errors={errors}
-                nationalIdMasked={patient.nationalId}
-              />
-              <FormActions busy={busy} onCancel={() => setEditing(false)} />
-            </form>
-          ) : (
-            <dl className="grid gap-5 sm:grid-cols-3">
-              <Detail label={t.birthDate}>{patient.birthDate}</Detail>
-              <Detail label={t.sex}>
-                {t.sexOptions[patient.sex as keyof typeof t.sexOptions] ?? patient.sex}
-              </Detail>
-              <Detail label={t.fileNumber}>#{patient.fileNumber}</Detail>
-              <Detail label={t.phone}>{patient.phone ?? t.notSet}</Detail>
-              <Detail label={t.email}>{patient.email ?? t.notSet}</Detail>
-              <Detail label={t.nationalId}>
-                <span className="font-mono">{patient.nationalId ?? t.notSet}</span>
-              </Detail>
-            </dl>
-          )}
-        </section>
-
-        {canReadHistory && <PatientChartCard key={`chart-${refreshKey}`} patientId={patient.id} />}
-        {canReadHistory && (
-          <PatientSessions
-            patientId={patient.id}
-            canStart={permissions.includes('session.write') && !archived}
-          />
+          </section>
         )}
 
-        {canReadHistory && (
+        {tab === 'overview' && (
+          <>
+            <PatientChartCards key={`chart-${refreshKey}`} patientId={patient.id} />
+            <PatientSessions
+              patientId={patient.id}
+              canStart={permissions.includes('session.write') && !archived}
+            />
+          </>
+        )}
+        {tab === 'xrays' && (
+          <PatientXrays
+            patientId={patient.id}
+            canWrite={permissions.includes('session.write') && !archived}
+          />
+        )}
+        {tab === 'plan' && (
           <TreatmentPlanCard
             key={`plan-${refreshKey}`}
             patientId={patient.id}
@@ -245,7 +284,7 @@ function PatientProfile() {
           />
         )}
 
-        {canReadHistory && history && (
+        {tab === 'history' && history && (
           <PatientHistorySection
             patientId={patient.id}
             history={history}
@@ -269,32 +308,65 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** The chart as it stands, read-only; it changes only within a session. */
-function PatientChartCard({ patientId }: { patientId: string }) {
+/** The chart as it stands, read-only; it changes only within a session or an X-ray review. */
+function PatientChartCards({ patientId }: { patientId: string }) {
   const { authed } = useSession();
-  const [entries, setEntries] = useState<ChartEntry[] | null>(null);
+  const [chart, setChart] = useState<PatientChart | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
     authed((token) => api.getChart(token, patientId))
-      .then((chart) => active && setEntries(chart.entries))
-      .catch(() => active && setEntries([]));
+      .then((loaded) => active && setChart(loaded))
+      .catch(() => active && setFailed(true));
     return () => {
       active = false;
     };
   }, [authed, patientId]);
 
+  const states = statesOf(chart?.entries ?? []);
   return (
-    <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-      <h2 className="mb-4 text-xl font-semibold">{t.chartTitle}</h2>
-      {entries === null ? (
-        <p className="text-neutral-500">{messages.shell.loading}</p>
-      ) : (
-        <>
-          {entries.length === 0 && <p className="mb-3 text-neutral-500">{t.chartEmpty}</p>}
-          <ToothChart entries={entries} />
-        </>
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <section className="card min-w-0 p-6">
+        <h2 className="mb-4 text-xl font-semibold">{t.chartTitle}</h2>
+        {!chart ? (
+          <p className="text-neutral-500">{failed ? t.chartFailed : messages.shell.loading}</p>
+        ) : (
+          <>
+            {chart.entries.length === 0 && <p className="mb-3 text-neutral-500">{t.chartEmpty}</p>}
+            <ToothChart entries={chart.entries} positions={chart.positions} first="model" />
+          </>
+        )}
+      </section>
+      {chart && (
+        <section className="card p-6">
+          <h2 className="text-xl font-semibold">{p.states}</h2>
+          <p className="mb-5 text-sm text-neutral-600">{p.statesHint}</p>
+          {states.length === 0 && <p className="text-neutral-500">{p.noStates}</p>}
+          <ul className="flex flex-col gap-4">
+            {states.map(({ state, teeth }) => (
+              <li key={state} title={teeth.join(', ')}>
+                <span className="flex justify-between gap-3">
+                  <span className="font-medium">
+                    {messages.sessions.codes[state as keyof typeof messages.sessions.codes] ??
+                      state}
+                  </span>
+                  <span className="text-sm text-neutral-600 tabular-nums">
+                    {p.teeth.replace('{count}', String(teeth.length))}
+                  </span>
+                </span>
+                <span className="mt-1.5 block h-2 rounded-full bg-brand-100" aria-hidden="true">
+                  <span
+                    className="block h-full rounded-full bg-brand-600"
+                    style={{ width: `${(teeth.length / 32) * 100}%` }}
+                  />
+                </span>
+                <span className="mt-1 block text-sm text-neutral-600">{teeth.join(', ')}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-    </section>
+    </div>
   );
 }

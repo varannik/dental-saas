@@ -55,9 +55,9 @@ export function ActivityRail() {
   return (
     <aside
       aria-label={t.title}
-      className={`border-neutral-200 bg-white lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto lg:border-l ${
+      className={`bg-white/80 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto ${
         open ? 'lg:w-72' : 'lg:w-14'
-      } border-t lg:border-t-0`}
+      }`}
     >
       <div className="flex items-center justify-between gap-2 px-3 py-2">
         {open && <h2 className="font-semibold">{t.title}</h2>}
@@ -67,7 +67,7 @@ export function ActivityRail() {
           aria-expanded={open}
           aria-label={open ? t.hide : t.show}
           title={open ? t.hide : t.show}
-          className="flex size-11 items-center justify-center rounded-lg border border-neutral-300 text-lg hover:bg-neutral-50"
+          className="flex size-11 items-center justify-center rounded-full bg-white text-lg hover:bg-brand-50"
         >
           {open ? '›' : '‹'}
         </button>

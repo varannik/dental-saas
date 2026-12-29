@@ -71,7 +71,7 @@ export function TreatmentPlanCard({ patientId, canEdit }: { patientId: string; c
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-6">
+    <section className="flex flex-col gap-4 card p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">
           {t.title}
@@ -377,7 +377,7 @@ function AddItem({
                   key={surface}
                   title={messages.sessions.surfaceNames[surface]}
                   className={`flex h-12 min-w-12 cursor-pointer items-center justify-center rounded-lg border px-3 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sky-600 ${
-                    checked ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-300'
+                    checked ? 'border-neutral-900 bg-brand-600 text-white' : 'border-neutral-300'
                   }`}
                 >
                   <input

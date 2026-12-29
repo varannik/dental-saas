@@ -108,7 +108,7 @@ function PatientSearch() {
       {error && <p className="text-red-700">{error}</p>}
       {results && results.length === 0 && <p className="text-neutral-500">{t.noResults}</p>}
       {results && results.length > 0 && (
-        <ul className="flex flex-col divide-y divide-neutral-200 rounded-2xl border border-neutral-200 bg-white">
+        <ul className="flex flex-col divide-y divide-neutral-200 card">
           {results.map((patient) => (
             <li key={patient.id}>
               <Link

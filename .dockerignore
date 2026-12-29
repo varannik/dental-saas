@@ -1,0 +1,21 @@
+# Secrets never enter an image.
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+
+.git
+.github
+.husky
+.vscode
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/*.tsbuildinfo
+**/test-results
+**/playwright-report
+apps/evidence
+docs
+infra
+tests

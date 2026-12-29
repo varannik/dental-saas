@@ -13,6 +13,11 @@ import { registerDiagnosisRoutes } from './modules/diagnoses/routes.js';
 import { registerHistoryCommands } from './modules/history/commands.js';
 import { registerHistoryRoutes } from './modules/history/routes.js';
 import { CSRF_HEADER, registerIdentityRoutes } from './modules/identity/routes.js';
+import { registerImagingCommands } from './modules/imaging/commands.js';
+import type { XrayReaderChoice } from './modules/imaging/readers/index.js';
+import { registerImagingRoutes } from './modules/imaging/routes.js';
+import type { ImageStore } from './modules/imaging/store.js';
+import { ReadingWorker } from './modules/imaging/worker.js';
 import { registerPatientCommands } from './modules/patients/commands.js';
 import { registerPlanCommands } from './modules/plans/commands.js';
 import { registerProcedureCommands } from './modules/procedures/commands.js';
@@ -61,6 +66,8 @@ export interface IdentityDeps {
 export interface ServerOptions {
   logger?: boolean | { level: string };
   corsOrigin?: string;
+  /** Set behind exactly one reverse proxy, so request.ip is the client and not the proxy. */
+  trustProxy?: boolean;
   /** Registers sign-in, the command bus and every route that needs the database when set. */
   identity?: IdentityDeps;
   /** Lets tests register extra commands on the bus the server builds. */
@@ -69,6 +76,8 @@ export interface ServerOptions {
   voiceSpike?: VoiceSpikeDeps;
   /** The interpreters for voice commands (V4); interpretation is off without them. */
   interpreters?: InterpreterRegistry;
+  /** X-ray images (ADR 0011): where the files live, and who reads them. */
+  imaging?: { store: ImageStore; choice: XrayReaderChoice; examplesPerReading: number };
   /** Where voice contexts live (V3): Valkey in the running API; in memory when unset. */
   contextStore?: ContextStore;
   /** Voice stream tuning, for tests; speech-to-text plugs in as the sink (V2). */
@@ -81,6 +90,9 @@ export interface ServerOptions {
 export async function buildServer(options: ServerOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: options.logger ?? false,
+    // Trust the nearest hop only: the address our own proxy added is believed, never one the
+    // client sent. Fastify ignores a plain hop count, so this is a function.
+    trustProxy: options.trustProxy ? (_address: string, hop: number) => hop === 0 : false,
     genReqId: (request) => {
       const header = request.headers['x-request-id'];
       return typeof header === 'string' && header.length > 0 ? header : crypto.randomUUID();
@@ -203,6 +215,7 @@ export async function buildServer(options: ServerOptions = {}): Promise<FastifyI
     registerDiagnosisCommands(bus);
     registerPlanCommands(bus);
     registerProcedureCommands(bus);
+    if (options.imaging) registerImagingCommands(bus, options.imaging.choice);
     options.onCommandBus?.(bus);
     app.decorate('commandBus', bus);
     await registerClinicRoutes(app, { bus, tokens });
@@ -214,6 +227,16 @@ export async function buildServer(options: ServerOptions = {}): Promise<FastifyI
     await registerPlanRoutes(app, { pool, bus, tokens });
     await registerProcedureRoutes(app, { bus, tokens });
     await registerWorkspaceRoutes(app, { pool, tokens });
+    if (options.imaging) {
+      const worker = new ReadingWorker({ pool, ...options.imaging, log: app.log });
+      app.decorate('readingWorker', worker);
+      app.addHook('onReady', async () => worker.start());
+      app.addHook('preClose', async () => worker.stop());
+      await registerImagingRoutes(app, {
+        ...{ pool, bus, tokens, ...options.imaging },
+        onReadingRequested: () => worker.wake(),
+      });
+    }
     const contextStore = options.contextStore ?? new MemoryContextStore();
     const voiceContext = new VoiceContextService(contextStore, pool);
     app.decorate('voiceContext', voiceContext);
@@ -250,6 +273,7 @@ export async function buildServer(options: ServerOptions = {}): Promise<FastifyI
 
 declare module 'fastify' {
   interface FastifyInstance {
+    readingWorker?: ReadingWorker;
     voiceContext?: VoiceContextService;
     interpretation?: InterpretationService | null;
     proposals?: ProposalService;

@@ -209,7 +209,7 @@ function PendingCard({
           type="button"
           disabled={busy || !ready}
           onClick={() => void run(onConfirm)}
-          className="h-12 rounded-lg bg-neutral-900 px-6 text-base font-semibold text-white disabled:bg-neutral-400"
+          className="h-12 rounded-lg bg-brand-600 px-6 text-base font-semibold text-white disabled:bg-neutral-400"
         >
           {busy ? t.confirming : t.confirm}
         </button>
@@ -349,7 +349,7 @@ export function VoiceBar() {
           if (event.key === 'Enter' || event.key === ' ') release();
         }}
         className={`h-12 min-w-44 touch-none rounded-full px-6 text-base font-semibold select-none ${
-          voice.talking ? 'bg-red-600 text-white' : 'bg-neutral-900 text-white hover:bg-neutral-800'
+          voice.talking ? 'bg-red-600 text-white' : 'bg-brand-600 text-white hover:bg-brand-700'
         }`}
       >
         {voice.talking ? t.talking : t.talk}

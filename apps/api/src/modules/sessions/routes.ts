@@ -18,6 +18,7 @@ import { actorFrom, idempotencyKey, sendOutcome } from '../commands/http.js';
 import type { TokenService } from '../identity/tokens.js';
 import { DIAGNOSIS_COLUMNS, toDiagnosis, type DiagnosisRow } from '../diagnoses/commands.js';
 import { sessionAmendments, sessionProcedures } from '../procedures/commands.js';
+import { readPositions } from '../imaging/model.js';
 import { readChart } from './chart.js';
 import {
   FINDING_COLUMNS,
@@ -176,13 +177,14 @@ export async function registerSessionRoutes(
           requestId: request.id,
         });
         const entries = (await readChart(client, id)).map(toChartEntry);
-        if (!history) return { entries };
+        const positions = await readPositions(client, id);
+        if (!history) return { entries, positions };
         const { rows } = await client.query<ChartEventRow>(
-          `SELECT id, tooth, surface, state, finding_id, session_id, recorded_at
+          `SELECT id, tooth, surface, state, ended_state, finding_id, session_id, recorded_at
            FROM clinical.chart_events WHERE patient_id = $1 ORDER BY seq`,
           [id]
         );
-        return { entries, events: rows.map(toChartEvent) };
+        return { entries, positions, events: rows.map(toChartEvent) };
       });
     }
   );

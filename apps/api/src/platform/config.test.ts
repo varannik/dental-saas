@@ -21,6 +21,13 @@ describe('loadConfig', () => {
     expect(config.LOG_LEVEL).toBe('info');
   });
 
+  it('starts without the services nothing uses yet, and does not trust a proxy by default', () => {
+    const { DATABASE_URL, VALKEY_URL } = complete;
+    const config = loadConfig({ DATABASE_URL, VALKEY_URL });
+    expect(config.NEO4J_URI).toBeUndefined();
+    expect(config.TRUST_PROXY).toBe(false);
+  });
+
   it('refuses to start when a required variable is missing', () => {
     const env = { ...complete };
     delete env.DATABASE_URL;

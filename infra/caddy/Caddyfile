@@ -1,0 +1,25 @@
+# The only public entrance. A domain name in SITE_ADDRESS gets an HTTPS certificate automatically.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+		Referrer-Policy "same-origin"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	# One address for both apps, so the sign-in cookie never crosses sites.
+	@api path /v1/* /healthz /readyz
+	handle @api {
+		# Slightly above the largest X-ray that the API accepts.
+		request_body {
+			max_size 25MB
+		}
+		reverse_proxy api:4000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

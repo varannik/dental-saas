@@ -41,7 +41,7 @@ export function SessionDiagnoses({
   const canSuggest = permissions.includes('diagnosis.suggest') || canDecide;
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-6">
+    <section className="flex flex-col gap-4 card p-6">
       <h2 className="text-xl font-semibold">{t.title}</h2>
       {diagnoses.length === 0 ? (
         <p className="text-neutral-500">{t.none}</p>
@@ -139,7 +139,7 @@ function DiagnosisItem({
               diagnosis.status === 'suggested'
                 ? 'bg-amber-200 text-amber-900'
                 : diagnosis.status === 'confirmed'
-                  ? 'bg-neutral-900 text-white'
+                  ? 'bg-brand-600 text-white'
                   : 'bg-neutral-200 text-neutral-700'
             }`}
           >

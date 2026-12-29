@@ -20,8 +20,15 @@ export function PatientBanner({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-      <span className="text-xl font-semibold">
-        {patient.givenName} {patient.familyName}
+      <span
+        aria-hidden="true"
+        className="flex size-14 items-center justify-center rounded-full bg-brand-100 text-lg font-semibold text-brand-700"
+      >
+        {patient.givenName[0]}
+        {patient.familyName[0]}
+      </span>
+      <span className="text-2xl font-semibold">
+        {patient.givenName} <span className="font-normal">{patient.familyName}</span>
       </span>
       <span>{t.age.replace('{age}', String(ageOn(patient.birthDate)))}</span>
       <span className="text-neutral-600">

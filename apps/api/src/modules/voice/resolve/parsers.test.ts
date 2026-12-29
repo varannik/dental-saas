@@ -63,7 +63,7 @@ describe('clinical terms', () => {
     expect(findingCode('caries')).toBe('caries');
     expect(findingCode('decay')).toBe('caries');
     expect(findingCode('root canal treated')).toBe('root_canal_treated');
-    expect(findingCode('a crack')).toBe('fracture');
+    expect(findingCode('a crack')).toBe('crack');
     expect(findingCode('gold')).toBeNull();
   });
 

@@ -1,3 +1,6 @@
+import type { FindingCode } from './findings.js';
+import type { ToothPosition } from './imaging.js';
+
 /**
  * Teeth, surfaces, findings and periodontal sites (C3). Codes are language-neutral and rendered
  * per locale (spec section E). Teeth use FDI notation, the default (spec section Q, 10).
@@ -94,30 +97,6 @@ export function surfacesOf(tooth: string): Surface[] {
   return isAnterior(tooth) ? ['M', 'I', 'D', 'B', 'L'] : ['M', 'O', 'D', 'B', 'L'];
 }
 
-/**
- * Examination findings. `scope` says whether a finding applies to surfaces, the whole tooth or
- * either. `state` is what it does to the chart; null clears the chart at that place.
- */
-export const FINDINGS = {
-  sound: { scope: 'either', state: null },
-  caries: { scope: 'surface', state: 'caries' },
-  restoration: { scope: 'surface', state: 'restoration' },
-  fracture: { scope: 'either', state: 'fracture' },
-  watch: { scope: 'either', state: 'watch' },
-  missing: { scope: 'tooth', state: 'missing' },
-  crown: { scope: 'tooth', state: 'crown' },
-  root_canal_treated: { scope: 'tooth', state: 'root_canal_treated' },
-  implant: { scope: 'tooth', state: 'implant' },
-  impacted: { scope: 'tooth', state: 'impacted' },
-  mobility: { scope: 'tooth', state: 'mobility' },
-} as const satisfies Record<
-  string,
-  { scope: 'surface' | 'tooth' | 'either'; state: string | null }
->;
-
-export type FindingCode = keyof typeof FINDINGS;
-export const FINDING_CODES = Object.keys(FINDINGS) as FindingCode[];
-
 /** Six probing sites per tooth: mesio-, mid- and disto-buccal, then the same lingually. */
 export const PERIO_SITES = ['MB', 'B', 'DB', 'ML', 'L', 'DL'] as const;
 export type PerioSite = (typeof PERIO_SITES)[number];
@@ -136,17 +115,21 @@ export interface Finding {
   note: string | null;
   /** The earlier finding this one corrects. */
   supersedesId: string | null;
+  /** True when it says that this is no longer there. */
+  ended: boolean;
   recordedAt: string;
   recordedBy: string | null;
   /** Set when the finding was recorded in an amendment of a signed session. */
   amendmentId: string | null;
 }
 
-/** One place on the current chart: a tooth, or one of its surfaces. */
+/** One finding on the current chart. A tooth, and each of its surfaces, can have several. */
 export interface ChartEntry {
   tooth: string;
   surface: Surface | null;
   state: string;
+  /** The finding's note, which says what "other" is. */
+  note?: string | null;
   findingId: string;
   updatedAt: string;
 }
@@ -155,8 +138,10 @@ export interface ChartEvent {
   id: string;
   tooth: string;
   surface: Surface | null;
-  /** Null when the event cleared the place. */
+  /** Null when something ended. */
   state: string | null;
+  /** The state that ended; null when the whole place was cleared. */
+  endedState: string | null;
   findingId: string;
   sessionId: string;
   recordedAt: string;
@@ -209,6 +194,8 @@ export interface SessionDetail extends ClinicalSession {
 /** GET /v1/patients/:id/chart */
 export interface PatientChart {
   entries: ChartEntry[];
+  /** How teeth stand in the 3D model, from the latest reviewed X-ray. */
+  positions: ToothPosition[];
   /** Present when asked for with ?history=true: every event, oldest first. */
   events?: ChartEvent[];
 }

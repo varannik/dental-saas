@@ -6,6 +6,8 @@ import { clinicKeyterms } from './modules/voice/vocabulary.js';
 import { ValkeyContextStore } from './modules/voice/context/store.js';
 import type { InterpretationService } from './modules/voice/interpreter/service.js';
 import type { InterpreterRegistry } from './modules/voice/interpreters.js';
+import { readerFromConfig } from './modules/imaging/readers/index.js';
+import { FileImageStore } from './modules/imaging/store.js';
 import { createDummyHash } from './modules/identity/passwords.js';
 import { IdentityService } from './modules/identity/service.js';
 import { ChallengeTokens, loadSigningKeys, TokenService } from './modules/identity/tokens.js';
@@ -39,6 +41,11 @@ export async function start(env: Record<string, string | undefined> = process.en
     policy: { lockThreshold: 5, lockBaseSeconds: 60, refreshTtlDays: config.AUTH_REFRESH_TTL_DAYS },
   });
 
+  const dataBox = config.DATA_ENCRYPTION_KEY
+    ? SecretBox.fromBase64(config.DATA_ENCRYPTION_KEY)
+    : SecretBox.development();
+  const xray = readerFromConfig(config);
+
   // Speech recognition for the voice stream when a provider is configured (V2, ADR 0005).
   const stt = config.DEEPGRAM_API_KEY
     ? new DeepgramStt({ apiKey: config.DEEPGRAM_API_KEY, model: config.DEEPGRAM_MODEL })
@@ -56,6 +63,7 @@ export async function start(env: Record<string, string | undefined> = process.en
   const app = await buildServer({
     logger: { level: config.LOG_LEVEL },
     corsOrigin: config.CORS_ORIGIN,
+    trustProxy: config.TRUST_PROXY,
     contextStore: new ValkeyContextStore(config.VALKEY_URL),
     interpreters,
     identity: {
@@ -65,9 +73,12 @@ export async function start(env: Record<string, string | undefined> = process.en
       // Production serves the web app from another site, so the cookie must be SameSite=None
       // and therefore Secure. Locally both apps are on localhost, the same site, over HTTP.
       cookie: production ? { secure: true, sameSite: 'none' } : { secure: false, sameSite: 'lax' },
-      dataBox: config.DATA_ENCRYPTION_KEY
-        ? SecretBox.fromBase64(config.DATA_ENCRYPTION_KEY)
-        : SecretBox.development(),
+      dataBox,
+    },
+    imaging: {
+      store: new FileImageStore(config.IMAGE_DIR, dataBox),
+      choice: xray,
+      examplesPerReading: config.XRAY_EXAMPLES,
     },
     voiceStream: stt
       ? {
@@ -109,6 +120,9 @@ export async function start(env: Record<string, string | undefined> = process.en
   interpretation = app.interpretation;
   if (!interpreters)
     app.log.warn('No voice interpreter is configured; utterances are not interpreted');
+  if (xray.reason === 'not_configured') {
+    app.log.warn('XRAY_READER has no key; X-rays can be uploaded but not read by AI');
+  }
   if (!stt) app.log.warn('DEEPGRAM_API_KEY is not set; voice streams without speech recognition');
   if (keys.ephemeral) {
     app.log.warn(

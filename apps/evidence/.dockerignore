@@ -1,0 +1,7 @@
+# Allow-list: local databases, credentials and virtual environments stay out of the image.
+*
+!evidence
+!docker
+!pyproject.toml
+!requirements-research.txt
+**/__pycache__

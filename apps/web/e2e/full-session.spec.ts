@@ -38,6 +38,7 @@ test('a full session, from sign-in to signature, by click', async ({ page }) => 
   });
 
   await test.step('plan a root canal on 16 and record the acceptance', async () => {
+    await page.getByRole('link', { name: 'Treatment plan' }).click();
     const plan = section(page, 'Treatment plan');
     await plan.getByRole('button', { name: 'Create plan' }).click();
     await plan.getByLabel('Procedure').selectOption({ label: 'Root canal treatment, molar' });
@@ -49,6 +50,7 @@ test('a full session, from sign-in to signature, by click', async ({ page }) => 
   });
 
   await test.step('start the session, and resume it from the dashboard', async () => {
+    await page.getByRole('link', { name: 'Overview' }).click();
     await page.getByLabel(/Chief complaint/).fill('Pain upper right');
     await page.getByRole('button', { name: 'Start session' }).click();
     await page.waitForURL(/\/sessions\/[0-9a-f-]{36}$/);
@@ -66,7 +68,15 @@ test('a full session, from sign-in to signature, by click', async ({ page }) => 
     await tooth.getByRole('combobox', { name: /^Finding/ }).selectOption('caries');
     await tooth.locator('label[title="Occlusal"]').click();
     await tooth.getByRole('button', { name: 'Record', exact: true }).click();
-    await expect(tooth.getByRole('listitem').filter({ hasText: 'Caries' })).toHaveCount(1);
+    // On the chart now, and in the list of this session.
+    await expect(tooth.getByRole('listitem').filter({ hasText: 'Caries' })).toHaveCount(2);
+    // Something that turns out not to be there leaves the chart alone.
+    await tooth.getByRole('combobox', { name: /^Finding/ }).selectOption('calculus');
+    await tooth.getByRole('button', { name: 'Record', exact: true }).click();
+    await tooth.getByRole('button', { name: 'Calculus (tartar) is no longer there' }).click();
+    const now = tooth.getByRole('list', { name: 'Now on this tooth' });
+    await expect(now.getByRole('listitem')).toHaveCount(1);
+    await expect(now).toContainText('Caries');
 
     const perio = section(page, 'Periodontal probing');
     await perio.getByLabel('Mesio-buccal mm', { exact: true }).fill('4');

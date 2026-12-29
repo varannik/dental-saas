@@ -3,6 +3,7 @@ import type {
   DashboardResponse,
   OpenSessionListing,
   RecentPatient,
+  WaitingXray,
 } from '@dental/contracts';
 import type { FastifyInstance } from 'fastify';
 import { authenticate, requirePermission } from '../../platform/auth.js';
@@ -19,6 +20,7 @@ import type { TokenService } from '../identity/tokens.js';
 
 const RECENT_PATIENTS = 8;
 const ACTIVITY = 10;
+const WAITING = 6;
 
 interface PatientColumns {
   patient_id: string;
@@ -102,7 +104,59 @@ export async function registerWorkspaceRoutes(
           lastOpenedAt: row.last_opened_at.toISOString(),
         }));
 
-        return { openSessions, recentPatients };
+        let waitingXrays: WaitingXray[] = [];
+        let clinical = { waiting: 0, models: 0 };
+        if (auth.permissions.includes('session.read')) {
+          const { rows } = await client.query<
+            PatientColumns & {
+              image_id: string;
+              uploaded_at: Date;
+              draft: WaitingXray['draft'];
+              waiting: number;
+            }
+          >(
+            `SELECT i.id AS image_id, i.uploaded_at, i.patient_id, p.file_number, p.given_name,
+                    p.family_name, p.birth_date::text AS birth_date,
+                    CASE r.status WHEN 'done' THEN 'ready' WHEN 'failed' THEN 'failed'
+                                  WHEN 'queued' THEN 'waiting' WHEN 'running' THEN 'waiting'
+                                  ELSE 'none' END AS draft,
+                    count(*) OVER ()::int AS waiting
+             FROM clinical.images AS i
+             JOIN clinical.patients AS p ON p.id = i.patient_id AND p.status = 'active'
+             LEFT JOIN LATERAL (
+               SELECT status FROM clinical.image_readings WHERE image_id = i.id
+               ORDER BY requested_at DESC, id DESC LIMIT 1
+             ) AS r ON true
+             WHERE i.removed_at IS NULL
+               AND NOT EXISTS (SELECT 1 FROM clinical.image_reviews AS v WHERE v.image_id = i.id)
+             ORDER BY i.uploaded_at LIMIT $1`,
+            [WAITING]
+          );
+          waitingXrays = rows.map((row) => ({
+            imageId: row.image_id,
+            patient: patientOf(row),
+            uploadedAt: row.uploaded_at.toISOString(),
+            draft: row.draft,
+          }));
+          const models = await client.query<{ count: number }>(
+            'SELECT count(*)::int AS count FROM clinical.image_reviews'
+          );
+          clinical = { waiting: rows[0]?.waiting ?? 0, models: models.rows[0]!.count };
+        }
+        const patients = await client.query<{ count: number }>(
+          `SELECT count(*)::int AS count FROM clinical.patients WHERE status = 'active'`
+        );
+        return {
+          openSessions,
+          recentPatients,
+          waitingXrays,
+          counts: {
+            patients: patients.rows[0]!.count,
+            openSessions: openSessions.length,
+            waitingXrays: clinical.waiting,
+            models: clinical.models,
+          },
+        };
       });
     }
   );
