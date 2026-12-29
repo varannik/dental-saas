@@ -9,38 +9,46 @@
     <script src="/static/lab.js" defer></script>
   </head>
   <body>
-    <header>
-      <div class="wrap">
-        <div class="brand">
-          <img src="/static/mark.svg" alt="" width="36" height="36" />
-          Dental evidence lab
+    <nav id="menu" class="card" aria-label="Lab">
+      <button id="fold" aria-expanded="true" title="Close menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6M19 6v12" /></svg>
+        <span>Close menu</span>
+      </button>
+      <hr />
+      <button id="menu-papers" title="Paper search" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.5 4.5M8.5 9.5h5M8.5 12.5h3" />
+        </svg>
+        <span>Paper search</span>
+      </button>
+      <button id="menu-live" title="Ask via API">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 5h16v11h-8l-5 4v-4H4zM8 9h8M8 12h5" />
+        </svg>
+        <span>Ask via API</span>
+      </button>
+      <button id="menu-demo" title="Fictional case">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10 4v6l-5 8.5A1 1 0 0 0 6 20h12a1 1 0 0 0 1-1.5L14 10V4M8.5 4h7M7.5 15h9" />
+        </svg>
+        <span>Fictional case</span>
+      </button>
+    </nav>
+
+    <div id="page">
+      <header class="card-up">
+        <img src="/static/mark.svg" alt="" width="40" height="40" />
+        <div class="title">
+          <h1>Dental evidence lab</h1>
+          <p id="intro"></p>
         </div>
-        <small>Research only · No patient data</small>
-      </div>
-    </header>
-    <main class="wrap">
-      <div class="heading">
-        <div>
-          <h1>Inspect an answer</h1>
-          <p id="intro">See how evidence selection and confidence affect the same question.</p>
-        </div>
-        <div class="tabs">
-          <button id="demo" aria-pressed="true">Fictional case</button>
-          <button id="papers" aria-pressed="false" hidden>Paper search</button>
-          <button id="live" aria-pressed="false">Ask via API</button>
-        </div>
-      </div>
-      <section id="example" class="card">
-        <div class="eyebrow">Offline example · Scripted replies</div>
-        <p id="prompt" class="fa" dir="rtl" lang="fa"></p>
-        <div id="arms" aria-label="Experiment configuration"></div>
-      </section>
-      <section id="library" hidden>
-        <form id="lookup" class="card">
-          <div class="row">
-            <label for="query">Search in Persian or English</label>
-            <small id="size"></small>
-          </div>
+        <ul id="size" aria-label="Paper collection" hidden></ul>
+        <span class="tag plain">Research only · No patient data</span>
+      </header>
+
+      <main>
+        <form id="lookup" class="card top" hidden>
+          <label for="query">Search in Persian or English</label>
           <div class="query-row">
             <input
               type="search"
@@ -50,65 +58,97 @@
               maxlength="600"
               value="کاریوگرام چند عامل خطر پوسیدگی را بررسی می‌کند؟"
             />
-            <button class="primary" id="find">Search papers</button>
+            <button class="main" id="find">Search papers</button>
+            <button type="button" class="quiet" id="chart">Compare Cariogram descriptions</button>
           </div>
-          <div class="row">
-            <button type="button" id="chart">Compare Cariogram descriptions</button>
-            <small>Local search · No question sent to an API provider</small>
-          </div>
+          <small>Local search · No question sent to an API provider</small>
         </form>
-        <section id="matches" aria-live="polite"></section>
-      </section>
-      <section id="form" class="card" hidden>
-        <label for="key">Local service token</label>
-        <input id="key" type="password" autocomplete="off" placeholder="EVIDENCE_TOKEN only" />
-        <label for="question">Research question</label>
-        <textarea id="question" rows="2" maxlength="2000" dir="auto" lang="fa">
+
+        <section id="form" class="card top ask" aria-label="Ask via API" hidden>
+          <div class="field">
+            <label for="question">Research question</label>
+            <textarea id="question" rows="3" maxlength="2000" dir="auto" lang="fa">
 در مرور چتری سیفو هم‌پوشانی مطالعات چگونه سنجیده شد؟</textarea>
-        <p id="suggestion">
-          Try the sample or ask about the number of reviews or bias tool in Seifo’s SDF review.
-        </p>
-        <p>
-          Recording sends audio to Deepgram when you stop. Review the transcript before sending text
-          to the configured API.
-        </p>
-        <div class="actions">
-          <button id="record">Record Persian</button>
-          <button id="ask" class="primary">Ask question</button>
+            <small id="suggestion">
+              Try the sample or ask about the number of reviews or bias tool in Seifo’s SDF review.
+            </small>
+          </div>
+          <div class="field">
+            <label for="key">Local service token</label>
+            <input id="key" type="password" autocomplete="off" placeholder="EVIDENCE_TOKEN only" />
+            <div class="actions">
+              <button id="record" class="quiet">Record Persian</button>
+              <button id="ask" class="main">Ask question</button>
+            </div>
+            <small>
+              Recording sends audio to Deepgram when you stop. Review the transcript before sending
+              text to the configured API.
+            </small>
+          </div>
+        </section>
+
+        <section id="example" class="card top" aria-label="Fictional case" hidden>
+          <div class="row">
+            <p id="prompt" class="fa" dir="rtl" lang="fa"></p>
+            <small>Offline example · Scripted replies</small>
+          </div>
+          <div id="arms" role="group" aria-label="Experiment configuration"></div>
+        </section>
+
+        <p role="status" id="status"></p>
+
+        <section id="empty" class="card" hidden>
+          <h2 id="empty-title"></h2>
+          <p id="empty-text"></p>
+        </section>
+
+        <div id="library" class="panes" hidden>
+          <section class="card pane" aria-label="Search results">
+            <div id="groups" class="segments" role="group" aria-label="Kind of result"></div>
+            <p id="group-note"></p>
+            <div id="matches" class="scroll"></div>
+          </section>
+          <section
+            id="reader"
+            class="card pane"
+            aria-label="Selected result"
+            tabindex="-1"
+          ></section>
         </div>
-      </section>
-      <p role="status" id="status"></p>
-      <div id="output" hidden>
-        <div class="grid">
-          <section class="card">
+
+        <div id="output" class="panes even" hidden>
+          <section class="card pane">
             <div class="row">
               <h2>Answer</h2>
               <span id="tier"></span>
             </div>
-            <p class="fa" id="answer" dir="rtl" lang="fa"></p>
-            <p id="reason"></p>
-            <hr />
-            <div class="row">
-              <h2>Evidence score</h2>
-              <strong id="score"></strong>
+            <div class="scroll">
+              <p class="fa well" id="answer" dir="rtl" lang="fa"></p>
+              <p id="reason"></p>
+              <div class="row">
+                <h2>Evidence score</h2>
+                <strong id="score"></strong>
+              </div>
+              <div id="features"></div>
+              <small id="note"></small>
+              <details>
+                <summary>Run details</summary>
+                <pre id="json" tabindex="0" aria-label="Run details"></pre>
+              </details>
             </div>
-            <div id="features"></div>
-            <small id="note"></small>
           </section>
-          <section class="card">
+          <section class="card pane">
             <div class="row">
               <h2>Evidence trail</h2>
-              <small id="count"></small>
+              <span id="count" class="tag plain"></span>
             </div>
-            <div id="sources"></div>
-            <div id="conflicts"></div>
+            <div class="scroll">
+              <div id="conflicts"></div>
+              <div id="sources"></div>
+            </div>
           </section>
         </div>
-        <details>
-          <summary>Run details</summary>
-          <pre id="json"></pre>
-        </details>
-      </div>
-    </main>
+      </main>
+    </div>
   </body>
 </html>
