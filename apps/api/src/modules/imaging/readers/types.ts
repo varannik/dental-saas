@@ -2,9 +2,13 @@ import {
   CERTAINTIES,
   IMAGE_QUALITIES,
   isValidFdi,
+  MAX_TIP,
+  TOOTH_LEVELS,
   XRAY_FINDING_CODES,
   type ImageBox,
   type ImageSuggestion,
+  type LearningCount,
+  type PositionSuggestion,
   type ReadingError,
 } from '@dental/contracts';
 import { z } from 'zod';
@@ -25,6 +29,17 @@ export interface ReadingInput {
   jpeg: Buffer;
   width: number;
   height: number;
+  /** Earlier X-rays with the answer a dentist agreed to, for readers that can use them. */
+  examples: ReadingExample[];
+  /** What dentists of this clinic changed in earlier drafts. */
+  lessons: LearningCount[];
+}
+
+export interface ReadingExample {
+  jpeg: Buffer;
+  width: number;
+  height: number;
+  answer: ReaderAnswer;
 }
 
 export interface ReaderResult {
@@ -64,6 +79,14 @@ export const answerSchema = z.object({
       note: z.string().nullable(),
     })
   ),
+  positions: z.array(
+    z.object({
+      tooth: z.string(),
+      tip: z.number(),
+      level: z.enum(TOOTH_LEVELS),
+      certainty: z.enum(CERTAINTIES),
+    })
+  ),
 });
 
 export type ReaderAnswer = z.infer<typeof answerSchema>;
@@ -71,6 +94,7 @@ export type ReaderAnswer = z.infer<typeof answerSchema>;
 export interface CheckedAnswer {
   quality: ReaderAnswer['quality'];
   suggestions: Omit<ImageSuggestion, 'id'>[];
+  positions: Omit<PositionSuggestion, 'id'>[];
   dropped: number;
 }
 
@@ -80,8 +104,9 @@ const MAX_NOTE = 300;
 export function checkAnswer(answer: unknown, width: number, height: number): CheckedAnswer {
   const parsed = answerSchema.safeParse(answer);
   if (!parsed.success) throw new ReaderFailure('unusable_output', 'The answer has another shape.');
-  const { quality, suggestions } = parsed.data;
+  const { quality, suggestions, positions } = parsed.data;
   const kept = new Map<string, Omit<ImageSuggestion, 'id'>>();
+  const placed = new Map<string, Omit<PositionSuggestion, 'id'>>();
   if (quality !== 'unusable') {
     for (const each of suggestions) {
       const tooth = each.tooth.trim();
@@ -96,10 +121,22 @@ export function checkAnswer(answer: unknown, width: number, height: number): Che
       });
     }
   }
+  if (quality !== 'unusable') {
+    for (const each of positions) {
+      const tooth = each.tooth.trim();
+      const tip = Math.round(Math.min(MAX_TIP, Math.max(-MAX_TIP, each.tip)));
+      const straight = tip === 0 && each.level === 'in_line';
+      if (!isValidFdi(tooth) || placed.has(tooth) || kept.has(`${tooth} missing`) || straight) {
+        continue;
+      }
+      placed.set(tooth, { tooth, tip, level: each.level, certainty: each.certainty });
+    }
+  }
   return {
     quality,
     suggestions: [...kept.values()],
-    dropped: suggestions.length - kept.size,
+    positions: [...placed.values()],
+    dropped: suggestions.length - kept.size + positions.length - placed.size,
   };
 }
 

@@ -6,13 +6,14 @@ import {
   ReaderFailure,
   type ReaderResult,
   type ReadingInput,
+  type ReadingExample,
   type XrayReader,
 } from './types.js';
 
 /** Reads panoramic X-rays with Claude (Anthropic Messages API). */
 
 /** Raise it whenever the instructions or the answer's shape change. */
-export const PROMPT_VERSION = 1;
+export const PROMPT_VERSION = 3;
 
 export const INSTRUCTIONS = `You help a dentist by drafting a first look at a panoramic dental X-ray (OPG). A dentist checks every suggestion against the image, so a missed or doubtful finding costs less than an invented one. Suggest only what you can see.
 
@@ -24,21 +25,37 @@ How to read the image:
 What to suggest, with these codes:
 - missing: no tooth and no implant at that place. A tooth still inside the bone is not missing.
 - impacted: an unerupted tooth that is blocked or tipped.
+- unerupted: a tooth still inside the bone that is neither blocked nor tipped.
+- retained_root: a root left in the bone without its crown.
+- supernumerary: an extra tooth. Give the number of the tooth it is closest to.
 - implant: a metal implant in the bone.
 - crown: a full artificial crown.
+- pontic: the hanging tooth of a bridge, with no root or implant under it. Do not list it as missing too.
 - root_canal_treated: filling material inside the root canals.
+- post: a metal post in a root canal.
 - restoration: a filling in the crown of the tooth.
 - caries: only a clear, large dark defect. Early decay cannot be judged on this kind of image, so leave it out.
-- watch: something else a dentist should look at, such as a dark area at a root tip. Say what in the note.
+- periapical_lesion: a clear dark area around a root tip. Roots near the sinus and the nerve openings can look like this, so use low when it could be one of them.
+- bone_loss: the bone around a tooth is clearly lower than it should be. Name the teeth where it is worst, not the whole mouth.
+- bone_lesion: a clear dark or white area in the jaw bone that is not at a root tip. Give the closest tooth.
+- watch: something else a dentist should look at. Say what in the note.
 
-Do not list healthy teeth. Do not comment on gum disease or bone loss, and do not suggest treatment.
+One tooth can have several findings, such as crown, root_canal_treated and periapical_lesion. Give each its own line.
+
+Do not list healthy teeth. Do not name a disease, and do not suggest treatment.
 
 For each suggestion:
 - certainty: high when it is unmistakable, medium when it is likely, low when the dentist should look closely. Use low when you are unsure of the tooth number.
 - box: the area in pixels of this image, from its top left corner, tightly around the tooth or, for a missing tooth, around the gap. Use null when you cannot place it.
 - note: a few plain words when they help, otherwise null.
 
-quality: good, limited when parts cannot be judged, or unusable when this is not a panoramic dental X-ray or cannot be read. For unusable, return no suggestions.
+positions: only teeth that clearly lean, or stand higher or lower than their neighbours, such as a tooth that tipped into a gap or a buried wisdom tooth. Leave out every tooth that stands normally, and every missing one.
+- tip: rough degrees, from -90 to 90. Positive when the crown leans towards the midline, negative when it leans away from it.
+- level: above when it stands past its neighbours, in_line, below when it does not reach them, or buried when it lies in the bone.
+
+quality: good, limited when parts cannot be judged, or unusable when this is not a panoramic dental X-ray or cannot be read. For unusable, return no suggestions and no positions.
+
+Earlier X-rays may come first, each with the answer a dentist of this clinic settled on. Learn from them how this clinic numbers teeth and what it counts as a finding. They show other patients: never carry a finding over from one of them.
 
 Black rectangles cover private details. Ignore them, and do not repeat any name, number or date you see.`;
 
@@ -83,24 +100,10 @@ export class ClaudeXrayReader implements XrayReader {
           fallbacks: 'default',
           system: INSTRUCTIONS,
           messages: [
+            ...copy.examples.flatMap(asTurns),
             {
               role: 'user',
-              content: [
-                {
-                  type: 'image',
-                  source: {
-                    type: 'base64',
-                    media_type: 'image/jpeg',
-                    data: copy.jpeg.toString('base64'),
-                  },
-                  // A silent resize would shift every position.
-                  transformations: { oversized_image: 'error' },
-                },
-                {
-                  type: 'text',
-                  text: `The image is ${copy.width} pixels wide and ${copy.height} pixels high.`,
-                },
-              ],
+              content: [...show(copy), ...lessonsOf(copy)],
             },
           ],
         },
@@ -118,6 +121,45 @@ export class ClaudeXrayReader implements XrayReader {
       answer: toAnswer(message),
     };
   }
+}
+
+function show(
+  image: Pick<ReadingInput, 'jpeg' | 'width' | 'height'>
+): Anthropic.Beta.BetaContentBlockParam[] {
+  return [
+    {
+      type: 'image',
+      source: { type: 'base64', media_type: 'image/jpeg', data: image.jpeg.toString('base64') },
+      // A silent resize would shift every position.
+      transformations: { oversized_image: 'error' },
+    },
+    {
+      type: 'text',
+      text: `The image is ${image.width} pixels wide and ${image.height} pixels high.`,
+    },
+  ];
+}
+
+/** A worked example: the question as it was asked, and the answer the dentist settled on. */
+function asTurns(example: ReadingExample): Anthropic.Beta.BetaMessageParam[] {
+  return [
+    { role: 'user', content: show(example) },
+    { role: 'assistant', content: JSON.stringify(example.answer) },
+  ];
+}
+
+function lessonsOf({ lessons }: ReadingInput): Anthropic.Beta.BetaTextBlockParam[] {
+  if (lessons.length === 0) return [];
+  const lines = lessons.map(
+    ({ code, approved, corrected, rejected, added }) =>
+      `- ${code}: ${approved} kept, ${corrected} corrected, ${rejected} rejected, ${added} missed`
+  );
+  return [
+    {
+      type: 'text',
+      text: `What dentists of this clinic did with your earlier drafts. Be stricter where many were rejected and look harder where many were missed:\n${lines.join('\n')}`,
+    },
+  ];
 }
 
 function toAnswer(message: Anthropic.Beta.BetaMessage): unknown {

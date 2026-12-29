@@ -75,7 +75,11 @@ export async function start(env: Record<string, string | undefined> = process.en
       cookie: production ? { secure: true, sameSite: 'none' } : { secure: false, sameSite: 'lax' },
       dataBox,
     },
-    imaging: { store: new FileImageStore(config.IMAGE_DIR, dataBox), choice: xray },
+    imaging: {
+      store: new FileImageStore(config.IMAGE_DIR, dataBox),
+      choice: xray,
+      examplesPerReading: config.XRAY_EXAMPLES,
+    },
     voiceStream: stt
       ? {
           createSink: (owner, emit) =>

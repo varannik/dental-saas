@@ -19,6 +19,8 @@ import {
   type PatientImage,
   type PatientImages,
   type ImageReading,
+  type ImageReview,
+  type LearningOverview,
   type PatientChart,
   type PatientSearchResponse,
   type ProcedureType,
@@ -215,6 +217,20 @@ export function createApi(fetcher: Fetcher = (...args) => fetch(...args), baseUr
         token,
         idempotencyKey,
       }),
+    /** Built by reviewBody in lib/review.ts. */
+    reviewImage: (
+      token: string,
+      imageId: string,
+      body: Record<string, unknown>,
+      idempotencyKey: string
+    ) =>
+      call<ImageReview>(`/v1/images/${encodeURIComponent(imageId)}/review`, {
+        method: 'POST',
+        body,
+        token,
+        idempotencyKey,
+      }),
+    learning: (token: string) => call<LearningOverview>('/v1/learning', { token }),
     recordConsent: (
       token: string,
       patientId: string,

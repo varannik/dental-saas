@@ -1,4 +1,5 @@
 import {
+  GAP_STATES,
   planAccept,
   planCancel,
   planCreate,
@@ -130,8 +131,8 @@ export async function addPlanItem(
   if (payload.tooth && !procedure.allows_missing_tooth) {
     const missing = await client.query(
       `SELECT 1 FROM clinical.chart_entries
-       WHERE patient_id = $1 AND tooth = $2 AND surface = '' AND state = 'missing'`,
-      [plan.patient_id, payload.tooth]
+       WHERE patient_id = $1 AND tooth = $2 AND state = ANY($3)`,
+      [plan.patient_id, payload.tooth, GAP_STATES]
     );
     if (missing.rowCount) {
       throw new HttpProblem(

@@ -77,7 +77,7 @@ export interface ServerOptions {
   /** The interpreters for voice commands (V4); interpretation is off without them. */
   interpreters?: InterpreterRegistry;
   /** X-ray images (ADR 0011): where the files live, and who reads them. */
-  imaging?: { store: ImageStore; choice: XrayReaderChoice };
+  imaging?: { store: ImageStore; choice: XrayReaderChoice; examplesPerReading: number };
   /** Where voice contexts live (V3): Valkey in the running API; in memory when unset. */
   contextStore?: ContextStore;
   /** Voice stream tuning, for tests; speech-to-text plugs in as the sink (V2). */

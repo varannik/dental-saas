@@ -89,7 +89,7 @@ A dentist starts a procedure in an open session from a planned item, or ad hoc w
 
 ## The workspace
 
-Every clinical screen shares one frame: the patient banner (coloured while a session is open), the session strip (time, the procedure in progress with its timer, the selected tooth), the workspace, the activity rail and the voice bar. The dashboard (`GET /v1/dashboard`) lists the clinic's open sessions to resume and the patients you opened recently; a receptionist sees no sessions. The activity rail (`GET /v1/activity`) lists your last ten executed commands and refreshes after each one; Undo arrives with the voice layer.
+Every clinical screen shares one frame: the navigation, the patient banner (coloured while a session is open), the session strip (time, the procedure in progress with its timer, the selected tooth), the workspace, the activity rail and the voice bar. The dashboard (`GET /v1/dashboard`) lists the clinic's open sessions to resume, the X-rays waiting for a dentist and the patients you opened recently; a receptionist sees no sessions. The activity rail (`GET /v1/activity`) lists your last ten executed commands and refreshes after each one; Undo arrives with the voice layer.
 
 ## Voice
 

@@ -52,7 +52,7 @@ export function PatientSessions({ patientId, canStart }: { patientId: string; ca
   }
 
   return (
-    <section className="rounded-2xl border border-neutral-200 bg-white p-6">
+    <section className="card p-6">
       <h2 className="mb-4 text-xl font-semibold">{t.title}</h2>
 
       {canStart && !open && (

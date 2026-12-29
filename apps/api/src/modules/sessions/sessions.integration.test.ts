@@ -162,6 +162,75 @@ describe('a session', () => {
     expect(places(await chartOf(patientId))).toEqual(['18=missing', '26=crown']);
   });
 
+  it('keeps several findings on one tooth, and ends one without losing the others', async () => {
+    const patient = await newPatient('Many');
+    const id = (await post('/v1/sessions', { patientId: patient })).json().id;
+    const add = (body: Record<string, unknown>) =>
+      post(`/v1/sessions/${id}/findings`, { tooth: '36', ...body });
+    for (const code of ['crown', 'root_canal_treated', 'periapical_lesion']) await add({ code });
+    const other = await add({ code: 'other', note: 'Tooth jewel' });
+    expect(places(other.json().chart)).toEqual([
+      '36=crown',
+      '36=other',
+      '36=periapical_lesion',
+      '36=root_canal_treated',
+    ]);
+    expect(other.json().chart[1]).toMatchObject({ note: 'Tooth jewel' });
+    expect((await add({ code: 'other' })).statusCode).toBe(400);
+
+    const healed = await add({ code: 'periapical_lesion', ended: true });
+    expect(healed.statusCode).toBe(201);
+    expect(healed.json().findings[0]).toMatchObject({ code: 'periapical_lesion', ended: true });
+    expect(places(healed.json().chart)).toEqual(['36=crown', '36=other', '36=root_canal_treated']);
+    expect((await add({ code: 'periapical_lesion', ended: true })).statusCode).toBe(422);
+    const { events } = (await get(`/v1/patients/${patient}/chart?history=true`)).json();
+    expect(events.at(-1)).toMatchObject({ state: null, endedState: 'periapical_lesion' });
+
+    // Extraction ends all of it, except what the gap can have.
+    const gone = await add({ code: 'missing' });
+    expect(places(gone.json().chart)).toEqual(['36=missing', '36=other']);
+  });
+
+  it('records two findings on one tooth at the same moment', async () => {
+    const patient = await newPatient('Both');
+    const id = (await post('/v1/sessions', { patientId: patient })).json().id;
+    const answers = await Promise.all(
+      ['crown', 'missing', 'veneer', 'implant'].map((code) =>
+        post(`/v1/sessions/${id}/findings`, { tooth: '11', code })
+      )
+    );
+    expect(answers.map((each) => each.statusCode)).toEqual([201, 201, 201, 201]);
+    const { live, derived } = await withClinic(db.pool, alpha.clinic!, async (client) => ({
+      live: await readChart(client, patient),
+      derived: await chartFromEvents(client, patient),
+    }));
+    expect(derived).toEqual(live);
+  });
+
+  it('plays events from before migration 0018 as they were meant then', async () => {
+    const patient = await newPatient('Old');
+    const id = (await post('/v1/sessions', { patientId: patient })).json().id;
+    for (const code of ['crown', 'root_canal_treated']) {
+      const { findings } = (
+        await post(`/v1/sessions/${id}/findings`, { tooth: '46', code })
+      ).json();
+      await db.owner.query(
+        `INSERT INTO clinical.chart_events
+           (id, clinic_id, patient_id, tooth, state, finding_id, session_id, rule)
+         VALUES ($1, $2, $3, '47', $4, $5, $6, 1)`,
+        [randomUUID(), alpha.clinic, patient, code, findings[0].id, id]
+      );
+    }
+    const derived = await withClinic(db.pool, alpha.clinic!, (client) =>
+      chartFromEvents(client, patient)
+    );
+    expect(derived.map(({ tooth, state }) => `${tooth}=${state}`)).toEqual([
+      '46=crown',
+      '46=root_canal_treated',
+      '47=root_canal_treated',
+    ]);
+  });
+
   it('validates teeth, surfaces and corrections', async () => {
     const send = (body: Record<string, unknown>) =>
       post(`/v1/sessions/${sessionId}/findings`, body);
@@ -266,13 +335,14 @@ describe('the chart rebuilds from events', () => {
       return seed % n;
     };
     const teeth = [...PERMANENT_TEETH.upper.slice(0, 4), '11', '36'];
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 100; i++) {
       const tooth = teeth[random(teeth.length)]!;
       const code = FINDING_CODES[random(FINDING_CODES.length)]!;
       const scope = FINDINGS[code].scope;
       const surfaces = surfacesOf(tooth);
       const onSurfaces = scope === 'surface' || (scope === 'either' && random(2) === 0);
       const body: Record<string, unknown> = { tooth, code };
+      if (code === 'other') body.note = 'Something';
       if (onSurfaces) body.surfaces = [surfaces[random(surfaces.length)]];
       const response = await post(`/v1/sessions/${sessionId}/findings`, body);
       expect(response.statusCode).toBe(201);
@@ -295,7 +365,7 @@ describe('the chart rebuilds from events', () => {
       readChart(client, patientId)
     );
     expect(rebuilt).toEqual(live);
-  });
+  }, 20_000);
 });
 
 describe('records are insert-only', () => {

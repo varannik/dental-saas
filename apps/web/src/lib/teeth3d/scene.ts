@@ -1,19 +1,24 @@
-import type { ChartEntry } from '@dental/contracts';
+import type { ChartEntry, ToothPosition } from '@dental/contracts';
 import {
   BackSide,
-  BufferAttribute,
   CanvasTexture,
   Color,
   DirectionalLight,
   DoubleSide,
   Group,
-  HemisphereLight,
   Mesh,
   MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
+  NeutralToneMapping,
+  Object3D,
   PerspectiveCamera,
+  PMREMGenerator,
+  Quaternion,
   Raycaster,
   Scene,
+  ShaderMaterial,
+  SphereGeometry,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
@@ -22,34 +27,75 @@ import {
   Vector3,
   WebGLRenderer,
   type BufferGeometry,
+  type Material,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { COLORS, toothAppearance } from './appearance';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { lookOf } from '../finding-looks';
+import { toothAppearance } from './appearance';
 import {
-  crownGeometry,
-  gumGeometry,
+  half,
   implantGeometry,
+  markPlaces,
+  paintedTooth,
+  postGeometry,
   rootFillingGeometries,
-  rootGeometries,
 } from './geometry';
-import { isUpper, TEETH, toothObjectName, toothPlace, toothSize } from './layout';
+import { IMPACTED, isUpper, SUNK, TEETH, toothObjectName } from './layout';
+import type { TeethModel, ToothShape } from './model';
 
 /** The 3D drawing itself, without React. It draws only when something changes. */
 
 export const VIEWS = ['front', 'right', 'left', 'upper', 'lower'] as const;
 export type TeethView = (typeof VIEWS)[number];
 
+/** What the camera looks at, and from where. A long lens keeps the teeth in proportion. */
+const CENTRE = new Vector3(0, 1, 0);
+const DISTANCE = 230;
 const CAMERA: Record<TeethView, [number, number, number]> = {
-  front: [0, 12, 175],
+  front: [0, 0.03, 1],
   // The patient's right is on the viewer's left.
-  right: [-150, 12, 75],
-  left: [150, 12, 75],
-  upper: [0, -170, 12],
-  lower: [0, 170, 12],
+  right: [-1, 0.03, 0.22],
+  left: [1, 0.03, 0.22],
+  upper: [0, -1, 0.05],
+  lower: [0, 1, 0.05],
 };
 
 /** A press that moves further than this many pixels turns the model instead of choosing. */
 const CLICK_SLOP = 6;
+/** Pixels between a tooth and its callout. */
+const POINTER = 12;
+
+/** Bone like frosted glass: clear where it faces the viewer, denser towards its edges. */
+const BONE = {
+  uniforms: { colour: { value: new Color('#b4bcd6') } },
+  vertexShader: `
+    varying vec3 vNormal2;
+    varying vec3 vView;
+    varying float vHeight;
+    void main() {
+      vec4 view = modelViewMatrix * vec4(position, 1.0);
+      vNormal2 = normalize(normalMatrix * normal);
+      vView = normalize(-view.xyz);
+      vHeight = position.y;
+      gl_Position = projectionMatrix * view;
+    }`,
+  fragmentShader: `
+    uniform vec3 colour;
+    varying vec3 vNormal2;
+    varying vec3 vView;
+    varying float vHeight;
+    void main() {
+      float edge = 1.0 - abs(dot(normalize(vNormal2), normalize(vView)));
+      // The jaws fade out where the picture stops being about teeth.
+      float fade = 1.0 - smoothstep(24.0, 44.0, vHeight);
+      float alpha = (0.24 + 0.6 * pow(edge, 2.0)) * fade;
+      gl_FragColor = vec4(mix(colour, vec3(1.0), 0.45 * (1.0 - edge)), alpha);
+      #include <colorspace_fragment>
+    }`,
+  transparent: true,
+  depthWrite: false,
+};
 
 export interface TeethSceneOptions {
   onPick: (tooth: string) => void;
@@ -58,25 +104,24 @@ export interface TeethSceneOptions {
 export class TeethScene {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
-  private readonly camera = new PerspectiveCamera(30, 1, 1, 1000);
+  private readonly camera = new PerspectiveCamera(20, 1, 10, 600);
   private readonly controls: OrbitControls;
   private readonly arches = { upper: new Group(), lower: new Group() };
-  private readonly gumMaterial = new MeshStandardMaterial({
-    color: COLORS.gum,
-    roughness: 0.55,
-    side: DoubleSide,
-  });
+  private readonly bones: Mesh[] = [];
   private readonly resizeObserver: ResizeObserver;
   private entries: ChartEntry[] = [];
+  private positions: readonly ToothPosition[] = [];
+  private callouts: ReadonlyMap<string, HTMLElement> = new Map();
   private selected: string | null = null;
   private hovered: string | null = null;
-  private roots = true;
+  private numbers = true;
   private frame = 0;
   private pressed: { x: number; y: number } | null = null;
 
   /** Throws when the browser has no WebGL. */
   constructor(
     private readonly container: HTMLElement,
+    private readonly model: TeethModel,
     private readonly options: TeethSceneOptions
   ) {
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
@@ -87,25 +132,41 @@ export class TeethScene {
     canvas.setAttribute('aria-hidden', 'true');
     container.append(canvas);
 
-    const key = new DirectionalLight('#ffffff', 1.9);
-    key.target.position.z = -140;
-    key.position.set(60, 90, 0);
-    const fill = new DirectionalLight('#ffffff', 0.7);
-    fill.target.position.z = -60;
-    fill.position.set(-90, -60, 0);
-    this.scene.add(new HemisphereLight('#ffffff', '#cbd5e1', 1.5));
+    this.renderer.toneMapping = NeutralToneMapping;
+    // A soft studio around the teeth gives enamel its shine without an image file.
+    const studio = new PMREMGenerator(this.renderer);
+    this.scene.environment = studio.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.78;
+    studio.dispose();
+    const key = new DirectionalLight('#ffffff', 1.5);
+    key.position.set(50, 90, 30);
+    key.target.position.z = -DISTANCE;
+    const fill = new DirectionalLight('#eef2ff', 0.5);
+    fill.position.set(-90, -40, 0);
+    fill.target.position.z = -DISTANCE;
     // The lamps move with the viewer, so every side is as bright as the front.
     this.camera.add(key, key.target, fill, fill.target);
     this.scene.add(this.camera);
-    for (const [name, arch] of Object.entries(this.arches)) {
-      const gum = new Mesh(gumGeometry(name === 'upper'), this.gumMaterial);
-      gum.name = 'Gum';
-      gum.renderOrder = 2;
-      arch.add(gum);
+    for (const name of ['upper', 'lower'] as const) {
+      const arch = this.arches[name];
+      const geometry = this.model.jaws[name];
+      // The first only claims the depth, so that one layer of bone shows and not all behind it.
+      const front = new Mesh(
+        geometry,
+        new MeshBasicMaterial({ colorWrite: false, transparent: true })
+      );
+      const bone = new Mesh(geometry, new ShaderMaterial(BONE));
+      [front, bone].forEach((mesh, order) => {
+        mesh.name = 'Bone';
+        mesh.renderOrder = 2 + order;
+        this.bones.push(mesh);
+        arch.add(mesh);
+      });
       this.scene.add(arch);
     }
 
     this.controls = new OrbitControls(this.camera, canvas);
+    this.controls.target.copy(CENTRE);
     this.controls.enablePan = false;
     // The wheel keeps scrolling the page; the buttons zoom.
     this.controls.enableZoom = false;
@@ -121,11 +182,11 @@ export class TeethScene {
     this.resizeObserver.observe(container);
     this.resize();
     this.setView('front');
-    this.setRoots(true);
   }
 
-  setEntries(entries: ChartEntry[]) {
+  setTeeth(entries: ChartEntry[], positions: readonly ToothPosition[]) {
     this.entries = entries;
+    this.positions = positions;
     for (const tooth of TEETH) this.rebuild(tooth);
     this.highlight();
   }
@@ -135,16 +196,19 @@ export class TeethScene {
     this.highlight();
   }
 
-  /** Off hides the roots behind a solid gum. */
-  setRoots(shown: boolean) {
-    this.roots = shown;
-    this.gumMaterial.transparent = shown;
-    this.gumMaterial.opacity = shown ? 0.2 : 1;
-    this.gumMaterial.depthWrite = !shown;
-    this.gumMaterial.needsUpdate = true;
-    this.scene.traverse((object) => {
-      if (object.userData.root) object.visible = shown;
-    });
+  /** Labels from the page, one per tooth, that follow their tooth on the screen. */
+  setCallouts(callouts: ReadonlyMap<string, HTMLElement>) {
+    this.callouts = callouts;
+    this.draw();
+  }
+
+  setJaw(shown: boolean) {
+    for (const bone of this.bones) bone.visible = shown;
+    this.draw();
+  }
+
+  setNumbers(shown: boolean) {
+    this.numbers = shown;
     this.draw();
   }
 
@@ -152,10 +216,52 @@ export class TeethScene {
     // Looking at the biting surfaces, the other arch would be in the way.
     this.arches.upper.visible = view !== 'lower';
     this.arches.lower.visible = view !== 'upper';
-    this.camera.position.set(...CAMERA[view]);
+    this.controls.target.copy(this.look(view));
     this.fit();
     this.controls.update();
     this.draw();
+  }
+
+  /** Small still pictures from fixed sides, made with the same renderer. */
+  thumbnails(views: readonly TeethView[], width: number, height: number): string[] {
+    const { camera, renderer, arches } = this;
+    const before = {
+      position: camera.position.clone(),
+      turned: camera.quaternion.clone(),
+      zoom: camera.zoom,
+      aspect: camera.aspect,
+      upper: arches.upper.visible,
+      lower: arches.lower.visible,
+    };
+    const page = document.createElement('canvas');
+    page.width = width * 2;
+    page.height = height * 2;
+    const context = page.getContext('2d');
+    if (!context) return [];
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    this.fit();
+    const pictures = views.map((view) => {
+      arches.upper.visible = view !== 'lower';
+      arches.lower.visible = view !== 'upper';
+      this.look(view);
+      this.labels().forEach(({ label }) => (label.visible = false));
+      renderer.render(this.scene, camera);
+      context.clearRect(0, 0, page.width, page.height);
+      context.drawImage(renderer.domElement, 0, 0, page.width, page.height);
+      return page.toDataURL('image/png');
+    });
+    arches.upper.visible = before.upper;
+    arches.lower.visible = before.lower;
+    camera.position.copy(before.position);
+    camera.quaternion.copy(before.turned);
+    camera.aspect = before.aspect;
+    camera.zoom = before.zoom;
+    camera.updateProjectionMatrix();
+    renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+    this.placeLabels();
+    renderer.render(this.scene, camera);
+    return pictures;
   }
 
   zoom(factor: number) {
@@ -168,7 +274,13 @@ export class TeethScene {
     cancelAnimationFrame(this.frame);
     this.resizeObserver.disconnect();
     this.controls.dispose();
-    disposeAll(this.scene);
+    // The jaws belong to the shared model and stay for the next chart.
+    for (const tooth of TEETH) {
+      const group = this.scene.getObjectByName(toothObjectName(tooth));
+      if (group) disposeAll(group);
+    }
+    for (const bone of this.bones) (bone.material as Material).dispose();
+    this.scene.environment?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
@@ -180,6 +292,7 @@ export class TeethScene {
       this.frame = 0;
       this.placeLabels();
       this.renderer.render(this.scene, this.camera);
+      this.placeCallouts();
     });
   };
 
@@ -192,9 +305,20 @@ export class TeethScene {
     this.draw();
   };
 
+  /** Moves the camera and gives the point it looks at. */
+  private look(view: TeethView): Vector3 {
+    const target = CENTRE.clone();
+    // Seen from below, the front teeth are at the top: leave room for their numbers.
+    if (view === 'upper') target.z += 6;
+    const from = new Vector3(...CAMERA[view]).setLength(DISTANCE);
+    this.camera.position.copy(target).add(from);
+    this.camera.lookAt(target);
+    return target;
+  }
+
   /** Steps back on narrow screens so that the whole arch stays in the picture. */
   private fit() {
-    this.camera.zoom = Math.min(0.92, this.camera.aspect / 1.1);
+    this.camera.zoom = Math.min(1.06, this.camera.aspect * 0.8);
     this.camera.updateProjectionMatrix();
   }
 
@@ -205,7 +329,8 @@ export class TeethScene {
       disposeAll(old);
       arch.remove(old);
     }
-    arch.add(buildTooth(this.entries, tooth, this.roots));
+    const position = this.positions.find((each) => each.tooth === tooth);
+    arch.add(buildTooth(this.model.teeth.get(tooth)!, this.entries, tooth, position));
   }
 
   private highlight() {
@@ -216,23 +341,98 @@ export class TeethScene {
         Mesh<BufferGeometry, MeshBasicMaterial> | undefined;
       if (!outline) continue;
       outline.visible = tooth === this.selected || tooth === this.hovered;
-      outline.material.color.set(tooth === this.selected ? '#0284c7' : '#7dd3fc');
+      outline.material.color.set(tooth === this.selected ? '#0b57e3' : '#7dd3fc');
     }
     this.draw();
   }
 
+  /** The direction from the teeth to the viewer. */
+  private eye() {
+    return this.camera.position.clone().sub(this.controls.target).normalize();
+  }
+
   /** Shows the numbers of the teeth that face the viewer, so those behind do not overlap them. */
   private placeLabels() {
-    const eye = this.camera.position.clone().normalize();
+    const eye = this.eye();
     const fromAbove = Math.abs(eye.y) > 0.75;
-    for (const tooth of TEETH) {
+    for (const { tooth, label } of this.labels()) {
+      const shape = this.model.teeth.get(tooth)!;
+      // Beyond the root tip, or beside the crown when looking at the biting surfaces.
+      label.position
+        .copy(shape.occlusal)
+        .multiplyScalar(fromAbove ? shape.crown : -shape.root - 3)
+        .addScaledVector(shape.buccal, fromAbove ? shape.depth / 2 + 3.5 : 2);
+      label.visible =
+        this.numbers && !this.callouts.has(tooth) && (fromAbove || shape.buccal.dot(eye) > 0.5);
+    }
+  }
+
+  private labels(): { tooth: string; label: Sprite }[] {
+    return TEETH.flatMap((tooth) => {
       const label = this.scene
         .getObjectByName(toothObjectName(tooth))
         ?.children.find((child) => child instanceof Sprite);
-      if (!label) continue;
-      const { turn } = toothPlace(tooth);
-      const outwards = new Vector3(Math.sin(turn), 0, Math.cos(turn));
-      label.visible = fromAbove || outwards.dot(eye) > 0.55;
+      return label ? [{ tooth, label }] : [];
+    });
+  }
+
+  /** Puts each callout beside its tooth, and moves the ones that would cover another away. */
+  private placeCallouts() {
+    const { clientWidth, clientHeight } = this.container;
+    const eye = this.eye();
+    const fromAbove = Math.abs(eye.y) > 0.75;
+    const taken: { x: number; y: number; width: number; height: number }[] = [];
+    const spots = [...this.callouts].flatMap(([tooth, element]) => {
+      element.style.visibility = 'hidden';
+      const arch = isUpper(tooth) ? this.arches.upper : this.arches.lower;
+      const shape = this.model.teeth.get(tooth);
+      const group = arch.getObjectByName(toothObjectName(tooth));
+      if (!shape || !group || !arch.visible) return [];
+      if (!fromAbove && shape.buccal.dot(eye) < 0.2) return [];
+      const point = shape.buccal
+        .clone()
+        .multiplyScalar(shape.depth / 2)
+        .addScaledVector(shape.occlusal, fromAbove ? shape.crown : 0);
+      group.localToWorld(point).project(this.camera);
+      return [
+        {
+          element,
+          up: isUpper(tooth) || fromAbove,
+          x: ((point.x + 1) / 2) * clientWidth,
+          y: ((1 - point.y) / 2) * clientHeight,
+        },
+      ];
+    });
+    spots.sort((a, b) => a.x - b.x);
+    for (const { element, up, x, y } of spots) {
+      const [width, height] = [element.offsetWidth, element.offsetHeight];
+      const box = {
+        x: Math.min(clientWidth - width - 4, Math.max(4, x - width / 2)),
+        y: up ? y - height - POINTER : y + POINTER,
+        width,
+        height,
+      };
+      const covers = () =>
+        taken.some(
+          (other) =>
+            box.x < other.x + other.width + 6 &&
+            other.x < box.x + width + 6 &&
+            box.y < other.y + other.height + 6 &&
+            other.y < box.y + height + 6
+        );
+      const inside = () => box.y >= 4 && box.y + height <= clientHeight - 4;
+      while (covers() && inside()) box.y += up ? -8 : 8;
+      // With no room left, the tooth keeps its colour and the text beside the model names it.
+      if (covers() || !inside()) continue;
+      taken.push(box);
+      element.style.visibility = 'visible';
+      element.dataset.side = up ? 'above' : 'below';
+      element.style.setProperty('--point', `${Math.round(x - box.x)}px`);
+      const stem = Math.round(up ? y - box.y - height : box.y - y);
+      element.style.setProperty('--stem', `${stem}px`);
+      // A long pointer passes behind the labels it crosses.
+      element.style.zIndex = String(Math.max(0, 1000 - stem));
+      element.style.transform = `translate(${Math.round(box.x)}px, ${Math.round(box.y)}px)`;
     }
   }
 
@@ -246,10 +446,6 @@ export class TeethScene {
     ray.setFromCamera(pointer, this.camera);
     const shown = Object.values(this.arches).filter((arch) => arch.visible);
     for (const hit of ray.intersectObjects(shown)) {
-      if (hit.object.name === 'Gum') {
-        if (this.roots) continue;
-        return null;
-      }
       if (!hit.object.visible || hit.object.userData.outline) continue;
       const tooth: unknown = hit.object.parent?.userData.tooth;
       if (typeof tooth === 'string') return tooth;
@@ -284,113 +480,145 @@ export class TeethScene {
   }
 }
 
-/** One tooth as a named group: Tooth_16 holds its crown, roots and number. */
-export function buildTooth(entries: ChartEntry[], tooth: string, rootsShown: boolean): Group {
+/** One tooth as a named group: Tooth_16 holds its shape, what was done to it and its number. */
+export function buildTooth(
+  shape: ToothShape,
+  entries: ChartEntry[],
+  tooth: string,
+  position?: ToothPosition
+): Group {
   const look = toothAppearance(entries, tooth);
-  const place = toothPlace(tooth);
-  const size = toothSize(tooth);
   const group = new Group();
   group.name = toothObjectName(tooth);
   group.userData = { tooth, body: look.body };
-  group.position.set(place.x, place.y, place.z);
-  group.rotation.y = place.turn;
+  group.position.copy(shape.neck);
 
-  const missing = look.body === 'missing';
-  const ghost = { transparent: true, opacity: 0.35, depthWrite: false };
-  const add = (geometry: BufferGeometry, material: MeshStandardMaterial, root = false) => {
+  const add = (geometry: BufferGeometry, material: Material, part: string) => {
     const mesh = new Mesh(geometry, material);
-    mesh.userData.root = root;
-    mesh.visible = !root || rootsShown;
+    mesh.userData.part = part;
     group.add(mesh);
     return mesh;
   };
+  const enamel = (options = {}) =>
+    new MeshPhysicalMaterial({
+      vertexColors: true,
+      roughness: 0.38,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.25,
+      ...options,
+    });
+  const glass = { transparent: true, depthWrite: false };
 
-  const { geometry, regions } = crownGeometry(tooth);
-  const colors = new Float32Array(regions.length * 9);
-  const color = new Color();
-  regions.forEach((surface, triangle) => {
-    color.set(missing ? COLORS.missing : (look.surfaces[surface] ?? look.crownColor));
-    for (let corner = 0; corner < 3; corner++) color.toArray(colors, triangle * 9 + corner * 3);
-  });
-  geometry.setAttribute('color', new BufferAttribute(colors, 3));
-  add(
-    geometry,
-    new MeshStandardMaterial({ vertexColors: true, roughness: 0.32, ...(missing && ghost) })
-  );
-
-  const outline = new Mesh(outlineGeometry(geometry), new MeshBasicMaterial({ side: BackSide }));
-  outline.userData.outline = true;
-  outline.visible = false;
-  group.add(outline);
-
-  if (look.body === 'implant') {
-    add(
-      implantGeometry(tooth),
-      new MeshStandardMaterial({
-        color: COLORS.implant,
-        roughness: 0.35,
-        metalness: 0.45,
-        side: DoubleSide,
-      }),
-      true
-    );
-  } else if (!missing) {
-    for (const each of rootGeometries(tooth)) {
+  const whole = paintedTooth(shape, look);
+  const crownOnly = () => add(half(shape, whole, 'crown'), enamel({ side: DoubleSide }), 'crown');
+  const inside = look.rootFilling !== null || look.post !== null;
+  if (look.body === 'missing') {
+    add(whole, enamel({ ...glass, opacity: 0.16 }), 'ghost');
+  } else if (look.body === 'natural' && !inside) {
+    add(whole, enamel(), 'tooth');
+  } else {
+    if (look.body !== 'root') crownOnly();
+    if (look.body === 'implant') {
       add(
-        each,
+        implantGeometry(shape),
         new MeshStandardMaterial({
-          color: COLORS.root,
-          roughness: 0.6,
-          ...(look.rootFilled && { transparent: true, opacity: 0.35, depthWrite: false }),
+          color: lookOf('implant').color,
+          roughness: 0.3,
+          metalness: 0.75,
+          side: DoubleSide,
         }),
-        true
+        'implant'
       );
-    }
-    if (look.rootFilled) {
-      for (const each of rootFillingGeometries(tooth)) {
-        add(each, new MeshStandardMaterial({ color: COLORS.rootFilling }), true);
+    } else if (look.body !== 'hanging') {
+      const root = inside ? { ...glass, opacity: 0.45 } : { side: DoubleSide };
+      add(half(shape, whole, 'root'), enamel(root), 'root');
+      if (look.rootFilling) {
+        for (const each of rootFillingGeometries(shape)) {
+          add(each, new MeshStandardMaterial({ color: look.rootFilling }), 'filling');
+        }
+      }
+      const post = look.post && postGeometry(shape);
+      if (post) {
+        const metal = { color: look.post!, roughness: 0.35, metalness: 0.6 };
+        add(post, new MeshStandardMaterial(metal), 'post');
       }
     }
+    whole.dispose();
   }
 
-  if (look.mobile) {
-    const collar = add(
-      new TorusGeometry(size.width * 0.52, 0.7, 12, 40),
-      new MeshStandardMaterial({ color: COLORS.mobility })
-    );
-    collar.rotation.x = Math.PI / 2;
-    collar.scale.y = Math.max(1, size.depth / size.width);
-    collar.position.y = place.occlusal * 1.2;
+  let rings = 0;
+  for (const { zone, color } of look.marks) {
+    if (zone === 'ring') {
+      const ring = add(
+        new TorusGeometry(shape.width * 0.54 + 1.3 * rings++, 0.6, 14, 48),
+        new MeshStandardMaterial({ color }),
+        'ring'
+      );
+      ring.scale.y = Math.max(1, shape.depth / shape.width);
+      ring.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), shape.occlusal);
+      continue;
+    }
+    for (const { at, radius } of markPlaces(shape, zone)) {
+      const ball = add(
+        new SphereGeometry(radius, 24, 16),
+        new MeshStandardMaterial({ ...glass, color, opacity: 0.6, roughness: 0.6 }),
+        zone
+      );
+      ball.position.copy(at);
+    }
   }
 
-  if (look.body === 'impacted') {
-    // A sign for "impacted", not its measured position: sunk into the gum and tipped mesially.
-    group.position.y -= place.occlusal * 8;
-    group.rotation.order = 'YXZ';
-    group.rotation.z = -place.mesial * place.occlusal * 0.5;
+  const outline = new Mesh(
+    outlineGeometry(shape.geometry),
+    new MeshBasicMaterial({ side: BackSide })
+  );
+  outline.userData.outline = true;
+  outline.visible = false;
+  outline.renderOrder = 2;
+  // Keeps the rim a rim where the tooth itself is see-through, such as a filled root.
+  const mask = new Mesh(
+    shape.geometry.clone(),
+    new MeshBasicMaterial({
+      colorWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    })
+  );
+  mask.userData.outline = true;
+  mask.renderOrder = 1;
+  outline.add(mask);
+  group.add(outline);
+
+  const gone = look.body === 'missing' || look.body === 'hanging';
+  // Where the dentist placed it, or else what the findings say.
+  const stand = position ?? (look.level === 'impacted' ? IMPACTED : { tip: 0, level: look.level });
+  if (!gone) {
+    group.position.addScaledVector(shape.occlusal, -SUNK[stand.level]);
+    // Around the line from cheek to tongue, so that the crown leans along the arch.
+    const axis = shape.occlusal.clone().cross(shape.mesial).normalize();
+    group.quaternion.setFromAxisAngle(axis, (stand.tip * Math.PI) / 180);
+    if (look.turned) {
+      group.quaternion.multiply(new Quaternion().setFromAxisAngle(shape.occlusal, Math.PI / 5));
+    }
   }
 
   const label = numberLabel(tooth);
-  if (label) {
-    // Outside the arch and beyond the root tip, so that it never covers a finding.
-    label.position.set(0, -place.occlusal * (size.root + 5), size.depth / 2 + 5);
-    group.add(label);
-  }
+  if (label) group.add(label);
   return group;
 }
 
-/** The crown, slightly larger: seen from behind it, only its rim shows. */
-function outlineGeometry(crown: BufferGeometry): BufferGeometry {
-  const geometry = crown.clone();
-  geometry.deleteAttribute('color');
+/** The tooth, slightly larger: seen from behind it, only its rim shows. */
+function outlineGeometry(tooth: BufferGeometry): BufferGeometry {
+  const geometry = tooth.clone();
   const position = geometry.getAttribute('position');
   const normal = geometry.getAttribute('normal');
   for (let i = 0; i < position.count; i++) {
     position.setXYZ(
       i,
-      position.getX(i) + normal.getX(i) * 0.55,
-      position.getY(i) + normal.getY(i) * 0.55,
-      position.getZ(i) + normal.getZ(i) * 0.55
+      position.getX(i) + normal.getX(i) * 0.35,
+      position.getY(i) + normal.getY(i) * 0.35,
+      position.getZ(i) + normal.getZ(i) * 0.35
     );
   }
   return geometry;
@@ -402,27 +630,27 @@ function numberLabel(tooth: string): Sprite | null {
   canvas.width = canvas.height = 96;
   const context = canvas.getContext('2d');
   if (!context) return null;
-  context.font = '600 52px system-ui, sans-serif';
+  context.font = '500 50px system-ui, sans-serif';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.fillStyle = '#404040';
+  context.fillStyle = '#64748b';
   context.fillText(tooth, 48, 50);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   const sprite = new Sprite(new SpriteMaterial({ map, depthTest: false }));
-  sprite.scale.setScalar(7);
-  sprite.renderOrder = 3;
+  sprite.scale.setScalar(3.6);
+  sprite.renderOrder = 4;
   return sprite;
 }
 
-function disposeAll(root: { traverse: Scene['traverse'] }) {
+function disposeAll(root: Object3D) {
   root.traverse((object) => {
     if (object instanceof Sprite) {
       object.material.map?.dispose();
       object.material.dispose();
     } else if (object instanceof Mesh) {
       object.geometry.dispose();
-      (object.material as MeshStandardMaterial).dispose();
+      (object.material as Material).dispose();
     }
   });
 }

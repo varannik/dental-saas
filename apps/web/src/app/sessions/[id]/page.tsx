@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  FINDING_CODES,
   FINDINGS,
   NOTE_TYPES,
   PERIO_SITES,
@@ -11,6 +10,7 @@ import {
   type PerioSite,
   type SessionDetail,
   type Surface,
+  type ToothPosition,
 } from '@dental/contracts';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -23,9 +23,10 @@ import { RequireSession } from '../../../components/require-session';
 import { SessionDiagnoses } from '../../../components/session-diagnoses';
 import { describeProcedure, SessionProcedures } from '../../../components/session-procedures';
 import { SessionSummary, SignedRecord, SignPanel } from '../../../components/session-signoff';
+import { codeName, FindingSelect } from '../../../components/finding-select';
 import { ToothChart } from '../../../components/tooth-chart';
 import { api, ApiError, COMMAND_EVENT } from '../../../lib/api';
-import { toothView } from '../../../lib/chart';
+import { entryName, toothView } from '../../../lib/chart';
 import { newIdempotencyKey } from '../../../lib/patients';
 import { useSession } from '../../../lib/session';
 import messages from '../../../messages/en.json';
@@ -37,7 +38,6 @@ import messages from '../../../messages/en.json';
  */
 
 const t = messages.sessions;
-const codeName = (code: string) => t.codes[code as FindingCode] ?? code;
 
 function AmendmentBadge() {
   return (
@@ -60,6 +60,7 @@ function Examination() {
   const { authed } = useSession();
   const [session, setSession] = useState<SessionDetail | null>(null);
   const [chart, setChart] = useState<ChartEntry[]>([]);
+  const [positions, setPositions] = useState<ToothPosition[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
@@ -72,6 +73,7 @@ function Examination() {
       setSession(detail);
       const current = await authed((token) => api.getChart(token, detail.patientId));
       setChart(current.entries);
+      setPositions(current.positions);
       loaded.current = true;
       setStale(false);
     } catch (failure) {
@@ -202,10 +204,15 @@ function Examination() {
         {session.status === 'completed' && <SignPanel session={session} onChanged={reload} />}
         {session.status === 'signed' && <SignedRecord session={session} onChanged={reload} />}
 
-        <section className="rounded-2xl border border-neutral-200 bg-white p-6">
+        <section className="card p-6">
           <h2 className="mb-1 text-xl font-semibold">{t.chart}</h2>
           <p className="mb-4 text-sm text-neutral-500">{t.chartHint}</p>
-          <ToothChart entries={chart} selected={selected} onSelect={setSelected} />
+          <ToothChart
+            entries={chart}
+            positions={positions}
+            selected={selected}
+            onSelect={setSelected}
+          />
         </section>
 
         {selected && (
@@ -274,19 +281,14 @@ function ToothPanel({
     setError(null);
   }, [tooth]);
 
-  async function record(event: FormEvent) {
-    event.preventDefault();
+  async function send(body: Record<string, unknown>, done?: () => void) {
     setBusy(true);
     setError(null);
-    const body: Record<string, unknown> = { tooth, code };
-    if (scope !== 'tooth' && surfaces.length > 0) body.surfaces = surfaces;
-    if (value.trim()) body.value = value.trim();
-    if (note.trim()) body.note = note.trim();
     try {
-      await authed((token) => api.addFinding(token, session.id, body, newIdempotencyKey()));
-      setSurfaces([]);
-      setValue('');
-      setNote('');
+      await authed((token) =>
+        api.addFinding(token, session.id, { tooth, ...body }, newIdempotencyKey())
+      );
+      done?.();
       await onChanged();
     } catch (failure) {
       const issue =
@@ -299,19 +301,57 @@ function ToothPanel({
     }
   }
 
-  const states = [
-    ...(view.tooth ? [codeName(view.tooth)] : []),
-    ...Object.entries(view.surfaces).map(
-      ([surface, state]) => `${codeName(state)} · ${t.surfaceNames[surface as Surface]}`
-    ),
-  ];
+  function record(event: FormEvent) {
+    event.preventDefault();
+    const body: Record<string, unknown> = { code };
+    if (scope !== 'tooth' && surfaces.length > 0) body.surfaces = surfaces;
+    if (value.trim()) body.value = value.trim();
+    if (note.trim()) body.note = note.trim();
+    void send(body, () => {
+      setSurfaces([]);
+      setValue('');
+      setNote('');
+    });
+  }
+
+  const now = [...view.tooth, ...Object.values(view.surfaces).flat()].map((entry) => ({
+    ...entry,
+    name: `${entryName(entry, codeName)}${entry.surface ? ` · ${t.surfaceNames[entry.surface]}` : ''}`,
+  }));
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-6">
+    <section className="flex flex-col gap-4 card p-6">
       <h2 className="text-xl font-semibold">{t.tooth.replace('{tooth}', tooth)}</h2>
       <div>
         <h3 className="text-sm font-medium text-neutral-500">{t.currentState}</h3>
-        <p className="text-lg">{states.length ? states.join(', ') : t.nothingRecorded}</p>
+        {now.length === 0 && <p className="text-lg">{t.nothingRecorded}</p>}
+        <ul aria-label={t.currentState} className="flex flex-col">
+          {now.map(({ state, surface, name }) => (
+            <li
+              key={`${surface} ${state}`}
+              className="flex min-h-11 items-center justify-between gap-3 text-lg"
+            >
+              {name}
+              {editable && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-label={t.endNamed.replace('{finding}', name)}
+                  className="h-10 shrink-0 rounded-full bg-slate-100 px-4 text-sm font-medium hover:bg-brand-100 disabled:opacity-50"
+                  onClick={() =>
+                    void send({
+                      code: state,
+                      ended: true,
+                      ...(surface ? { surfaces: [surface] } : {}),
+                    })
+                  }
+                >
+                  {t.end}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
       </div>
 
       {editable && (
@@ -322,20 +362,15 @@ function ToothPanel({
           <h3 className="font-semibold">{t.addFinding}</h3>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-medium">{t.finding}</span>
-            <select
+            <FindingSelect
+              withSound
               className={inputClass}
               value={code}
-              onChange={(event) => {
-                setCode(event.target.value as FindingCode);
+              onChange={(picked) => {
+                setCode(picked);
                 setSurfaces([]);
               }}
-            >
-              {FINDING_CODES.map((option) => (
-                <option key={option} value={option}>
-                  {codeName(option)}
-                </option>
-              ))}
-            </select>
+            />
           </label>
           {scope !== 'tooth' && (
             <fieldset className="flex flex-col gap-1">
@@ -355,7 +390,7 @@ function ToothPanel({
                       key={surface}
                       className={`flex h-12 min-w-12 cursor-pointer items-center justify-center rounded-lg border px-3 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sky-600 ${
                         checked
-                          ? 'border-neutral-900 bg-neutral-900 text-white'
+                          ? 'border-neutral-900 bg-brand-600 text-white'
                           : 'border-neutral-300'
                       }`}
                       title={t.surfaceNames[surface]}
@@ -391,10 +426,12 @@ function ToothPanel({
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-medium">
-              {t.note} ({messages.patients.optional})
+              {t.note} ({code === 'other' ? t.noteNeeded : messages.patients.optional})
             </span>
             <input
               className={inputClass}
+              required={code === 'other'}
+              maxLength={500}
               value={note}
               onChange={(event) => setNote(event.target.value)}
             />
@@ -414,7 +451,11 @@ function ToothPanel({
           <ul className="flex flex-col gap-1">
             {findings.map((finding) => (
               <li key={finding.id} className="text-sm">
-                <span className="font-medium">{codeName(finding.code)}</span>
+                <span className="font-medium">
+                  {finding.ended
+                    ? t.ended.replace('{finding}', codeName(finding.code))
+                    : codeName(finding.code)}
+                </span>
                 {finding.amendmentId && <AmendmentBadge />}
                 {finding.surface && ` · ${t.surfaceNames[finding.surface]}`}
                 {finding.value && ` · ${finding.value}`}
@@ -488,7 +529,7 @@ function PerioPanel({
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-6">
+    <section className="flex flex-col gap-4 card p-6">
       <div>
         <h2 className="text-xl font-semibold">{t.perio}</h2>
         <p className="text-sm text-neutral-500">{t.perioHint}</p>
@@ -583,7 +624,7 @@ function NotesPanel({
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-6">
+    <section className="flex flex-col gap-4 card p-6">
       <h2 className="text-xl font-semibold">{t.notes}</h2>
       {session.notes.length === 0 ? (
         <p className="text-neutral-500">{t.noNotes}</p>

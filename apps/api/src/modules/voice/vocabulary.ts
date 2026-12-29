@@ -7,7 +7,10 @@ import { withClinic, type Pool } from '../../platform/db.js';
  * clinic, so a procedure a clinic adds is recognised too. English only until V9 adds locales.
  */
 
-export const EN_FINDINGS: Record<FindingCode, string[]> = {
+/** "Other" needs a written note, so it has no spoken name. */
+export type SpokenFinding = Exclude<FindingCode, 'other'>;
+
+export const EN_FINDINGS: Record<SpokenFinding, string[]> = {
   sound: ['sound'],
   caries: ['caries', 'decay'],
   restoration: ['restoration'],
@@ -19,7 +22,76 @@ export const EN_FINDINGS: Record<FindingCode, string[]> = {
   implant: ['implant'],
   impacted: ['impacted'],
   mobility: ['mobility'],
+  caries_secondary: ['secondary caries', 'recurrent caries'],
+  caries_root: ['root caries'],
+  caries_arrested: ['arrested caries'],
+  caries_early: ['white spot', 'early caries', 'white spot lesion'],
+  crack: ['crack', 'crack line'],
+  wear: ['tooth wear', 'worn'],
+  attrition: ['attrition'],
+  erosion: ['erosion'],
+  abrasion: ['abrasion'],
+  abfraction: ['abfraction'],
+  hypoplasia: ['hypoplasia', 'enamel defect'],
+  fluorosis: ['fluorosis'],
+  discoloration: ['discoloration', 'discoloured', 'discolored', 'discolouration'],
+  shape_anomaly: ['shape anomaly', 'peg shaped'],
+  sensitivity: ['sensitivity', 'sensitive'],
+  periapical_lesion: ['periapical lesion', 'apical lesion', 'periapical radiolucency'],
+  abscess: ['abscess'],
+  fistula: ['fistula', 'sinus tract'],
+  pulp_exposed: ['pulp exposure', 'exposed pulp'],
+  nonvital: ['non vital', 'nonvital'],
+  percussion_pain: ['tender to percussion', 'percussion pain'],
+  root_fracture: ['root fracture', 'fractured root'],
+  root_resorption: ['root resorption', 'resorption'],
+  canal_calcified: ['calcified canal', 'calcified'],
+  plaque: ['plaque'],
+  calculus: ['calculus', 'tartar'],
+  gum_inflammation: ['gum inflammation', 'inflamed gum', 'gingival inflammation'],
+  gum_overgrowth: ['gum overgrowth', 'gingival overgrowth', 'gingival hyperplasia'],
+  recession: ['recession', 'gum recession'],
+  bone_loss: ['bone loss'],
+  furcation: ['furcation', 'furcation involvement'],
+  pericoronitis: ['pericoronitis'],
+  peri_implantitis: ['peri implantitis', 'periimplantitis'],
+  bone_lesion: ['bone lesion', 'cyst'],
+  soft_tissue_lesion: ['soft tissue lesion', 'ulcer'],
+  retained_root: ['retained root', 'root remnant', 'remaining root'],
+  unerupted: ['unerupted'],
+  partially_erupted: ['partially erupted'],
+  retained_primary: ['retained primary tooth', 'retained baby tooth'],
+  supernumerary: ['supernumerary', 'extra tooth'],
+  rotated: ['rotated', 'rotation'],
+  crowded: ['crowded', 'crowding'],
+  spaced: ['spacing', 'diastema'],
+  over_erupted: ['over erupted', 'overerupted'],
+  under_erupted: ['infraocclusion', 'under erupted'],
+  crossbite: ['crossbite', 'cross bite'],
+  ectopic: ['ectopic'],
+  inlay_onlay: ['inlay', 'onlay'],
+  temporary_restoration: ['temporary filling', 'temporary restoration'],
+  sealant: ['sealant', 'fissure sealant'],
+  veneer: ['veneer'],
+  temporary_crown: ['temporary crown'],
+  pontic: ['pontic', 'bridge tooth'],
+  denture_tooth: ['denture tooth'],
+  post: ['post'],
+  defective_restoration: ['defective filling', 'defective restoration', 'faulty filling'],
+  defective_crown: ['defective crown', 'faulty crown'],
+  root_canal_faulty: ['faulty root canal', 'failed root canal'],
+  broken_instrument: ['broken instrument', 'separated instrument', 'fractured instrument'],
 };
+
+/** Always sent as keyterms. The others fill what room the clinic's own catalog leaves. */
+const CORE_FINDINGS = [
+  'caries',
+  'restoration',
+  'fracture',
+  'root_canal_treated',
+  'impacted',
+  'mobility',
+] as const satisfies readonly SpokenFinding[];
 
 export const EN_DIAGNOSES: Record<Exclude<DiagnosisCode, 'other'>, string[]> = {
   caries_enamel: ['enamel caries'],
@@ -78,7 +150,8 @@ const EN_GENERAL = [
 const COMMON_WORDS = new Set([
   'sound', 'watch', 'missing', 'decay', 'bleeding', 'pull', 'extract', 'post', 'partial',
   'exam', 'check-up', 'checkup', 'cap', 'bridge', 'cleaning', 'x-ray', 'filling', 'crown',
-  'implant', 'erosion', 'facial',
+  'implant', 'erosion', 'facial', 'crack', 'worn', 'sensitive', 'rotated', 'rotation', 'crowded',
+  'spacing', 'crowding', 'recession',
 ]);
 
 export interface VocabularyProcedure {
@@ -103,13 +176,14 @@ export function buildKeyterms(
   forScoring = false
 ): string[] {
   const ordered = [
-    ...Object.values(EN_FINDINGS).flat(),
+    ...CORE_FINDINGS.flatMap((code) => EN_FINDINGS[code]),
     ...Object.values(EN_DIAGNOSES).flat(),
     ...Object.values(EN_SURFACES).flat(),
     ...Object.values(EN_SITES).flat(),
     ...EN_GENERAL,
     ...procedures.map((procedure) => spoken(procedure.name)),
     ...procedures.flatMap((procedure) => procedure.aliases),
+    ...Object.values(EN_FINDINGS).flat(),
   ];
   const seen = new Set<string>();
   const terms: string[] = [];

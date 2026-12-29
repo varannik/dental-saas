@@ -42,7 +42,7 @@ export function PatientHistorySection({
   onChanged: () => void;
 }) {
   return (
-    <section className="rounded-2xl border border-neutral-200 bg-white p-6">
+    <section className="card p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">{t.title}</h2>
         <label className="flex min-h-11 items-center gap-2 text-sm text-neutral-600">

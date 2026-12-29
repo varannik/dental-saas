@@ -1,9 +1,17 @@
 'use client';
 
-import { PERMANENT_TEETH, type ChartEntry } from '@dental/contracts';
+import {
+  byListOrder,
+  PERMANENT_TEETH,
+  type ChartEntry,
+  type ToothPosition,
+} from '@dental/contracts';
 import { useState } from 'react';
-import { describeTooth, STATE_COLORS, surfaceLayout, toothView, type Area } from '../lib/chart';
+import { describeTooth, surfaceLayout, toothView, type Area } from '../lib/chart';
+import { lookOf } from '../lib/finding-looks';
+import { treatmentFirst } from '../lib/teeth3d/appearance';
 import messages from '../messages/en.json';
+import { codeName } from './finding-select';
 import { ToothChart3D } from './tooth-chart-3d';
 
 /**
@@ -21,28 +29,19 @@ const AREAS: Record<Area, string> = {
   center: '20,20 36,20 36,36 20,36',
 };
 
-const TOOTH_LABELS: Record<string, string> = {
-  missing: 'X',
-  crown: 'Cr',
-  root_canal_treated: 'RCT',
-  implant: 'Imp',
-  impacted: 'Imc',
-  mobility: 'Mob',
-  fracture: 'Fx',
-  watch: 'W',
-};
-
-const codeName = (code: string) => t.codes[code as keyof typeof t.codes] ?? code;
-
 interface ToothChartProps {
   entries: ChartEntry[];
+  /** How teeth stand in the 3D model. */
+  positions?: ToothPosition[];
+  /** What to show first. */
+  first?: 'diagram' | 'model';
   selected?: string | null;
   onSelect?: (tooth: string) => void;
 }
 
 /** The chart as a diagram, or on a 3D model. Both show the same entries and selection. */
-export function ToothChart(props: ToothChartProps) {
-  const [mode, setMode] = useState<'diagram' | 'model'>('diagram');
+export function ToothChart({ first = 'diagram', ...props }: ToothChartProps) {
+  const [mode, setMode] = useState(first);
   return (
     <div className="flex flex-col gap-4">
       <div role="group" aria-label={t.model.show} className="flex gap-1">
@@ -52,8 +51,8 @@ export function ToothChart(props: ToothChartProps) {
             type="button"
             aria-pressed={mode === each}
             onClick={() => setMode(each)}
-            className={`h-10 rounded-lg px-4 text-sm font-medium ${
-              mode === each ? 'bg-sky-100 text-sky-900' : 'text-neutral-600 hover:bg-neutral-100'
+            className={`h-10 rounded-full px-5 text-sm font-medium ${
+              mode === each ? 'bg-brand-600 text-white' : 'bg-slate-100 hover:bg-brand-100'
             }`}
           >
             {t.model[each]}
@@ -74,7 +73,7 @@ function ToothDiagram({ entries, selected, onSelect }: ToothChartProps) {
       </div>
       <Arch teeth={PERMANENT_TEETH.upper} upper {...{ entries, selected, onSelect }} />
       <Arch teeth={PERMANENT_TEETH.lower} upper={false} {...{ entries, selected, onSelect }} />
-      <Legend />
+      <Legend entries={entries} />
     </div>
   );
 }
@@ -128,8 +127,9 @@ function Tooth({
 }) {
   const view = toothView(entries, tooth);
   const layout = surfaceLayout(tooth);
-  const missing = view.tooth === 'missing';
-  const label = view.tooth ? TOOTH_LABELS[view.tooth] : undefined;
+  const has = (state: string) => view.tooth.some((entry) => entry.state === state);
+  const missing = has('missing');
+  const [first, ...more] = view.tooth;
   const number = <span className="text-xs font-medium text-neutral-600">{tooth}</span>;
 
   return (
@@ -146,19 +146,20 @@ function Tooth({
       {upper && number}
       <svg width="44" height="44" viewBox="4 4 48 48" aria-hidden="true">
         {(Object.keys(AREAS) as Area[]).map((area) => {
-          const state = view.surfaces[layout[area]];
+          // A problem shows over the treatment on the same surface.
+          const state = treatmentFirst(view.surfaces[layout[area]] ?? []).at(-1)?.state;
           return (
             <polygon
               key={area}
               points={AREAS[area]}
-              fill={missing ? '#e5e5e5' : state ? (STATE_COLORS[state] ?? '#a3a3a3') : '#ffffff'}
+              fill={missing ? '#e5e5e5' : state ? lookOf(state).color : '#ffffff'}
               stroke="#737373"
               strokeWidth="1"
             />
           );
         })}
         {missing && <path d="M10 10 L46 46 M46 10 L10 46" stroke="#525252" strokeWidth="2.5" />}
-        {view.tooth === 'crown' && (
+        {has('crown') && (
           <rect
             x="6"
             y="6"
@@ -172,29 +173,29 @@ function Tooth({
         )}
       </svg>
       <span className="h-4 text-[11px] font-semibold leading-4 text-neutral-800">
-        {label && !missing ? label : ''}
+        {first && !missing
+          ? `${lookOf(first.state).short}${more.length ? ` +${more.length}` : ''}`
+          : ''}
       </span>
       {!upper && number}
     </button>
   );
 }
 
-function Legend() {
+/** What the colours and short names on this chart mean. */
+function Legend({ entries }: { entries: ChartEntry[] }) {
+  const states = [...new Set([...entries].sort(byListOrder).map((entry) => entry.state))];
   return (
     <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-600">
-      {Object.entries(STATE_COLORS).map(([state, color]) => (
+      {states.map((state) => (
         <li key={state} className="flex items-center gap-1.5">
-          <span className="inline-block size-3 rounded-sm" style={{ background: color }} />
-          {codeName(state)}
+          <span
+            className="inline-block size-3 rounded-sm"
+            style={{ background: lookOf(state).color }}
+          />
+          <span className="font-semibold">{lookOf(state).short}</span> {codeName(state)}
         </li>
       ))}
-      {Object.entries(TOOTH_LABELS)
-        .filter(([state]) => !(state in STATE_COLORS))
-        .map(([state, short]) => (
-          <li key={state}>
-            <span className="font-semibold">{short}</span> {codeName(state)}
-          </li>
-        ))}
     </ul>
   );
 }

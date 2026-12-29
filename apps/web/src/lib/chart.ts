@@ -1,4 +1,4 @@
-import { surfacesOf, type ChartEntry, type Surface } from '@dental/contracts';
+import { byListOrder, isGap, surfacesOf, type ChartEntry, type Surface } from '@dental/contracts';
 
 /**
  * Layout of the five-area tooth diagram, as clinicians draw it from the front: the patient's
@@ -24,29 +24,26 @@ export function surfaceLayout(tooth: string): Record<Area, Surface> {
 }
 
 export interface ToothView {
-  /** The whole-tooth state, such as missing or crown. */
-  tooth: string | null;
-  surfaces: Partial<Record<Surface, string>>;
+  /** What is recorded for the whole tooth, such as a crown and a root filling. */
+  tooth: ChartEntry[];
+  surfaces: Partial<Record<Surface, ChartEntry[]>>;
 }
 
-/** The chart entries of one tooth, split into its whole-tooth state and surface states. */
+/** The chart entries of one tooth, for the whole tooth and per surface, in the list's order. */
 export function toothView(entries: ChartEntry[], tooth: string): ToothView {
-  const view: ToothView = { tooth: null, surfaces: {} };
-  for (const entry of entries) {
-    if (entry.tooth !== tooth) continue;
-    if (entry.surface === null) view.tooth = entry.state;
-    else view.surfaces[entry.surface] = entry.state;
+  const own = entries.filter((entry) => entry.tooth === tooth).sort(byListOrder);
+  const view: ToothView = { tooth: own.filter((entry) => entry.surface === null), surfaces: {} };
+  // Charts from before several findings per tooth can hold old surfaces of a tooth that is gone.
+  if (view.tooth.some((entry) => isGap(entry.state))) return view;
+  for (const entry of own) {
+    if (entry.surface !== null) (view.surfaces[entry.surface] ??= []).push(entry);
   }
   return view;
 }
 
-/** Fill colours per surface state; the legend uses the same map. */
-export const STATE_COLORS: Record<string, string> = {
-  caries: '#dc2626',
-  restoration: '#2563eb',
-  fracture: '#ea580c',
-  watch: '#ca8a04',
-};
+/** What to call an entry: "other" is only known by its note. */
+export const entryName = (entry: ChartEntry, codeName: (code: string) => string): string =>
+  (entry.state === 'other' && entry.note) || codeName(entry.state);
 
 /** A short spoken-style summary of a tooth, used as its accessible name. */
 export function describeTooth(
@@ -54,10 +51,25 @@ export function describeTooth(
   view: ToothView,
   codeName: (code: string) => string
 ): string {
-  const parts = [`Tooth ${tooth}`];
-  if (view.tooth) parts.push(codeName(view.tooth));
-  for (const [surface, state] of Object.entries(view.surfaces)) {
-    parts.push(`${codeName(state)} ${surface}`);
+  return [
+    `Tooth ${tooth}`,
+    ...view.tooth.map((entry) => entryName(entry, codeName)),
+    ...Object.entries(view.surfaces).flatMap(([surface, found]) =>
+      found.map((entry) => `${entryName(entry, codeName)} ${surface}`)
+    ),
+  ].join(', ');
+}
+
+/** The recorded states with the teeth that have them, most teeth first. */
+export function statesOf(entries: ChartEntry[]): { state: string; teeth: string[] }[] {
+  const states = new Map<string, Set<string>>();
+  const missing = new Set(entries.filter((e) => e.state === 'missing').map((e) => e.tooth));
+  for (const { tooth, state } of entries) {
+    // Old surface findings of a tooth that is gone do not count.
+    if (missing.has(tooth) && state !== 'missing') continue;
+    states.set(state, (states.get(state) ?? new Set()).add(tooth));
   }
-  return parts.join(', ');
+  return [...states]
+    .map(([state, teeth]) => ({ state, teeth: [...teeth].sort() }))
+    .sort((a, b) => b.teeth.length - a.teeth.length || a.state.localeCompare(b.state));
 }

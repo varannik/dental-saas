@@ -4,6 +4,7 @@ import {
   imageAdd,
   imageRead,
   imageRemove,
+  imageReview,
   type ConsentRecord,
   type ConsentState,
   type ImageAdd,
@@ -13,9 +14,8 @@ import {
   type PatientImage,
 } from '@dental/contracts';
 import { uuidv7 } from '@dental/db';
-import type { PoolClient } from '../../platform/db.js';
-import { HttpProblem } from '../../platform/http-problem.js';
 import type { CommandBus, HandlerContext, HandlerOutcome } from '../commands/bus.js';
+import { activePatient, currentImage, refuse } from './guards.js';
 import {
   IMAGE_COLUMNS,
   readConsents,
@@ -27,29 +27,12 @@ import {
   type ReadingRow,
 } from './model.js';
 import type { XrayReaderChoice } from './readers/index.js';
+import { reviewImage } from './review.js';
 
-/** Consent, images and requests to an AI reader. None of them touches findings or the chart. */
-
-const refuse = (title: string) => new HttpProblem(422, 'domain_rule_violated', title);
-
-async function activePatient(client: PoolClient, patientId: string): Promise<void> {
-  const { rows } = await client.query<{ status: string }>(
-    'SELECT status FROM clinical.patients WHERE id = $1 FOR SHARE',
-    [patientId]
-  );
-  if (!rows[0]) throw new HttpProblem(404, 'not_found', 'Patient not found.');
-  if (rows[0].status !== 'active') throw refuse('The patient is archived. Restore them first.');
-}
-
-async function currentImage(client: PoolClient, imageId: string): Promise<ImageRow> {
-  const { rows } = await client.query<ImageRow>(
-    `SELECT ${IMAGE_COLUMNS} FROM clinical.images
-     WHERE id = $1 AND removed_at IS NULL FOR UPDATE`,
-    [imageId]
-  );
-  if (!rows[0]) throw new HttpProblem(404, 'not_found', 'Image not found.');
-  return rows[0];
-}
+/**
+ * Consent, images and requests to an AI reader. None of these touches findings or the chart;
+ * only the dentist's review does (review.ts).
+ */
 
 async function recordConsent(
   { client, actor }: HandlerContext,
@@ -185,6 +168,11 @@ function requestReading(choice: XrayReaderChoice) {
           : 'This image is already being read.'
       );
     }
+    const reviewed = await client.query(
+      'SELECT 1 FROM clinical.image_reviews WHERE image_id = $1',
+      [image.id]
+    );
+    if (reviewed.rowCount) throw refuse('This X-ray is already reviewed.');
     const { rows } = await client.query<ReadingRow>(
       `INSERT INTO clinical.image_readings
          (id, clinic_id, image_id, copy_sha256, copy_width, copy_height, requested_by, reader)
@@ -222,4 +210,5 @@ export function registerImagingCommands(bus: CommandBus, choice: XrayReaderChoic
   bus.register(imageAdd, addImage);
   bus.register(imageRemove, removeImage);
   bus.register(imageRead, requestReading(choice));
+  bus.register(imageReview, reviewImage);
 }

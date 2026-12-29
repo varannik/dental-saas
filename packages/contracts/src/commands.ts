@@ -3,17 +3,23 @@ import {
   AMENDMENT_ACTIONS,
   DIAGNOSIS_CERTAINTY,
   DIAGNOSIS_CODES,
-  FINDING_CODES,
-  FINDINGS,
   isValidFdi,
   NOTE_TYPES,
   PERIO_SITES,
   SURFACES,
   surfacesOf,
-  type FindingCode,
+  type Surface,
 } from './chart.js';
+import { FINDING_CODES, FINDINGS, findingsConflict, isGap, type FindingCode } from './findings.js';
 import { ALLERGY_SEVERITIES, HISTORY_END_REASONS, HISTORY_KINDS } from './history.js';
-import { CONSENT_PURPOSES, IMAGE_KINDS, IMAGE_LIMITS, IMAGE_TYPES } from './imaging.js';
+import {
+  CONSENT_PURPOSES,
+  IMAGE_KINDS,
+  IMAGE_LIMITS,
+  IMAGE_TYPES,
+  MAX_TIP,
+  TOOTH_LEVELS,
+} from './imaging.js';
 import { PATIENT_SEX } from './patients.js';
 import type { PermissionKey } from './permissions.js';
 
@@ -283,6 +289,32 @@ export const sessionComplete = defineCommand({
 
 export type SessionComplete = z.infer<typeof sessionComplete.payload>;
 
+/** Why a finding does not fit its tooth or surfaces, or null. The screens use it too. */
+export function findingProblem(finding: {
+  tooth: string;
+  code: FindingCode;
+  surfaces?: readonly Surface[];
+  note?: string;
+  /** It says that something is no longer there. */
+  ended?: true;
+}): string | null {
+  const { scope } = FINDINGS[finding.code];
+  const { surfaces } = finding;
+  if (finding.ended && finding.code === 'sound') return 'Say what is no longer there.';
+  if (finding.code === 'other' && !finding.ended && !finding.note?.trim()) {
+    return 'Say what it is in the note.';
+  }
+  if (scope === 'surface' && !surfaces?.length) return 'Choose the surfaces.';
+  if (scope === 'tooth' && surfaces) return 'This finding applies to the whole tooth.';
+  if (surfaces && isValidFdi(finding.tooth)) {
+    const allowed = surfacesOf(finding.tooth);
+    const wrong = surfaces.filter((surface) => !allowed.includes(surface));
+    if (wrong.length > 0) return `Tooth ${finding.tooth} has no ${wrong.join(', ')} surface.`;
+    if (new Set(surfaces).size !== surfaces.length) return 'Repeated surface.';
+  }
+  return null;
+}
+
 export const findingAdd = defineCommand({
   type: 'finding.add',
   description: 'Record an examination finding on a tooth or some of its surfaces.',
@@ -298,40 +330,15 @@ export const findingAdd = defineCommand({
       /** For example a mobility grade or a restoration material. */
       value: z.string().trim().min(1).max(50).optional(),
       note: z.string().trim().min(1).max(500).optional(),
+      /** The finding is no longer there: it leaves the chart and stays in the history. */
+      ended: z.literal(true).optional(),
       /** An earlier finding on the same place that this one corrects. */
       supersedesId: z.string().uuid().optional(),
     })
     .strict()
     .superRefine((payload, context) => {
-      const scope = FINDINGS[payload.code].scope;
-      if (scope === 'surface' && !payload.surfaces) {
-        context.addIssue({
-          code: 'custom',
-          path: ['surfaces'],
-          message: 'Choose the surfaces.',
-        });
-      }
-      if (scope === 'tooth' && payload.surfaces) {
-        context.addIssue({
-          code: 'custom',
-          path: ['surfaces'],
-          message: 'This finding applies to the whole tooth.',
-        });
-      }
-      if (payload.surfaces && isValidFdi(payload.tooth)) {
-        const allowed = surfacesOf(payload.tooth);
-        const wrong = payload.surfaces.filter((surface) => !allowed.includes(surface));
-        if (wrong.length > 0) {
-          context.addIssue({
-            code: 'custom',
-            path: ['surfaces'],
-            message: `Tooth ${payload.tooth} has no ${wrong.join(', ')} surface.`,
-          });
-        }
-        if (new Set(payload.surfaces).size !== payload.surfaces.length) {
-          context.addIssue({ code: 'custom', path: ['surfaces'], message: 'Repeated surface.' });
-        }
-      }
+      const message = findingProblem(payload);
+      if (message) context.addIssue({ code: 'custom', path: ['surfaces'], message });
     }),
 });
 
@@ -728,6 +735,90 @@ export const imageRead = defineCommand({
 
 export type ImageRead = z.infer<typeof imageRead.payload>;
 
+/** A line that keeps, changes or refuses the AI's draft, or adds to it. */
+const reviewLine = {
+  /** Leave out for one the dentist adds. */
+  suggestionId: z.string().uuid().optional(),
+  /** Whether a kept line was approved or corrected follows from comparing it with the draft. */
+  rejected: z.literal(true).optional(),
+  tooth,
+};
+
+export const imageReview = defineCommand({
+  type: 'image.review',
+  description: "Finish the 3D model of an X-ray: the dentist's findings and tooth positions.",
+  // Dentists only, like confirming a diagnosis.
+  permission: 'diagnosis.write',
+  risk: 'R3',
+  payload: z
+    .object({
+      imageId: z.string().uuid(),
+      /** The draft that was reviewed; left out when there was none. */
+      readingId: z.string().uuid().optional(),
+      findings: z
+        .array(
+          z
+            .object({
+              ...reviewLine,
+              code: z.enum(FINDING_CODES as [FindingCode, ...FindingCode[]]),
+              surfaces: z.array(z.enum(SURFACES)).min(1).max(5).optional(),
+              note: z.string().trim().min(1).max(300).optional(),
+            })
+            .strict()
+        )
+        .max(200),
+      positions: z
+        .array(
+          z
+            .object({
+              ...reviewLine,
+              tip: z.number().int().min(-MAX_TIP).max(MAX_TIP),
+              level: z.enum(TOOTH_LEVELS),
+            })
+            .strict()
+        )
+        .max(52),
+      /** The dentist looked at every tooth, not only at what the AI pointed out. */
+      wholeMouthChecked: z.literal(true),
+    })
+    .strict()
+    .superRefine((payload, context) => {
+      const issue = (list: string, index: number, message: string) =>
+        context.addIssue({ code: 'custom', path: [list, index], message });
+      const kept = payload.findings.filter((each) => !each.rejected);
+      const seen = new Set<string>();
+      payload.findings.forEach((each, index) => {
+        if (each.rejected) {
+          if (!each.suggestionId) issue('findings', index, 'Only a suggestion can be rejected.');
+          return;
+        }
+        const problem = findingProblem(each);
+        if (problem) issue('findings', index, `Tooth ${each.tooth}: ${problem}`);
+        const key = `${each.tooth} ${each.code}`;
+        if (seen.has(key)) issue('findings', index, `Tooth ${each.tooth}: listed twice.`);
+        seen.add(key);
+        if (each.code === 'sound') issue('findings', index, 'A review lists only findings.');
+        if (kept.some((other) => other.tooth === each.tooth && findingsConflict(each, other))) {
+          issue('findings', index, `Tooth ${each.tooth}: these findings cannot both be true.`);
+        }
+      });
+      const placed = new Set<string>();
+      payload.positions.forEach((each, index) => {
+        if (each.rejected) {
+          if (!each.suggestionId) issue('positions', index, 'Only a suggestion can be rejected.');
+          return;
+        }
+        if (placed.has(each.tooth)) issue('positions', index, `Tooth ${each.tooth}: placed twice.`);
+        placed.add(each.tooth);
+        if (kept.some((other) => other.tooth === each.tooth && isGap(other.code))) {
+          issue('positions', index, `Tooth ${each.tooth}: a missing tooth has no position.`);
+        }
+      });
+    }),
+});
+
+export type ImageReviewCommand = z.infer<typeof imageReview.payload>;
+
 /** Keyed by type; a test checks every key matches its definition's type. */
 export const COMMANDS = {
   'clinic.onboard': clinicOnboard,
@@ -761,6 +852,7 @@ export const COMMANDS = {
   'image.add': imageAdd,
   'image.remove': imageRemove,
   'image.read': imageRead,
+  'image.review': imageReview,
 } as const satisfies Record<string, CommandDefinition>;
 
 export type CommandType = keyof typeof COMMANDS;

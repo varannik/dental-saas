@@ -120,7 +120,7 @@ function RegisterPatient() {
         </section>
       ) : (
         <form
-          className="flex flex-col gap-6 rounded-2xl border border-neutral-200 bg-white p-6"
+          className="flex flex-col gap-6 card p-6"
           onSubmit={(event: FormEvent) => {
             event.preventDefault();
             void register(false);

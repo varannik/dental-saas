@@ -7,7 +7,7 @@ import { fakeJpeg, fakePng } from '../../testing/images.js';
 import { hasMetadata, inspectImage, sha256Of } from './image-file.js';
 import { ClaudeXrayReader, INSTRUCTIONS } from './readers/claude.js';
 import { readerFromConfig } from './readers/index.js';
-import { checkAnswer, ReaderFailure } from './readers/types.js';
+import { checkAnswer, ReaderFailure, type ReadingInput } from './readers/types.js';
 import { FileImageStore } from './store.js';
 
 describe('inspectImage', () => {
@@ -96,7 +96,11 @@ describe('checkAnswer', () => {
   };
 
   it('turns pixels into shares of the image', () => {
-    const { suggestions } = checkAnswer({ quality: 'good', suggestions: [suggestion] }, 1000, 500);
+    const { suggestions } = checkAnswer(
+      { quality: 'good', suggestions: [suggestion], positions: [] },
+      1000,
+      500
+    );
     const box = suggestions[0]!.box!;
     expect(box.x).toBeCloseTo(0.1);
     expect(box.y).toBeCloseTo(0.1);
@@ -115,6 +119,7 @@ describe('checkAnswer', () => {
           { ...suggestion, tooth: '21', box: { left: -5, top: 10, right: 2000, bottom: 20 } },
           { ...suggestion, tooth: '22', box: { left: 50, top: 50, right: 50, bottom: 60 } },
         ],
+        positions: [],
       },
       1000,
       500
@@ -125,13 +130,48 @@ describe('checkAnswer', () => {
     expect(result.dropped).toBe(2);
   });
 
+  it('keeps only positions that say something about a tooth that is there', () => {
+    const place = (tooth: string, tip: number, level = 'in_line') => ({
+      tooth,
+      tip,
+      level,
+      certainty: 'medium',
+    });
+    const { positions, dropped } = checkAnswer(
+      {
+        quality: 'good',
+        suggestions: [{ ...suggestion, tooth: '25', code: 'missing' }],
+        positions: [
+          place('26', 20.4),
+          place('26', 5),
+          place('48', 200, 'buried'),
+          place('11', 0),
+          place('25', 10),
+          place('19', 10),
+        ],
+      },
+      1000,
+      500
+    );
+    expect(positions.map(({ tooth, tip, level }) => [tooth, tip, level])).toEqual([
+      ['26', 20, 'in_line'],
+      ['48', 90, 'buried'],
+    ]);
+    expect(dropped).toBe(4);
+  });
+
   it('keeps nothing from an unusable image and refuses other shapes', () => {
     expect(
-      checkAnswer({ quality: 'unusable', suggestions: [suggestion] }, 1000, 500).suggestions
+      checkAnswer({ quality: 'unusable', suggestions: [suggestion], positions: [] }, 1000, 500)
+        .suggestions
     ).toEqual([]);
     expect(() => checkAnswer({ teeth: [] }, 1000, 500)).toThrow(ReaderFailure);
     expect(() =>
-      checkAnswer({ quality: 'good', suggestions: [{ ...suggestion, code: 'sound' }] }, 10, 10)
+      checkAnswer(
+        { quality: 'good', suggestions: [{ ...suggestion, code: 'sound' }], positions: [] },
+        10,
+        10
+      )
     ).toThrow(ReaderFailure);
   });
 });
@@ -152,8 +192,14 @@ describe('readerFromConfig', () => {
 });
 
 describe('ClaudeXrayReader', () => {
-  const copy = { jpeg: fakeJpeg(2000, 1000), width: 2000, height: 1000 };
-  const answering = (status: number, body: unknown) => {
+  const copy = {
+    jpeg: fakeJpeg(2000, 1000),
+    width: 2000,
+    height: 1000,
+    examples: [],
+    lessons: [],
+  };
+  const answering = (status: number, body: unknown, input: ReadingInput = copy) => {
     const requests: { headers: Headers; body: Record<string, unknown> }[] = [];
     const reader = new ClaudeXrayReader({
       apiKey: 'test-key',
@@ -169,7 +215,7 @@ describe('ClaudeXrayReader', () => {
         });
       },
     });
-    return { requests, read: () => reader.read(copy, new AbortController().signal) };
+    return { requests, read: () => reader.read(input, new AbortController().signal) };
   };
   const message = (text: string, stop = 'end_turn') => ({
     id: 'msg_1',
@@ -184,7 +230,7 @@ describe('ClaudeXrayReader', () => {
     stop_sequence: null,
     usage: { input_tokens: 4300, output_tokens: 900 },
   });
-  const answer = { quality: 'good', suggestions: [] };
+  const answer = { quality: 'good', suggestions: [], positions: [] };
 
   it('sends the copy and nothing about the patient, and asks for the fixed shape', async () => {
     const { requests, read } = answering(200, message(JSON.stringify(answer)));
@@ -218,6 +264,33 @@ describe('ClaudeXrayReader', () => {
     // Rejected by this model.
     for (const key of ['temperature', 'tool_choice', 'thinking'])
       expect(body).not.toHaveProperty(key);
+  });
+
+  it('puts checked X-rays in front as worked examples, and counts at the end', async () => {
+    const example = { jpeg: fakeJpeg(1500, 700), width: 1500, height: 700 };
+    const taught = {
+      quality: 'good' as const,
+      suggestions: [
+        { tooth: '16', code: 'crown' as const, certainty: 'high' as const, box: null, note: null },
+      ],
+      positions: [],
+    };
+    const { requests, read } = answering(200, message(JSON.stringify(answer)), {
+      ...copy,
+      examples: [{ ...example, answer: taught }],
+      lessons: [{ code: 'caries', approved: 2, corrected: 1, rejected: 4, added: 0 }],
+    });
+    await read();
+    const { messages } = requests[0]!.body as {
+      messages: { role: string; content: string | { type: string; text?: string }[] }[];
+    };
+    expect(messages.map((each) => each.role)).toEqual(['user', 'assistant', 'user']);
+    expect(JSON.stringify(messages[0])).toContain(example.jpeg.toString('base64'));
+    expect(JSON.parse(messages[1]!.content as string)).toEqual(taught);
+    expect(JSON.stringify(messages[2])).toContain(copy.jpeg.toString('base64'));
+    expect(JSON.stringify(messages[2])).toContain(
+      'caries: 2 kept, 1 corrected, 4 rejected, 0 missed'
+    );
   });
 
   it.each([

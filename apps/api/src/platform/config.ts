@@ -45,6 +45,8 @@ const configSchema = z
     XRAY_READER: z.enum(XRAY_READER_IDS).default('claude'),
     /** Opus 5.5 also works under zero data retention, which the specification asks for. */
     XRAY_MODEL: z.string().min(1).default('claude-opus-5-5'),
+    /** Earlier X-rays, checked by a dentist, that go along as examples. Each adds to the cost. */
+    XRAY_EXAMPLES: z.coerce.number().int().min(0).max(5).default(2),
     // Object storage and the clinic graph are not used yet, so their settings are optional.
     S3_ENDPOINT: z.string().url().optional(),
     S3_REGION: z.string().min(1).default('us-east-1'),

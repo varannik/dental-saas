@@ -24,10 +24,22 @@ export interface RecentPatient extends PatientListing {
   lastOpenedAt: string;
 }
 
+/** An X-ray whose 3D model a dentist has not finished yet. */
+export interface WaitingXray {
+  imageId: string;
+  patient: PatientListing;
+  uploadedAt: string;
+  /** The AI's draft: none was asked for, it is on its way, it is there, or it failed. */
+  draft: 'none' | 'waiting' | 'ready' | 'failed';
+}
+
 /** GET /v1/dashboard. Open sessions need session.read and are empty without it. */
 export interface DashboardResponse {
   openSessions: OpenSessionListing[];
   recentPatients: RecentPatient[];
+  /** Oldest first. Empty without session.read. */
+  waitingXrays: WaitingXray[];
+  counts: { patients: number; openSessions: number; waitingXrays: number; models: number };
 }
 
 /** One executed command of the signed-in user, for the activity rail. */

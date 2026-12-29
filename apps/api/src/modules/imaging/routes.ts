@@ -3,8 +3,9 @@ import {
   imageAdd,
   imageRead,
   imageRemove,
+  imageReview,
   IMAGE_LIMITS,
-  type ImageSuggestion,
+  type LearningOverview,
   type PatientImages,
 } from '@dental/contracts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -17,15 +18,15 @@ import type { CommandBus, CommandOutcome } from '../commands/bus.js';
 import { actorFrom, idempotencyKey, sendOutcome } from '../commands/http.js';
 import type { TokenService } from '../identity/tokens.js';
 import { hasMetadata, inspectImage, sha256Of } from './image-file.js';
+import { readLearning } from './learning.js';
 import {
   IMAGE_COLUMNS,
   readConsents,
   readerStatus,
-  READING_COLUMNS,
+  readReadings,
+  readReviews,
   toImage,
-  toReading,
   type ImageRow,
-  type ReadingRow,
 } from './model.js';
 import type { XrayReaderChoice } from './readers/index.js';
 import type { ImageRef, ImageStore } from './store.js';
@@ -42,6 +43,7 @@ const uploadParams = z.object({ id: uuid, imageId: uuid });
 const uploadQuery = z.object({ takenOn: z.iso.date().optional() });
 const consentBody = z.object({ purpose: z.string(), granted: z.boolean() });
 const removeBody = z.object({ reason: z.string() });
+const reviewBody = z.record(z.string(), z.unknown());
 const readQuery = z.object({ detailsHidden: z.literal('true') });
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -73,6 +75,7 @@ export async function registerImagingRoutes(
     tokens: TokenService;
     store: ImageStore;
     choice: XrayReaderChoice;
+    examplesPerReading: number;
     onReadingRequested: () => void;
   }
 ) {
@@ -130,48 +133,17 @@ export async function registerImagingRoutes(
            WHERE patient_id = $1 AND removed_at IS NULL ORDER BY uploaded_at DESC, id DESC`,
           [id]
         );
-        const readings = await client.query<ReadingRow>(
-          `SELECT DISTINCT ON (image_id) ${READING_COLUMNS} FROM clinical.image_readings
-           WHERE image_id = ANY($1) ORDER BY image_id, requested_at DESC, id DESC`,
-          [images.rows.map((row) => row.id)]
-        );
-        const suggestions = await client.query<
-          Omit<ImageSuggestion, 'box'> & {
-            reading_id: string;
-            box_x: number | null;
-            box_y: number | null;
-            box_width: number | null;
-            box_height: number | null;
-          }
-        >(
-          `SELECT id, reading_id, tooth, code, certainty, box_x, box_y, box_width, box_height, note
-           FROM clinical.image_suggestions WHERE reading_id = ANY($1) ORDER BY tooth, code`,
-          [readings.rows.map((row) => row.id)]
-        );
-        const suggestionsOf = (readingId: string): ImageSuggestion[] =>
-          suggestions.rows
-            .filter((row) => row.reading_id === readingId)
-            .map(({ id, tooth, code, certainty, note, ...box }) => ({
-              id,
-              tooth,
-              code,
-              certainty,
-              box:
-                box.box_x === null
-                  ? null
-                  : {
-                      x: box.box_x,
-                      y: box.box_y!,
-                      width: box.box_width!,
-                      height: box.box_height!,
-                    },
-              note,
-            }));
+        const ids = images.rows.map((row) => row.id);
+        const readings = await readReadings(client, ids);
+        const reviews = await readReviews(client, ids);
         return {
-          images: images.rows.map((row) => {
-            const reading = readings.rows.find((each) => each.image_id === row.id);
-            return toImage(row, reading ? toReading(reading, suggestionsOf(reading.id)) : null);
-          }),
+          images: images.rows.map((row) =>
+            toImage(
+              row,
+              readings.find((each) => each.imageId === row.id)?.reading,
+              reviews.find((each) => each.imageId === row.id)
+            )
+          ),
           consents: await readConsents(client, id),
           reader: await readerStatus(client, auth.clinicId, choice),
         };
@@ -296,6 +268,29 @@ export async function registerImagingRoutes(
         reply.status(202);
         return sendOutcome(reply, outcome);
       }
+    );
+
+    /** The dentist's finished 3D model. The body is the command without the image's id. */
+    app.post('/v1/images/:id/review', { preHandler: signedIn }, async (request, reply) => {
+      const { id } = parse(patientParams, request.params);
+      const outcome = await bus.execute(
+        {
+          type: imageReview.type,
+          payload: { ...parse(reviewBody, request.body), imageId: id },
+          idempotencyKey: idempotencyKey(request),
+          source: 'gui',
+        },
+        actorFrom(request)
+      );
+      reply.status(201);
+      return sendOutcome(reply, outcome);
+    });
+
+    /** Counts only; no patient appears in it. */
+    app.get('/v1/learning', { preHandler: canRead }, (request): Promise<LearningOverview> =>
+      withClinic(pool, request.auth!.clinicId, (client) =>
+        readLearning(client, options.examplesPerReading)
+      )
     );
 
     app.post('/v1/images/:id/remove', { preHandler: signedIn }, async (request, reply) => {

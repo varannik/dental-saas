@@ -60,6 +60,8 @@ The evidence collection is rebuilt on the server, so it does not need copying.
 - `claude` sends a copy without patient details to Anthropic. It needs `ANTHROPIC_API_KEY`. The default model, `XRAY_MODEL=claude-opus-5-5`, can be used under a zero data retention agreement; `claude-opus-5-6` needs 30-day retention.
 - `manual` sends nothing. Dentists record findings themselves.
 
+`XRAY_EXAMPLES` (0 to 5, normally 2) sets how many earlier X-rays, corrected by a dentist, go along as examples. More examples cost more for each reading; `0` turns this off. Only X-rays whose patients agreed to both AI uses are sent.
+
 A clinic also needs a regulatory profile that allows external AI. The `standard` profile does not, until a legal review says so.
 
 ## Daily work

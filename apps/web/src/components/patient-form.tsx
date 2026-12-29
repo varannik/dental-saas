@@ -10,11 +10,11 @@ import type { PatientForm } from '../lib/patients';
 const t = messages.patients;
 
 export const inputClass =
-  'h-12 w-full rounded-lg border border-neutral-300 bg-white px-3 text-lg outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 aria-[invalid=true]:border-red-600';
+  'h-12 w-full rounded-xl border border-neutral-300 bg-white px-3 text-base outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 aria-[invalid=true]:border-red-600';
 export const primaryButton =
-  'h-12 rounded-lg bg-neutral-900 px-5 text-lg font-semibold text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-400';
+  'h-12 rounded-full bg-brand-600 px-6 text-base font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-neutral-400';
 export const secondaryButton =
-  'h-12 rounded-lg border border-neutral-300 bg-white px-5 font-medium hover:bg-neutral-50 disabled:opacity-50';
+  'h-12 rounded-full border border-neutral-300 bg-white px-5 font-medium hover:bg-neutral-50 disabled:opacity-50';
 
 export function PatientFormFields({
   form,

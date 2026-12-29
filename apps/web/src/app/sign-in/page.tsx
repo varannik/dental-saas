@@ -13,7 +13,7 @@ const t = messages.auth;
 const inputClass =
   'h-12 w-full rounded-lg border border-neutral-300 px-3 text-lg outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10';
 const buttonClass =
-  'h-12 w-full rounded-lg bg-neutral-900 px-4 text-lg font-semibold text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-400';
+  'h-12 w-full rounded-lg bg-brand-600 px-4 text-lg font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-neutral-400';
 
 export default function SignInPage() {
   const router = useRouter();
@@ -25,7 +25,7 @@ export default function SignInPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (state.status === 'signed_in') router.replace('/');
+    if (state.status === 'signed_in') router.replace('/dashboard');
   }, [router, state.status]);
 
   useEffect(() => {
@@ -62,8 +62,8 @@ export default function SignInPage() {
   }, [step.step]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-8 shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
+      <div className="w-full max-w-md card p-8">
         <p className="mb-6 text-sm font-medium uppercase tracking-wide text-neutral-500">
           {messages.app.name}
         </p>

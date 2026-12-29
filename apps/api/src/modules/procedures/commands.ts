@@ -1,5 +1,6 @@
 import {
   AMENDMENT_ACTIONS,
+  FINDINGS,
   procedureCancel,
   procedureComplete,
   procedureStart,
@@ -34,7 +35,11 @@ const CHART_RESULT: Record<string, FindingCode> = {
   composite_filling: 'restoration',
   amalgam_filling: 'restoration',
   glass_ionomer_filling: 'restoration',
-  inlay_onlay: 'restoration',
+  inlay_onlay: 'inlay_onlay',
+  fissure_sealant: 'sealant',
+  veneer: 'veneer',
+  post_and_core: 'post',
+  bridge_pontic: 'pontic',
   crown: 'crown',
   implant_crown: 'crown',
   root_canal_anterior: 'root_canal_treated',
@@ -318,7 +323,7 @@ function finisher(to: 'completed' | 'cancelled', type: string) {
       const result = CHART_RESULT[current.procedure_code];
       if (result && current.tooth) {
         const places: (string | null)[] =
-          current.surfaces.length && result === 'restoration' ? current.surfaces : [null];
+          current.surfaces.length && FINDINGS[result].scope !== 'tooth' ? current.surfaces : [null];
         for (const surface of places) {
           const findingId = uuidv7();
           await client.query(

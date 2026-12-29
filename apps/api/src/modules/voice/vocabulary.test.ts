@@ -12,7 +12,9 @@ import {
 
 describe('vocabulary', () => {
   it('has a spoken name for every finding, diagnosis, surface and site', () => {
-    expect(Object.keys(EN_FINDINGS).sort()).toEqual([...FINDING_CODES].sort());
+    expect(Object.keys(EN_FINDINGS).sort()).toEqual(
+      FINDING_CODES.filter((code) => code !== 'other').sort()
+    );
     expect(Object.keys(EN_DIAGNOSES).sort()).toEqual(
       DIAGNOSIS_CODES.filter((code) => code !== 'other').sort()
     );

@@ -1,5 +1,38 @@
 @import 'tailwindcss';
 
+@theme {
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dbe7ff;
+  --color-brand-200: #b8d0ff;
+  --color-brand-500: #2f74f5;
+  --color-brand-600: #0b57e3;
+  --color-brand-700: #0846bd;
+  --color-brand-900: #0a2566;
+  --color-brand-950: #071a48;
+  --color-glow: #37d2f5;
+  --color-canvas: #eaeef8;
+}
+
+@utility card {
+  border-radius: 1.5rem;
+  background-color: #fff;
+  box-shadow:
+    0 1px 2px rgb(10 37 102 / 0.05),
+    0 10px 28px -18px rgb(10 37 102 / 0.28);
+}
+
+/* The deep blue of an X-ray viewer, for what comes from the AI or leads the page. */
+@utility panel-deep {
+  border-radius: 1.5rem;
+  background-image: linear-gradient(120deg, var(--color-brand-950), #0b3f8f 70%, #11608f);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
 /* The drawn Lumina (assistant-avatar.tsx): an iridescent glass orb like the 3D one. */
 .lumina-orb {
   background:
@@ -10,4 +43,43 @@
   box-shadow:
     0 0 0 3px rgb(110 150 255 / 0.35),
     0 0 10px rgb(110 150 255 / 0.45);
+}
+
+/* A label in the 3D model. The scene moves it and sets --point and --stem (scene.ts). */
+.tooth-callout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: #fff;
+  padding: 0.3rem 0.9rem 0.3rem 0.3rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--color-brand-700);
+  filter: drop-shadow(0 4px 10px rgb(10 37 102 / 0.18));
+}
+.tooth-callout > :first-child {
+  color: #1e293b;
+}
+.tooth-callout::after {
+  content: '';
+  position: absolute;
+  left: clamp(14px, var(--point, 50%), calc(100% - 14px));
+  width: 16px;
+  height: var(--stem, 10px);
+  margin-left: -8px;
+  background: #fff;
+}
+.tooth-callout[data-side='above']::after {
+  top: calc(100% - 1px);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.tooth-callout[data-side='below']::after {
+  bottom: calc(100% - 1px);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }

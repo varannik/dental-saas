@@ -1,4 +1,5 @@
-import type { FindingCode } from './chart.js';
+import type { Surface } from './chart.js';
+import type { FindingCode } from './findings.js';
 
 /**
  * X-ray images and what an AI suggests about them (ADR 0011). A suggestion is never a finding:
@@ -33,11 +34,19 @@ export interface ConsentState {
 export const XRAY_FINDING_CODES = [
   'missing',
   'impacted',
+  'unerupted',
+  'retained_root',
+  'supernumerary',
   'implant',
   'crown',
+  'pontic',
   'root_canal_treated',
+  'post',
   'restoration',
   'caries',
+  'periapical_lesion',
+  'bone_loss',
+  'bone_lesion',
   'watch',
 ] as const satisfies readonly FindingCode[];
 export type XrayFindingCode = (typeof XRAY_FINDING_CODES)[number];
@@ -77,6 +86,64 @@ export interface ImageSuggestion {
   note: string | null;
 }
 
+/** How high a tooth stands next to its neighbours. */
+export const TOOTH_LEVELS = ['above', 'in_line', 'below', 'buried'] as const;
+export type ToothLevel = (typeof TOOTH_LEVELS)[number];
+
+/** Degrees either way. */
+export const MAX_TIP = 90;
+
+/**
+ * How a tooth stands in the 3D model. Read by eye from a flat image, so it is a rough picture
+ * and never a measurement. A tooth without one stands straight and in line.
+ */
+export interface ToothPosition {
+  tooth: string;
+  /** Degrees. Positive when the crown leans towards the midline. */
+  tip: number;
+  level: ToothLevel;
+}
+
+export interface PositionSuggestion extends ToothPosition {
+  id: string;
+  certainty: Certainty;
+}
+
+/** What the dentist did with a line of the AI's draft. */
+export const REVIEW_DECISIONS = ['approved', 'corrected', 'rejected', 'added'] as const;
+export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
+
+export interface ReviewedFinding {
+  id: string;
+  decision: ReviewDecision;
+  tooth: string;
+  /** A dentist can record anything, also what no X-ray shows. */
+  code: FindingCode;
+  surfaces: Surface[];
+  note: string | null;
+  /** What the AI had drafted; null for one the dentist added. */
+  suggested: { tooth: string; code: XrayFindingCode } | null;
+}
+
+export interface ReviewedPosition extends ToothPosition {
+  id: string;
+  decision: ReviewDecision;
+  suggested: ToothPosition | null;
+}
+
+/** The finished 3D model of one X-ray, with every change to the AI's draft. */
+export interface ImageReview {
+  id: string;
+  imageId: string;
+  readingId: string | null;
+  /** The visit that holds its findings. */
+  sessionId: string | null;
+  reviewedAt: string;
+  reviewedBy: string | null;
+  findings: ReviewedFinding[];
+  positions: ReviewedPosition[];
+}
+
 export interface ImageReading {
   id: string;
   status: ReadingStatus;
@@ -88,6 +155,7 @@ export interface ImageReading {
   requestedAt: string;
   finishedAt: string | null;
   suggestions: ImageSuggestion[];
+  positions: PositionSuggestion[];
 }
 
 export interface PatientImage {
@@ -102,6 +170,8 @@ export interface PatientImage {
   uploadedBy: string | null;
   /** The latest reading. */
   reading: ImageReading | null;
+  /** Set once a dentist has finished the 3D model. */
+  review: ImageReview | null;
 }
 
 export interface XrayReaderStatus {
@@ -116,6 +186,29 @@ export interface PatientImages {
   images: PatientImage[];
   consents: Record<ConsentPurpose, ConsentState | null>;
   reader: XrayReaderStatus;
+}
+
+/** Counts of what dentists did with the AI's drafts, per kind of finding. */
+export interface LearningCount {
+  code: XrayFindingCode;
+  approved: number;
+  corrected: number;
+  rejected: number;
+  /** Found by the dentist, missed by the AI. */
+  added: number;
+}
+
+/** GET /v1/learning */
+export interface LearningOverview {
+  /** Finished reviews in this clinic. */
+  reviews: number;
+  /** Reviews that may be sent along as examples: consent is still there and a copy exists. */
+  examples: number;
+  /** How many examples go with one reading. */
+  examplesPerReading: number;
+  findings: LearningCount[];
+  /** Lines the dentist kept unchanged, out of all the AI drafted. */
+  agreement: Record<'withExamples' | 'withoutExamples', { kept: number; drafted: number }>;
 }
 
 /** The largest image Claude 4.7 and later read without shrinking it. */

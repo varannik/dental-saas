@@ -2,10 +2,9 @@ import {
   ALLERGY_SEVERITIES,
   type AllergySeverity,
   type DiagnosisCode,
-  type FindingCode,
   type HistoryKind,
 } from '@dental/contracts';
-import { EN_DIAGNOSES, EN_FINDINGS } from '../vocabulary.js';
+import { EN_DIAGNOSES, EN_FINDINGS, type SpokenFinding } from '../vocabulary.js';
 import { tokens } from './numbers.js';
 
 /**
@@ -14,11 +13,10 @@ import { tokens } from './numbers.js';
  * "irreversible pulpitis" is never read as "reversible pulpitis".
  */
 
-const EXTRA_FINDINGS: Record<string, FindingCode> = {
+const EXTRA_FINDINGS: Record<string, SpokenFinding> = {
   cavity: 'caries',
   filling: 'restoration',
-  crack: 'fracture',
-  cracked: 'fracture',
+  cracked: 'crack',
   rct: 'root_canal_treated',
   'root filled': 'root_canal_treated',
   mobile: 'mobility',
@@ -34,12 +32,12 @@ function longestMatch<Code extends string>(text: string, names: [string, Code][]
   return hit ? hit[1] : null;
 }
 
-export function findingCode(text: string): FindingCode | null {
-  const names: [string, FindingCode][] = [
+export function findingCode(text: string): SpokenFinding | null {
+  const names: [string, SpokenFinding][] = [
     ...Object.entries(EN_FINDINGS).flatMap(([code, spoken]) =>
-      spoken.map((name): [string, FindingCode] => [name, code as FindingCode])
+      spoken.map((name): [string, SpokenFinding] => [name, code as SpokenFinding])
     ),
-    ...(Object.entries(EXTRA_FINDINGS) as [string, FindingCode][]),
+    ...(Object.entries(EXTRA_FINDINGS) as [string, SpokenFinding][]),
   ];
   return longestMatch(text, names);
 }

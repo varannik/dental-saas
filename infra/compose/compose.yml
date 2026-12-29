@@ -100,6 +100,7 @@ services:
       IMAGE_DIR: /data/images
       XRAY_READER: ${XRAY_READER:-claude}
       XRAY_MODEL: ${XRAY_MODEL:-claude-opus-5-5}
+      XRAY_EXAMPLES: ${XRAY_EXAMPLES:-2}
     volumes:
       - image_files:/data/images
     healthcheck:

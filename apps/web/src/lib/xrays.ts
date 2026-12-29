@@ -1,4 +1,22 @@
-import { IMAGE_LIMITS, IMAGE_TYPES, readingSize, type ImageBox } from '@dental/contracts';
+import {
+  IMAGE_LIMITS,
+  IMAGE_TYPES,
+  readingSize,
+  type ImageBox,
+  type PatientImage,
+} from '@dental/contracts';
+import messages from '../messages/en.json';
+
+/** How often a page asks again while the AI reads. */
+export const READING_POLL_MS = 5000;
+
+export const isWaiting = ({ reading }: PatientImage) =>
+  reading?.status === 'queued' || reading?.status === 'running';
+
+export const imageName = ({ takenOn, uploadedAt }: PatientImage) =>
+  takenOn
+    ? messages.xrays.takenOnDate.replace('{date}', takenOn)
+    : messages.xrays.uploadedOnDate.replace('{date}', uploadedAt.slice(0, 10));
 
 /** Why a chosen file cannot be uploaded, or null. The server checks the content again. */
 export function fileProblem(file: { size: number; type: string }): 'tooLarge' | 'wrongType' | null {

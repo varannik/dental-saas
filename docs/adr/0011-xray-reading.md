@@ -13,7 +13,7 @@ General AI models are not made for reading X-rays. They miscount teeth, and thei
 
 ## Decision
 
-1. **A suggestion is never a finding.** Suggestions have their own tables. No code path leads from them to findings, the chart or a diagnosis. The review screen, which comes next, will record approved ones through `finding.add` like any other finding.
+1. **A suggestion is never a finding.** Suggestions have their own tables. No code path leads from them to findings, the chart or a diagnosis. Only a dentist's review records approved ones, through `finding.add` like any other finding (ADR 0012).
 2. **The reader can be changed.** Every AI sits behind one interface (`readers/types.ts`), chosen with `XRAY_READER`. Our own code checks each answer the same way. `claude` is the first adapter; `manual` uses no AI. Each reading stores its adapter, exact model and prompt version.
 3. **Only a prepared copy leaves.** X-ray machines often print the patient's name into the picture. Staff cover it in the browser and confirm that nothing is visible. The copy is a new drawing, so it has none of the original's metadata, and the server refuses a copy that has any. No names, numbers or ids go along.
 4. **Three conditions before sending:** the patient's consent to AI analysis, a clinic profile that allows external AI, and staff confirmation. The first two are checked again just before sending. Consent to training is asked separately.

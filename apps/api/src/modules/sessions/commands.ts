@@ -1,11 +1,10 @@
 import {
-  FINDINGS,
   findingAdd,
   noteAdd,
   perioRecord,
   sessionComplete,
   sessionStart,
-  surfacesOf,
+  stateOf,
   type ChartEntry,
   type ClinicalNote,
   type ClinicalSession,
@@ -168,8 +167,25 @@ export async function addFinding(
     }
   }
 
-  const { state } = FINDINGS[payload.code];
+  const state = stateOf(payload.code);
   const surfaces: (string | null)[] = payload.surfaces ?? [null];
+  if (payload.ended) {
+    const charted = await readChart(client, session.patient_id);
+    const there = (surface: string | null) =>
+      charted.some(
+        (entry) =>
+          entry.tooth === payload.tooth &&
+          entry.surface === (surface ?? '') &&
+          entry.state === state
+      );
+    if (!surfaces.every(there)) {
+      throw new HttpProblem(
+        422,
+        'domain_rule_violated',
+        'The chart does not show this finding there, so it cannot end.'
+      );
+    }
+  }
   const findings: Finding[] = [];
   const audit: AuditChange[] = [];
 
@@ -178,8 +194,8 @@ export async function addFinding(
       await client.query<FindingRow>(
         `INSERT INTO clinical.findings
            (id, clinic_id, session_id, patient_id, tooth, surface, code, value, note,
-            supersedes_id, recorded_by, amendment_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+            supersedes_id, recorded_by, amendment_id, ended)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          RETURNING ${FINDING_COLUMNS}`,
         [
           uuidv7(),
@@ -194,25 +210,21 @@ export async function addFinding(
           payload.supersedesId ?? null,
           actor.userId,
           amendmentId ?? null,
+          payload.ended ?? false,
         ]
       )
     ).rows[0]!;
     findings.push(toFinding(row));
 
-    // A whole-tooth "sound" clears the tooth and every surface on it.
-    const places =
-      surface === null && state === null ? [null, ...surfacesOf(payload.tooth)] : [surface];
-    for (const place of places) {
-      await recordChartEvent(client, {
-        clinicId: actor.clinicId,
-        patientId: session.patient_id,
-        sessionId: session.id,
-        findingId: row.id,
-        tooth: payload.tooth,
-        surface: place,
-        state,
-      });
-    }
+    await recordChartEvent(client, {
+      clinicId: actor.clinicId,
+      patientId: session.patient_id,
+      sessionId: session.id,
+      findingId: row.id,
+      tooth: payload.tooth,
+      surface,
+      ...(payload.ended ? { state: null, endedState: payload.code } : { state }),
+    });
 
     audit.push({
       action: findingAdd.type,
@@ -226,6 +238,7 @@ export async function addFinding(
         surface: row.surface ?? undefined,
         code: row.code,
         value: row.value ?? undefined,
+        ended: row.ended || undefined,
         supersedesId: row.supersedes_id ?? undefined,
       },
     });
