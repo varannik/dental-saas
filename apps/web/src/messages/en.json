@@ -236,6 +236,24 @@
     "stripClosed": "Session {status} · {date}",
     "chart": "Tooth chart",
     "chartHint": "Select a tooth to record a finding, probing or to see its history.",
+    "model": {
+      "show": "Show the chart as",
+      "diagram": "Diagram",
+      "model": "3D model",
+      "views": {
+        "front": "Front",
+        "right": "Patient's right",
+        "left": "Patient's left",
+        "upper": "Upper teeth",
+        "lower": "Lower teeth"
+      },
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "roots": "Show roots",
+      "hint": "Drag to turn. Select a tooth to see what is recorded.",
+      "notAnatomy": "Typical tooth shapes, not this patient's anatomy. Colours show recorded findings.",
+      "unavailable": "The 3D model cannot run in this browser. Use the diagram instead."
+    },
     "upper": "Upper",
     "lower": "Lower",
     "patientRight": "Patient's right",

@@ -1,8 +1,10 @@
 'use client';
 
 import { PERMANENT_TEETH, type ChartEntry } from '@dental/contracts';
+import { useState } from 'react';
 import { describeTooth, STATE_COLORS, surfaceLayout, toothView, type Area } from '../lib/chart';
 import messages from '../messages/en.json';
+import { ToothChart3D } from './tooth-chart-3d';
 
 /**
  * The permanent dentition as five-area tooth diagrams, upper arch above lower, from the
@@ -32,15 +34,38 @@ const TOOTH_LABELS: Record<string, string> = {
 
 const codeName = (code: string) => t.codes[code as keyof typeof t.codes] ?? code;
 
-export function ToothChart({
-  entries,
-  selected,
-  onSelect,
-}: {
+interface ToothChartProps {
   entries: ChartEntry[];
   selected?: string | null;
   onSelect?: (tooth: string) => void;
-}) {
+}
+
+/** The chart as a diagram, or on a 3D model. Both show the same entries and selection. */
+export function ToothChart(props: ToothChartProps) {
+  const [mode, setMode] = useState<'diagram' | 'model'>('diagram');
+  return (
+    <div className="flex flex-col gap-4">
+      <div role="group" aria-label={t.model.show} className="flex gap-1">
+        {(['diagram', 'model'] as const).map((each) => (
+          <button
+            key={each}
+            type="button"
+            aria-pressed={mode === each}
+            onClick={() => setMode(each)}
+            className={`h-10 rounded-lg px-4 text-sm font-medium ${
+              mode === each ? 'bg-sky-100 text-sky-900' : 'text-neutral-600 hover:bg-neutral-100'
+            }`}
+          >
+            {t.model[each]}
+          </button>
+        ))}
+      </div>
+      {mode === 'diagram' ? <ToothDiagram {...props} /> : <ToothChart3D {...props} />}
+    </div>
+  );
+}
+
+function ToothDiagram({ entries, selected, onSelect }: ToothChartProps) {
   return (
     <div className="flex flex-col gap-2 overflow-x-auto">
       <div className="flex justify-between text-xs uppercase tracking-wide text-neutral-500">
