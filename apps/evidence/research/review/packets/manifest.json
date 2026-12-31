@@ -1,7 +1,7 @@
 {
-  "snapshot": "research-1c099977cc00f067157f082010c558157e925c818d40febfa35f66d8d16734bc",
-  "snapshot_hash": "8a89ee3c10724743b1d97b92db82a11436b8625baf338a36807dc83235b52711",
-  "bank_sha256": "7c9482f5f65d6bbabd30927bd4c0aa3c5facd200296abe0e5ab6d19d55c7598b",
+  "snapshot": "research-b9ebc76ee44dfb1623f552f3ce8696cb6c77c3b0bed1e52ffeccf3c312481a79",
+  "snapshot_hash": "8c2ef64e3ea1382fba6e49adf400caabc87ada51bc995b3ba7e6b0caac7deedf",
+  "bank_sha256": "63f3ef2baf5f0ec0b3f8b47983380724013ee02eb27b9fe4c638e9176a483ee7",
   "seed": 271828,
   "phase": "candidate",
   "reports": 0

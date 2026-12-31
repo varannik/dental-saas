@@ -20,7 +20,7 @@ def read(path):
 
 def test_public_forms_separate_reference_decisions_and_targets():
     sources = {
-        "pmc" + n for n in json.loads((DATA / "expanded.json").read_text())["papers"]
+        "pmc" + n for n in json.loads((DATA / "guidelines.json").read_text())["papers"]
     }
     bank = load_bank(sources)
     forms = BANK.parent / "packets"
@@ -38,16 +38,13 @@ def test_public_forms_separate_reference_decisions_and_targets():
     assert Counter(key[r["id"]]["proposed"] for r in sample) == OVERLAP
     for row in all_rows + sample:
         assert not {"family", "proposed", "source_hints", "second_review"} & row.keys()
+        assert not {"anchors", "draft_reference"} & row.keys()
         assert row["reference_claims"] == row["allowed_action"] == ""
-        assert bool(row["fictional_A"]) == (key[row["id"]]["proposed"] == "conflict")
-    pairs = read(forms / "pairs.csv")
-    assert len(pairs) == 5
-    for pair in pairs:
-        assert not ("forward" in pair or "reverse" in pair or pair["label"])
-        assert pair["left_statement"] and pair["right_statement"]
+    assert all(r["draft_reference"] for r in key.values())
+    assert {r["source_id"] for r in read(forms / "sources.csv")} == sources
 
 
-def test_answer_export_is_blinded_and_rejects_mixed_or_constructed_reports(
+def test_answer_export_is_blinded_and_rejects_mixed_or_unknown_reports(
     tmp_path: Path,
 ):
     data = snapshot(demo=True)
@@ -58,11 +55,11 @@ def test_answer_export_is_blinded_and_rejects_mixed_or_constructed_reports(
     bank = [{"question": DEMO_QUESTION, "id": "fixture"}]
     with pytest.raises(ValueError, match="Mixed"):
         answers(tmp_path, [path], bank, "wrong", Random(44))
-    with pytest.raises(ValueError, match="constructed"):
+    with pytest.raises(ValueError, match="Unknown"):
         answers(
             tmp_path,
             [path],
-            [{**bank[0], "fictional_pair": ["A", "B"]}],
+            [{**bank[0], "question": "Another question?"}],
             data.digest,
             Random(44),
         )

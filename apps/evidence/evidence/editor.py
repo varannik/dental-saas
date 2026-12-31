@@ -16,9 +16,30 @@ import httpx
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from .access import (
+    Access,
+    NewPerson,
+    add_person,
+    change_access,
+    lookup,
+    remove_person,
+    replace_code,
+)
 from .changes import AddPaper, Changes, Edit, Paper, load, manifest, merge, read_edit, revise
-from .corpus import ROOT, digest, fetch_paper, paper_path, parse_paper, read_record
+from .corpus import ROOT, digest, fetch_paper, paper_path, parse_paper, parse_tables, read_record
 from .pipeline import ServiceError
+from .questions import Decision, decide, questions
+from .ratings import (
+    AnswerBy,
+    FinishBy,
+    Library,
+    PassageBy,
+    ReviewBy,
+    finish,
+    open_questions,
+    rate,
+    review_question,
+)
 
 log = logging.getLogger("uvicorn.error")
 ERRORS = {
@@ -48,6 +69,7 @@ def read_paper(edit: AddPaper) -> Paper:
         xml = path.read_bytes()
         doi, authors = read_record(xml)
         _, paragraphs = parse_paper(xml, edit.number, doi)
+        tables = parse_tables(xml)
     except httpx.HTTPError:
         raise ServiceError("PAPER_UNAVAILABLE", 502) from None
     except (ValueError, SyntaxError) as exc:
@@ -60,6 +82,7 @@ def read_paper(edit: AddPaper) -> Paper:
         quality=edit.quality,
         allow_provider=edit.allow_provider,
         paragraph_hash=digest(paragraphs),
+        table_hash=digest(tables) if tables else None,
     )
 
 
@@ -110,6 +133,7 @@ def create_editor(work=apply) -> FastAPI:
     app.state.status = "idle"
     app.state.error = None
     app.state.task = None
+    app.state.deciding = asyncio.Lock()
 
     async def authorize(request: Request) -> None:
         token = os.getenv("EVIDENCE_TOKEN", "")
@@ -135,6 +159,11 @@ def create_editor(work=apply) -> FastAPI:
         finally:
             app.state.status = "idle"
 
+    async def write(work, *values) -> dict:
+        """One change at a time, or two people could overwrite each other."""
+        async with app.state.deciding:
+            return await asyncio.to_thread(work, *values)
+
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
@@ -149,6 +178,52 @@ def create_editor(work=apply) -> FastAPI:
             "changed": changes != Changes(),
             "summary": changes.summary(),
         }
+
+    @app.get("/questions")
+    def question_list() -> dict:
+        return questions()
+
+    @app.post("/questions/{key}", dependencies=[Depends(authorize)])
+    async def decision(key: str, change: Decision) -> dict:
+        return await write(decide, key, change)
+
+    # The lab checks who may do this. It sends the name of the person who is signed in.
+    @app.post("/users", dependencies=[Depends(authorize)])
+    async def new_user(person: NewPerson) -> dict:
+        return await write(add_person, person)
+
+    @app.put("/users/{name}", dependencies=[Depends(authorize)])
+    async def user_access(name: str, change: Access) -> dict:
+        return await write(change_access, name, change)
+
+    @app.post("/users/{name}/code", dependencies=[Depends(authorize)])
+    async def user_code(name: str) -> dict:
+        return await write(replace_code, name)
+
+    @app.delete("/users/{name}", dependencies=[Depends(authorize)])
+    async def former_user(name: str) -> dict:
+        return await write(remove_person, name)
+
+    @app.put("/review/{key}", dependencies=[Depends(authorize)])
+    async def review(key: str, body: ReviewBy) -> dict:
+        return await write(review_question, lookup(body.person)[1], key, body.change)
+
+    @app.put("/answers/{code}", dependencies=[Depends(authorize)])
+    async def answer(code: str, body: AnswerBy) -> dict:
+        return await write(rate, lookup(body.person)[1], code, 1, body.change)
+
+    @app.put("/passages/{code}", dependencies=[Depends(authorize)])
+    async def passage(code: str, body: PassageBy) -> dict:
+        return await write(rate, lookup(body.person)[1], code, 2, body.change)
+
+    @app.post("/finish", dependencies=[Depends(authorize)])
+    async def close(body: FinishBy) -> dict:
+        return await write(finish, lookup(body.person)[1], body.part)
+
+    @app.post("/question-set", dependencies=[Depends(authorize)])
+    async def new_question_set(body: Library) -> dict:
+        passages = [p.model_dump() for p in body.library]
+        return await write(open_questions, questions()["questions"], passages)
 
     @app.post("/edit", status_code=202, dependencies=[Depends(authorize)])
     async def submit(edit: Annotated[Edit, Depends(read_edit)]) -> dict[str, str]:

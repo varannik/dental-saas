@@ -42,9 +42,24 @@ else
   rm -f "$changes.partial"
 fi
 
+# The dentists' ratings cannot be made again, so every backup keeps its own copy.
+ratings=infra/backups/ratings-${name#dental-}
+ratings=${ratings%.dump}.tgz
+if "${compose[@]}" exec -T evidence-editor tar -czf - -C /app/ratings . \
+  > "$ratings.partial" 2> /dev/null < /dev/null; then
+  mv "$ratings.partial" "$ratings"
+  echo "Saved the ratings of the dentists to $ratings"
+else
+  rm -f "$ratings.partial"
+  ratings=
+  echo "WARNING: the ratings of the dentists were not copied. Is the evidence service running?" >&2
+fi
+
 # Only this script's own files. The timestamp in the name sorts them by age.
-old=$(find infra/backups -maxdepth 1 -name 'dental-*Z.dump' | sort -r | tail -n +$((keep + 1)))
-[[ -z $old ]] || while IFS= read -r file; do rm -f -- "$file"; done <<< "$old"
+for pattern in 'dental-*Z.dump' 'ratings-*Z.tgz'; do
+  old=$(find infra/backups -maxdepth 1 -name "$pattern" | sort -r | tail -n +$((keep + 1)))
+  [[ -z $old ]] || while IFS= read -r file; do rm -f -- "$file"; done <<< "$old"
+done
 
 if ! grep -q '^RESTIC_REPOSITORY=.' infra/.env; then
   echo "WARNING: this backup is only on this machine. Set RESTIC_REPOSITORY in infra/.env." >&2
@@ -58,6 +73,7 @@ if [[ $status == 10 ]]; then restic init; elif [[ $status != 0 ]]; then restic c
 # Piped in, because restic cannot read files from a Docker Desktop shared folder.
 restic backup --host dental --tag clinic --stdin --stdin-filename dental.dump < "infra/backups/$name"
 restic backup --host dental --tag images /images < /dev/null
+[[ -z $ratings ]] || restic backup --host dental --tag ratings --stdin --stdin-filename ratings.tgz < "$ratings"
 restic forget --host dental --group-by host,tags \
   --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune
 echo "Copied to off-site storage."

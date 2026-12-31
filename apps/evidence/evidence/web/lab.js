@@ -3,8 +3,12 @@
 
 import { refreshLibrary, showData, showRelations, watchEditor } from './library.js';
 import { showCalculation, showExperiments, showWorkflow } from './method.js';
+import { loadQuestions, showQuestions } from './questions.js';
+import { forget, settle, showRate, showReview } from './rate.js';
+import { showRatings } from './ratings.js';
 import {
   button,
+  covers,
   el,
   fill,
   hit,
@@ -17,23 +21,22 @@ import {
   readPair,
   readPassage,
   reasons,
+  request,
   row,
   say,
   segments,
+  session,
   shortSource,
   sourceDetails,
   words,
 } from './ui.js';
+import { showUsers } from './users.js';
 
 function render(result) {
   el('tier').textContent = result.tier === 'unrestricted' ? 'Policy off' : result.tier;
   el('tier').className =
     'tag ' + ({ direct: 'good', abstain: 'wait', unrestricted: 'plain' }[result.tier] ?? '');
-  // Isolate Latin evidence IDs so RTL layout keeps each citation together.
-  el('answer').replaceChildren();
-  for (const part of result.answer_fa.split(/(\[[a-z0-9_.-]+\])/g)) {
-    el('answer').append(part.startsWith('[') ? node('bdi', part) : part);
-  }
+  el('answer').textContent = result.answer;
   el('reason').textContent =
     reasons[result.reason] || result.reason.split('_').join(' ').toLowerCase();
   el('score').textContent = result.confidence ? result.confidence.raw.toFixed(3) : 'Off';
@@ -114,7 +117,7 @@ const views = {
   },
   data: {
     title: 'The paper collection',
-    intro: 'Every paper, passage and relation the system uses. Add or remove them here.',
+    intro: 'Every paper, passage and relation the system uses.',
     show: showData,
   },
   relations: {
@@ -132,6 +135,34 @@ const views = {
     intro: 'What is compared, what can be run now, and what still waits for dentists.',
     show: showExperiments,
   },
+  questions: {
+    title: 'The test questions',
+    intro:
+      'Read each question, its draft answer and the passage behind it. Then keep or remove it.',
+    show: showQuestions,
+  },
+  review: {
+    place: 'work',
+    title: 'Review the test questions',
+    intro: '',
+    show: showReview,
+  },
+  rate: {
+    place: 'work',
+    title: 'Rate the answers',
+    intro: '',
+    show: showRate,
+  },
+  ratings: {
+    title: 'Ratings by the dentists',
+    intro: 'Open the questions, follow the progress and read what each dentist decided.',
+    show: showRatings,
+  },
+  users: {
+    title: 'Users',
+    intro: 'Add people, choose their role and tick the parts that each of them can open.',
+    show: () => showUsers(),
+  },
 };
 /** What was last shown in each view, so changing the view loses nothing. */
 const shown = {};
@@ -143,14 +174,16 @@ function clearAnswer() {
 }
 function openView(name) {
   view = name;
-  const { top, title, intro, empty, show } = views[name];
+  const { top, place, title, intro, empty, show } = views[name];
+  const own = top ?? 'view-' + (place ?? name);
   for (const [key, item] of Object.entries(views)) {
-    if (item.top) el(item.top).hidden = key !== name;
-    else el('view-' + key).hidden = key !== name;
+    // Two views can share one section.
+    const section = item.top ?? 'view-' + (item.place ?? key);
+    el(section).hidden = section !== own;
     if (key === name) el('menu-' + key).setAttribute('aria-current', 'page');
     else el('menu-' + key).removeAttribute('aria-current');
   }
-  document.querySelector('h1').textContent = title;
+  document.querySelector('.title h1').textContent = title;
   el('intro').textContent = intro;
   el('menu-' + name).scrollIntoView({ block: 'nearest', inline: 'center' });
   say('');
@@ -168,8 +201,12 @@ function openView(name) {
 /** The view named in the address, when it can be opened. */
 function fromAddress() {
   const name = location.hash.slice(1);
-  if (name in views && !el('menu-' + name).hidden) return name;
-  return 'workflow';
+  const open = Object.keys(views).filter((key) => !el('menu-' + key).hidden);
+  if (open.includes(name)) return name;
+  // Reviewing and rating come first for those who do it, then the order of the menu.
+  const work = ['review', 'rate'].find((key) => open.includes(key));
+  if (work && session.person.role !== 'admin') return work;
+  return document.querySelector('#menu button[id^="menu-"]:not([hidden])')?.id.slice(5);
 }
 for (const name of Object.keys(views)) {
   el('menu-' + name).onclick = () => {
@@ -180,7 +217,7 @@ for (const name of Object.keys(views)) {
 }
 window.onpopstate = () => {
   if (working) history.replaceState(null, '', '#' + view);
-  else openView(fromAddress());
+  else if (view) openView(fromAddress());
 };
 
 function setMenu(isOpen) {
@@ -216,7 +253,6 @@ function busy(active) {
     'ask',
     ...Object.keys(views).map((key) => 'menu-' + key),
     'question',
-    'key',
     'chart',
     'find',
   ])
@@ -229,18 +265,6 @@ function fail(error) {
   say(message(error), true);
   busy(false);
 }
-function token() {
-  const key = el('key').value.trim();
-  if (!key) throw new Error('Enter your local service token first.');
-  return key;
-}
-async function post(path, body, type) {
-  const headers = { Authorization: 'Bearer ' + token(), 'Content-Type': type };
-  const response = await fetch('/evidence/' + path, { method: 'POST', body, headers });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.detail);
-  return data;
-}
 el('ask').onclick = async () => {
   const question = el('question').value.trim();
   if (!question) return fail(new Error('Enter a research question.'));
@@ -248,7 +272,7 @@ el('ask').onclick = async () => {
   busy(true);
   say('Checking the evidence…');
   try {
-    shown.live = await post('ask', JSON.stringify({ question }), 'application/json');
+    shown.live = await request('ask', 'POST', { question });
     render(shown.live);
     say('');
     busy(false);
@@ -265,7 +289,6 @@ el('record').onclick = async () => {
   let stream;
   busy(true);
   try {
-    token();
     if (!navigator.mediaDevices || !window.MediaRecorder)
       throw new Error('Use a browser with microphone support on localhost or HTTPS.');
     say('Waiting for microphone access…');
@@ -276,13 +299,13 @@ el('record').onclick = async () => {
     recorder.onstop = async () => {
       stream.getTracks().forEach((track) => track.stop());
       clearTimeout(timer);
-      el('record').textContent = 'Record Persian';
+      el('record').textContent = 'Record question';
       el('record').classList.remove('recording');
       el('record').disabled = true;
       say('Transcribing…');
       try {
         const audio = new Blob(chunks, { type: recorder.mimeType || chunks[0]?.type });
-        const data = await post('transcribe?language=fa', audio, audio.type);
+        const data = await request('transcribe?language=en', 'POST', audio);
         el('question').value = data.transcript;
         say('Check the transcript before asking.');
         busy(false);
@@ -330,7 +353,7 @@ function showResults(data) {
       data.results.map((item, i) =>
         hit(
           'Rank ' + (i + 1),
-          item.linked && ['Graph match', ''],
+          item.draft ? ['Draft match', 'wait'] : item.linked && ['Graph match', ''],
           item.passage,
           shortSource(item),
           () => readPassage(item, 'Rank ' + (i + 1))
@@ -380,7 +403,7 @@ function showResults(data) {
 }
 
 el('chart').onclick = () => {
-  el('query').value = 'کاریوگرام نتیجه را در چه نموداری نمایش می‌دهد؟';
+  el('query').value = 'Which chart does the Cariogram use?';
   search(true);
 };
 async function search(compare) {
@@ -423,28 +446,110 @@ function showSize(info) {
   );
   el('size').hidden = false;
 }
+/** Some samples need a topic that only the original papers have. */
+function fitSamples() {
+  el('chart').hidden = !covers('cariogram');
+  el('suggestion').textContent = covers('cavity_liner')
+    ? 'Try the sample or ask about fluoride varnish, sealants or caries removal.'
+    : 'Try the sample or ask about Cariogram, CAMBRA or dentine assessment.';
+}
 /** After an edit nothing calculated from the earlier collection may stay on the page. */
 async function collectionChanged() {
   delete shown.papers;
   clearAnswer();
   showSize(await load('corpus'));
   await refreshLibrary();
+  fitSamples();
   if (view) openView(view);
 }
 
-async function start() {
-  await loadDemo();
-  const info = await load('corpus');
+/** Open the dashboard for one person. The server checks the same access on every request. */
+async function enter(person) {
+  session.person = person;
+  signedIn();
+  const allowed = new Set(person.access);
+  if (person.role === 'admin') allowed.add('ratings').add('users');
+  const lab = person.access.some((key) => !['review', 'rate'].includes(key));
+  const info = lab ? await load('corpus') : { enabled: false };
+  // Without a loaded collection only these work.
+  if (lab && !info.enabled)
+    for (const key of allowed)
+      if (!['workflow', 'calculation', 'live', 'demo'].includes(key)) allowed.delete(key);
+  if (allowed.has('demo')) await loadDemo();
   if (info.enabled) {
-    for (const key of ['data', 'relations', 'papers', 'experiments'])
-      el('menu-' + key).hidden = false;
     showSize(info);
     await refreshLibrary();
     views.live.intro = 'Ask a question about the indexed dental papers.';
-    el('suggestion').textContent =
-      'Try the sample or ask about Cariogram, CAMBRA or dentine assessment.';
+    fitSamples();
+    if (covers('cavity_liner'))
+      el('question').value = 'Is a cavity liner recommended in deep caries?';
     watchEditor(collectionChanged);
+    if (allowed.has('questions') && !(await loadQuestions())) allowed.delete('questions');
   }
-  openView(fromAddress());
+  for (const key of Object.keys(views)) el('menu-' + key).hidden = !allowed.has(key);
+  const first = fromAddress();
+  if (first) return openView(first);
+  document.querySelector('.title h1').textContent = 'Nothing to open yet';
+  el('intro').textContent = 'You are signed in, but the admin has not given you access to a part.';
 }
-start().catch(fail);
+
+// ---------------------------------------------------------------- Signing in
+
+function signedIn() {
+  const { name } = session.person;
+  el('enter').hidden = true;
+  el('menu').hidden = el('page').hidden = false;
+  el('who').textContent = name;
+  el('account').hidden = !name;
+}
+function signIn(text = '') {
+  if (el('enter').hidden) {
+    el('enter').hidden = false;
+    el('menu').hidden = el('page').hidden = true;
+    el('code').focus();
+  }
+  el('enter-error').textContent = text;
+}
+session.ended = () => signIn('Please sign in again. Nothing you wrote on this page is lost.');
+el('enter').onsubmit = async (event) => {
+  event.preventDefault();
+  el('enter-go').disabled = true;
+  el('enter-error').textContent = '';
+  try {
+    const person = await request('session', 'POST', { code: el('code').value });
+    el('code').value = '';
+    const before = session.person;
+    if (!before) await enter(person);
+    else if (before.name === person.name) {
+      signedIn();
+      await settle();
+    } else {
+      forget();
+      location.reload();
+    }
+  } catch (error) {
+    if (el('enter').hidden) fail(error);
+    else el('enter-error').textContent = message(error);
+  } finally {
+    el('enter-go').disabled = false;
+  }
+};
+el('leave').onclick = async () => {
+  if (!(await settle())) return say('Wait until everything is saved.', true);
+  try {
+    await request('session', 'DELETE');
+    location.assign('/');
+  } catch (error) {
+    say(message(error), true);
+  }
+};
+request('session').then(
+  (person) =>
+    person.signed_in
+      ? enter(person).catch((error) => {
+          signedIn();
+          fail(error);
+        })
+      : signIn(),
+  (error) => signIn(message(error))
+);

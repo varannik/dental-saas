@@ -18,6 +18,7 @@ from .changes import FILE, Changes, load, manifest, merge
 from .corpus import DATA, E5, REVISION, ROOT, collection, digest, fetch
 from .nli import MODEL, Classifier, compile_pairs, fetch_nli
 from .pipeline import (
+    REFUSED,
     Retrieval,
     ServiceError,
     graph_relevance,
@@ -365,7 +366,7 @@ class ResearchIndex:
         return sorted(hits, key=lambda h: (-h.score, h.passage.id))
 
     def retrieve(self, question: str, analysis: Analysis) -> Retrieval:
-        if analysis.intent != "educational" or not analysis.slots:
+        if analysis.intent in REFUSED:
             return Retrieval({}, {}, ())
         hits = self.search(question, analysis.search_terms)
         slots = [
@@ -374,7 +375,7 @@ class ResearchIndex:
             if linked(question, self.corpus.subjects.get(s.subject, ()))
         ]
         try:
-            ids = verify_graph(self.driver, self.corpus, slots)
+            ids = verify_graph(self.driver, self.corpus, slots) if slots else []
         except (DriverError, Neo4jError):
             raise ServiceError("GRAPH_UNAVAILABLE", 503) from None
         ranks = {h.passage.id: h.score for h in hits}
@@ -464,6 +465,9 @@ class ResearchIndex:
                 )
             )
         selected = tuple(a for a in self.corpus.assertions if a.id in graph_ids)
+        drafts = {a.id for a in selected if a.draft}
+        for item in results:
+            item["draft"] = item["id"] in drafts
         pairs = pair_matrix(self.corpus, selected)
         return {
             "version": self.corpus.version,

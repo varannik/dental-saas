@@ -1,0 +1,148 @@
+/* Reviewing questions and rating answers. On top of the design system in lab.css. */
+#t-notice {
+  padding: 0.6rem 1.1rem;
+  background: var(--wait-bg);
+  color: var(--wait);
+  font-weight: 600;
+}
+#t-work {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: 13rem minmax(0, 1fr) minmax(0, 24rem);
+  gap: var(--gap);
+  min-height: 0;
+}
+#t-work:has(#t-side[hidden]) {
+  grid-template-columns: 13rem minmax(0, 1fr);
+}
+#t-list button {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 1rem;
+  text-align: start;
+}
+#t-list button:hover {
+  background: rgb(255 255 255 / 0.7);
+}
+#t-list [aria-current] {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--brand-700);
+}
+#t-item .answer {
+  max-width: 72ch;
+  font-size: calc(var(--text) * 1.15);
+  white-space: pre-line;
+}
+#t-item h3 {
+  margin-top: 0.6rem;
+}
+#view-work .claim {
+  display: grid;
+  gap: 0.6rem;
+}
+#view-work .claim.active {
+  border-color: var(--brand-700);
+  background: #fff;
+}
+#view-work .claim > p {
+  max-width: 68ch;
+  font-size: calc(var(--text) * 1.12);
+  font-weight: 600;
+}
+#view-work .choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+#view-work .choice > span {
+  flex: 0 0 100%;
+  color: var(--soft);
+  font-size: var(--small);
+  font-weight: 600;
+}
+#view-work .choice button {
+  border-color: var(--field);
+  background: rgb(255 255 255 / 0.85);
+}
+#view-work .choice button:hover {
+  background: #fff;
+}
+#view-work .choice [aria-pressed='true'] {
+  border-color: var(--brand-800);
+  background: var(--brand-800);
+  color: #fff;
+}
+#view-work .choice [aria-pressed='true'].no {
+  border-color: var(--stop);
+  background: var(--stop);
+}
+#view-work .choice [aria-pressed='true'].open {
+  border-color: var(--wait);
+  background: var(--wait);
+}
+#view-work .unsure {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 400;
+}
+#view-work .unsure input {
+  width: 1.2rem;
+  min-height: 1.2rem;
+}
+#view-work details .choice {
+  margin-top: 0.7rem;
+}
+#view-work details label {
+  display: block;
+  margin: 0.8rem 0 0.3rem;
+}
+#view-work .foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+#t-hits mark {
+  background: #ffe58a;
+  color: inherit;
+}
+#t-hits article {
+  display: grid;
+  gap: 0.4rem;
+}
+#t-done {
+  display: grid;
+  flex: 1;
+  gap: 0.5rem;
+  place-content: center;
+  padding: 2rem;
+  text-align: center;
+}
+@media (max-width: 79.99rem) {
+  #t-work {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+  #t-side {
+    grid-column: 1 / -1;
+    max-height: 32rem;
+  }
+}
+@media (max-width: 47.99rem) {
+  #t-work {
+    display: flex;
+    flex-direction: column;
+  }
+  #t-list {
+    max-height: 11rem;
+  }
+}

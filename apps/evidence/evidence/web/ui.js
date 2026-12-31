@@ -23,17 +23,23 @@ export const reasons = {
   NEEDS_REVIEW: 'The model could not decide whether two statements agree. A person must check.',
   LOW_SUPPORT: 'The confidence is below the lower limit.',
   SUPPORTED: 'Every required relation is supported and nothing is in conflict.',
-  CLARIFY: 'Try asking about a specific method in the sample paper.',
+  CLARIFY: 'The question is too vague to check. Name a topic.',
+  OUT_OF_SCOPE:
+    'Questions about one patient, or outside dentistry, are refused in all six versions.',
 };
 export const errors = {
   ACCESS_NOT_CONFIGURED: 'Start the service with EVIDENCE_TOKEN set.',
-  UNAUTHORIZED: 'Check the local service token.',
+  UNAUTHORIZED: 'The lab and its editor service use different tokens. Run: make evidence',
+  SIGN_IN: 'Please sign in again.',
+  WRONG_CODE: 'This code is not known. Check it, or ask the admin.',
+  WRONG_ORIGIN: 'Open the dashboard at its own address and try again.',
+  NO_ACCESS: 'You do not have access to this part any more. Reload the page.',
+  RATINGS_NOT_AVAILABLE: 'The ratings folder is not connected. Run: make evidence',
+  ROUND_NOT_FOUND: 'The rating round in active.txt does not exist.',
   TEXT_NOT_CONFIGURED: 'Configure the text API URL, key and model on the server.',
   SPEECH_NOT_CONFIGURED: 'Configure DEEPGRAM_API_KEY on the server.',
   NO_SPEECH: 'No speech detected. Please try again.',
   INDEX_NOT_CONFIGURED: 'The paper collection is not loaded.',
-  NO_RELATION:
-    'No known topic was found in this question. Name a topic from Relationships, such as Cariogram or SDF.',
   INVALID_INPUT: 'Check the fields. Something is missing or has the wrong form.',
   EDITOR_BUSY: 'Another change is still being processed.',
   EDITOR_UNAVAILABLE: 'The editor service is not running. Start it with: make evidence',
@@ -47,6 +53,8 @@ export const errors = {
   PAPER_EXISTS: 'This paper is already in the collection.',
   LAST_PAPER: 'The collection needs at least one paper.',
   RELATION_EXISTS: 'This passage already has a relation.',
+  DECISION_NOT_SAVED: 'The decision could not be written to the project folder.',
+  UNKNOWN_QUESTION: 'This question was changed in the meantime. Reload the page.',
   REBUILD_FAILED: 'The collection could not be rebuilt. Nothing was changed.',
 };
 export function node(tag, text, style) {
@@ -120,6 +128,7 @@ export function facts(...texts) {
 export function readPassage(item, label) {
   const heading = row(node('h2', label));
   if (item.linked) heading.append(node('span', 'Graph match', 'tag'));
+  if (item.draft) heading.append(node('span', 'Draft, not checked by a dentist', 'tag wait'));
   const text = node('p', item.passage, 'passage');
   text.lang = 'en';
   const parts = [heading, text, sourceDetails(item, item.anchor)];
@@ -225,21 +234,27 @@ export function segments(holder, choices, index = 0) {
   return tabs;
 }
 export const message = (error) => errors[error.message] || error.message;
-export async function load(path, question) {
-  const response = await fetch(
-    '/evidence/' + path,
-    question === undefined
-      ? {}
-      : {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question }),
-        }
-  );
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.detail);
-  return data;
+/** The person who is signed in, and what to do when the sign-in ends. */
+export const session = { person: null, ended() {} };
+export async function request(path, method = 'GET', body) {
+  const raw = body instanceof Blob;
+  let response;
+  try {
+    response = await fetch('/evidence/' + path, {
+      method,
+      headers: body ? { 'Content-Type': raw ? body.type : 'application/json' } : {},
+      body: body && !raw ? JSON.stringify(body) : body,
+    });
+  } catch {
+    throw new Error('No connection to the server.');
+  }
+  const data = await response.json().catch(() => ({}));
+  if (response.ok) return data;
+  if (data.detail === 'SIGN_IN') session.ended();
+  throw new Error(data.detail ?? 'The server could not answer. Try again.');
 }
+export const load = (path, question) =>
+  question === undefined ? request(path) : request(path, 'POST', { question });
 /** Title and DOI out of the full reference. */
 export function reference(source) {
   const text = source.attribution.replace(/\s+/g, ' ');
@@ -247,26 +262,21 @@ export function reference(source) {
     text.match(/^(.+?\(\d{4}\))\. (.+?)[. ]*(https:\/\/doi\.org\/\S+)$/) ?? [];
   return { authors: authors ?? text, title: title ?? text, doi };
 }
-/** Ask in a dialog. Resolves with the typed text, true, or null when it is closed. */
-export function dialog(title, text, action, field) {
+/** Ask in a dialog. Resolves with true, or false when it is closed. */
+export function dialog(title, text, action) {
   const box = el('dialog');
   el('dialog-title').textContent = title;
   el('dialog-text').textContent = text;
   el('dialog-ok').textContent = action;
-  el('dialog-field').hidden = !field;
-  el('dialog-input').value = '';
-  el('dialog-input').required = !!field;
-  if (field) el('dialog-label').textContent = field;
   box.returnValue = '';
   box.showModal();
   return new Promise((resolve) => {
-    box.onclose = () => {
-      const value = el('dialog-input').value.trim();
-      el('dialog-input').value = '';
-      resolve(box.returnValue === 'ok' ? (field ? value : true) : null);
-    };
+    box.onclose = () => resolve(box.returnValue === 'ok');
   });
 }
 
 /** What the pages know about the collection. Null while no collection is loaded. */
 export const lab = { library: null };
+/** Whether the collection has a relation about this topic. The samples depend on it. */
+export const covers = (topic) =>
+  Boolean(lab.library?.assertions.some((item) => item.slot.subject === topic));

@@ -14,7 +14,6 @@ from .pipeline import (
     MAX_CONTEXT,
     MIN_SELECTION,
     WEIGHTS,
-    ServiceError,
     weigh,
 )
 from .schema import Analysis
@@ -35,8 +34,6 @@ CONSTANTS = {
 def explain(index, question: str) -> dict:
     hits = {h.passage.id: h for h in index.search(question)}
     matches = index.matches(question)
-    if not matches:
-        raise ServiceError("NO_RELATION", 422)
     # The pipeline accepts six required relations. Keep those with the best search results.
     order = sorted(
         matches, key=lambda a: (-(hits[a.id].score if a.id in hits else 0), a.id)

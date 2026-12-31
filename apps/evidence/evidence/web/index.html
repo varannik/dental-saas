@@ -6,16 +6,34 @@
     <link rel="icon" href="/static/mark.svg" />
     <title>Dental evidence lab</title>
     <link rel="stylesheet" href="/static/lab.css" />
+    <link rel="stylesheet" href="/static/rate.css" />
     <script type="module" src="/static/lab.js"></script>
   </head>
   <body>
-    <nav id="menu" class="card" aria-label="Lab">
+    <form id="enter" class="card-up" hidden>
+      <img src="/static/mark.svg" alt="" width="48" height="48" />
+      <h1>Dental evidence lab</h1>
+      <p>Enter your personal code. What you decide is saved under your name.</p>
+      <label for="code">Personal code</label>
+      <input
+        id="code"
+        type="password"
+        required
+        maxlength="200"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+      />
+      <button id="enter-go" class="main">Sign in</button>
+      <p id="enter-error" role="alert"></p>
+    </form>
+    <nav id="menu" class="card" aria-label="Lab" hidden>
       <button id="fold" aria-expanded="true" title="Close menu">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6M19 6v12" /></svg>
         <span>Close menu</span>
       </button>
       <hr />
-      <button id="menu-workflow" title="Workflow">
+      <button id="menu-workflow" title="Workflow" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 5h6v5H4zM14 14h6v5h-6zM10 7.5h4a3 3 0 0 1 3 3V14" />
         </svg>
@@ -43,7 +61,7 @@
         </svg>
         <span>Paper search</span>
       </button>
-      <button id="menu-calculation" title="Calculation">
+      <button id="menu-calculation" title="Calculation" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M9 4h6v4H9zM3 16h6v4H3zM15 16h6v4h-6zM12 8v4M6 16v-4h12v4" />
         </svg>
@@ -55,21 +73,57 @@
         </svg>
         <span>Experiments</span>
       </button>
-      <button id="menu-live" title="Ask via API">
+      <button id="menu-questions" title="Test questions" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11.5 6.5H20M11.5 12.5H20M11.5 18.5H20"
+          />
+        </svg>
+        <span>Test questions</span>
+      </button>
+      <button id="menu-review" title="Review questions" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 4h14v16H5zM8.5 9l1.3 1.3L12 8M8.5 15l1.3 1.3L12 14M14 9.5h2.5M14 15.5h2.5" />
+        </svg>
+        <span>Review questions</span>
+      </button>
+      <button id="menu-rate" title="Rate answers" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8" />
+        </svg>
+        <span>Rate answers</span>
+      </button>
+      <button id="menu-ratings" title="Ratings" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15.5 10.5l2 2 3.5-4"
+          />
+        </svg>
+        <span>Ratings</span>
+      </button>
+      <button id="menu-live" title="Ask via API" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 5h16v11h-8l-5 4v-4H4zM8 9h8M8 12h5" />
         </svg>
         <span>Ask via API</span>
       </button>
-      <button id="menu-demo" title="Fictional case">
+      <button id="menu-demo" title="Fictional case" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M10 4v6l-5 8.5A1 1 0 0 0 6 20h12a1 1 0 0 0 1-1.5L14 10V4M8.5 4h7M7.5 15h9" />
         </svg>
         <span>Fictional case</span>
       </button>
+      <button id="menu-users" title="Users" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 6.2M17.5 14.4c2.1.8 3.5 2.9 3.5 5.6"
+          />
+        </svg>
+        <span>Users</span>
+      </button>
     </nav>
 
-    <div id="page">
+    <div id="page" hidden>
       <header class="card-up">
         <img src="/static/mark.svg" alt="" width="40" height="40" />
         <div class="title">
@@ -78,11 +132,15 @@
         </div>
         <ul id="size" aria-label="Paper collection" hidden></ul>
         <span class="tag plain">Research only · No patient data</span>
+        <div id="account" hidden>
+          <strong id="who"></strong>
+          <button id="leave" class="quiet">Sign out</button>
+        </div>
       </header>
 
       <main>
         <form id="lookup" class="card top" hidden>
-          <label for="query">Search in Persian or English</label>
+          <label for="query">Search the papers</label>
           <div class="query-row">
             <input
               type="search"
@@ -90,10 +148,12 @@
               dir="auto"
               required
               maxlength="600"
-              value="کاریوگرام چند عامل خطر پوسیدگی را بررسی می‌کند؟"
+              value="Is a cavity liner recommended in deep caries?"
             />
             <button class="main" id="find">Search papers</button>
-            <button type="button" class="quiet" id="chart">Compare Cariogram descriptions</button>
+            <button type="button" class="quiet" id="chart" hidden>
+              Compare Cariogram descriptions
+            </button>
           </div>
           <small>Local search · No question sent to an API provider</small>
         </form>
@@ -101,17 +161,16 @@
         <section id="form" class="card top ask" aria-label="Ask via API" hidden>
           <div class="field">
             <label for="question">Research question</label>
-            <textarea id="question" rows="3" maxlength="2000" dir="auto" lang="fa">
-در مرور چتری سیفو هم‌پوشانی مطالعات چگونه سنجیده شد؟</textarea>
+            <textarea id="question" rows="3" maxlength="2000">
+How was study overlap measured in the Seifo umbrella review?</textarea>
             <small id="suggestion">
               Try the sample or ask about the number of reviews or bias tool in Seifo’s SDF review.
             </small>
           </div>
           <div class="field">
-            <label for="key">Local service token</label>
-            <input id="key" type="password" autocomplete="off" placeholder="EVIDENCE_TOKEN only" />
+            <strong>By voice or in writing</strong>
             <div class="actions">
-              <button id="record" class="quiet">Record Persian</button>
+              <button id="record" class="quiet">Record question</button>
               <button id="ask" class="main">Ask question</button>
             </div>
             <small>
@@ -123,7 +182,7 @@
 
         <section id="example" class="card top" aria-label="Fictional case" hidden>
           <div class="row">
-            <p id="prompt" class="fa" dir="rtl" lang="fa"></p>
+            <p id="prompt"></p>
             <small>Offline example · Scripted replies</small>
           </div>
           <div id="arms" role="group" aria-label="Experiment configuration"></div>
@@ -230,6 +289,147 @@
           </div>
         </section>
 
+        <section id="view-questions" class="view" hidden>
+          <div class="card top">
+            <div class="row">
+              <strong id="q-progress" role="status"></strong>
+              <small
+                >Draft answers are shown. Do not give this part to a dentist who reviews or
+                rates.</small
+              >
+            </div>
+            <progress id="q-bar" max="1" aria-label="Questions decided"></progress>
+            <div class="filters">
+              <input
+                id="q-find"
+                type="search"
+                aria-label="Search the questions"
+                placeholder="Search"
+              />
+              <select id="q-type" aria-label="Type of question"></select>
+              <select id="q-paper" aria-label="Paper"></select>
+              <select id="q-state" aria-label="Decision"></select>
+            </div>
+          </div>
+          <div class="panes">
+            <section class="card pane" aria-label="Questions">
+              <div class="row">
+                <h2>Questions</h2>
+                <span id="q-count" class="tag plain"></span>
+              </div>
+              <div id="q-list" class="scroll"></div>
+            </section>
+            <section
+              id="q-reader"
+              class="card pane"
+              aria-label="Selected question"
+              tabindex="-1"
+            ></section>
+          </div>
+        </section>
+
+        <section id="view-ratings" class="view" hidden>
+          <div class="card top">
+            <div class="row">
+              <strong id="r-round"></strong>
+              <button id="r-refresh" class="quiet">Refresh</button>
+            </div>
+            <div class="row">
+              <span id="r-questions"></span>
+              <button id="r-open-questions" class="quiet"></button>
+            </div>
+            <p id="r-none">
+              No dentist yet. Add them under Users and give them “Review questions” or “Rate
+              answers”.
+            </p>
+          </div>
+          <div id="r-panes" class="panes">
+            <section class="card pane" aria-label="Dentists">
+              <h2>Dentists</h2>
+              <div id="r-list" class="scroll"></div>
+            </section>
+            <section
+              id="r-reader"
+              class="card pane"
+              aria-label="Ratings of the dentist"
+              tabindex="-1"
+            ></section>
+          </div>
+        </section>
+
+        <section id="view-users" class="view" hidden>
+          <div class="card top">
+            <form id="u-add" class="query-row">
+              <input
+                id="u-name"
+                required
+                minlength="2"
+                maxlength="80"
+                aria-label="Name"
+                placeholder="Name"
+              />
+              <select id="u-role" aria-label="Role">
+                <option value="dentist">Dentist</option>
+                <option value="admin">Admin</option>
+              </select>
+              <button class="main">Add user</button>
+            </form>
+            <p id="u-none">No users yet. Each one gets a personal code to sign in.</p>
+          </div>
+          <div id="u-panes" class="panes">
+            <section class="card pane" aria-label="Users">
+              <h2>Users</h2>
+              <div id="u-list" class="scroll"></div>
+            </section>
+            <section
+              id="u-reader"
+              class="card pane"
+              aria-label="Selected user"
+              tabindex="-1"
+            ></section>
+          </div>
+        </section>
+
+        <section id="view-work" class="view" hidden>
+          <p id="t-notice" class="card" hidden></p>
+          <div id="t-work" hidden>
+            <nav class="card pane" aria-label="List">
+              <div>
+                <strong id="t-part"></strong>
+                <p id="t-count" class="small"></p>
+              </div>
+              <progress id="t-bar" max="1" aria-label="Finished"></progress>
+              <div id="t-list" class="scroll"></div>
+              <a href="/rules" target="_blank" rel="noopener">Rating rules</a>
+              <button id="t-finish" class="main"></button>
+            </nav>
+            <section
+              id="t-item"
+              class="card pane"
+              aria-label="Selected entry"
+              tabindex="-1"
+            ></section>
+            <section id="t-side" class="card pane" aria-label="Search the guidelines">
+              <h2>Search the seven guidelines</h2>
+              <input
+                id="t-find"
+                type="search"
+                aria-label="Words to find"
+                placeholder="For example: varnish high-risk"
+              />
+              <p id="t-found" class="small" role="status"></p>
+              <div id="t-hits" class="scroll"></div>
+            </section>
+          </div>
+          <section id="t-done" class="card" hidden>
+            <h2>All ratings are finished</h2>
+            <p>
+              Thank you. Your ratings are saved. Please do not discuss them until the other dentist
+              has finished too.
+            </p>
+          </section>
+        </section>
+
         <section id="empty" class="card" hidden>
           <h2 id="empty-title"></h2>
           <p id="empty-text"></p>
@@ -256,7 +456,7 @@
               <span id="tier"></span>
             </div>
             <div class="scroll">
-              <p class="fa well" id="answer" dir="rtl" lang="fa"></p>
+              <p class="well" id="answer"></p>
               <p id="reason"></p>
               <div class="row">
                 <h2>Evidence score</h2>
@@ -288,12 +488,8 @@
       <form method="dialog">
         <h2 id="dialog-title"></h2>
         <p id="dialog-text"></p>
-        <div id="dialog-field" class="field">
-          <label for="dialog-input" id="dialog-label"></label>
-          <input id="dialog-input" type="password" autocomplete="off" />
-        </div>
         <div class="actions">
-          <button class="quiet" value="" formnovalidate>Cancel</button>
+          <button class="quiet" value="">Cancel</button>
           <button class="main" id="dialog-ok" value="ok"></button>
         </div>
       </form>

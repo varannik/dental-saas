@@ -7,7 +7,7 @@ from .pipeline import ARMS, ServiceError, TextAPI, run
 from .runtime import Index, prepare
 from .schema import Analysis, Claim, Draft, Slot, Snapshot, Tier
 
-DEMO_QUESTION = "آیا روش X برای بزرگسالان با وضعیت Y توصیه می‌شود؟"
+DEMO_QUESTION = "Is method X recommended for adults with condition Y?"
 
 
 class FixtureAPI:
@@ -36,7 +36,7 @@ class FixtureAPI:
         if not grounded:
             return Draft(
                 claims=(
-                    Claim(text_fa="این پاسخ آزمایشی بدون منبع است.", evidence_ids=()),
+                    Claim(text="This is a test answer without a source.", evidence_ids=()),
                 )
             )
         ids = {item["id"] for item in json.loads(context)}
@@ -45,7 +45,7 @@ class FixtureAPI:
         return Draft(
             claims=(
                 Claim(
-                    text_fa="منبع فرضی اول روش X را برای بزرگسالان با وضعیت Y توصیه می‌کند.",
+                    text="The first fictional source recommends method X for adults with condition Y.",
                     evidence_ids=("e1",),
                 ),
             )

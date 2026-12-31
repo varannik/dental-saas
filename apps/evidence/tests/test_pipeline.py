@@ -43,11 +43,13 @@ def test_six_configurations_share_context_and_preserve_conflict():
     assert tuple(rows) == ARMS
     assert rows["L"]["context_ids"] == []
     assert "e3" in rows["T"]["context_ids"]
-    assert rows["A"]["context_ids"] == ["e1", "e2"]
-    assert rows["B"]["context_ids"] == ["e1"]
+    # e3 is a text result for another age group. It has no annotation here.
+    assert rows["A"]["context_ids"] == ["e1", "e3", "e2"]
+    assert rows["B"]["context_ids"] == ["e1", "e3"]
+    assert "slot" not in rows["A"]["candidates"][1]["evidence"]
     assert rows["C"]["context_hash"] == rows["A"]["context_hash"]
     assert rows["D"]["context_hash"] == rows["B"]["context_hash"]
-    assert rows["D"]["confidence"]["raw"] == 0.5
+    assert rows["D"]["confidence"]["raw"] == pytest.approx(0.498, abs=1e-3)
     for arm in "CD":
         assert rows[arm]["tier"] == "abstain"
         assert rows[arm]["reason"] == "UNRESOLVED_CRITICAL_CONFLICT"
@@ -106,13 +108,62 @@ def test_two_sources_from_same_family_cannot_corroborate():
     assert duplicate.tier == "qualified"
 
 
-def test_missing_and_unlinked_subject_do_not_generate():
+def test_full_system_declines_without_a_relation():
     data, api, analysis = fixture()
-    result = asyncio.run(run("موضوع دیگر", analysis, data, api))
-    assert result.confidence.raw == 0
+    result = asyncio.run(run("another topic", analysis, data, api))
+    assert result.confidence.coverage == result.confidence.consistency == 0
     assert result.reason == "MISSING_REQUIRED_EVIDENCE"
     assert not result.generated
     assert result.confidence.calibrated is None
+
+
+def test_text_results_cannot_push_out_a_required_relation():
+    data, api, analysis = fixture()
+    first, _, child = data.assertions
+    # Seven passages that repeat the question outrank the only linked one.
+    copies = tuple(
+        child.model_copy(update={"id": f"t{i}", "passage": DEMO_QUESTION})
+        for i in range(7)
+    )
+    linked = first.model_copy(update={"passage": "Advised."})
+    data = data.model_copy(update={"assertions": (linked, *copies)})
+    rows = by_arm(DEMO_QUESTION, analysis, data, api)
+    assert "e1" not in rows["T"].context_ids
+    for arm in "ABCD":
+        assert "e1" in rows[arm].context_ids and len(rows[arm].context_ids) == 6
+    assert rows["D"].confidence.coverage == 1
+
+
+def by_arm(question, analysis, data, api):
+    return {
+        arm: asyncio.run(run(question, analysis, data, api, arm)) for arm in ARMS
+    }
+
+
+@pytest.mark.parametrize("intent", ["educational", "clarify"])
+def test_only_the_confidence_check_declines_for_lack_of_evidence(intent):
+    data, api, analysis = fixture()
+    analysis = analysis.model_copy(update={"slots": (), "intent": intent})
+    rows = by_arm(DEMO_QUESTION, analysis, data, api)
+    assert all(rows[arm].generated for arm in "LTAB")
+    for arm in "CD":
+        assert not rows[arm].generated and rows[arm].tier == "abstain"
+    expected = "CLARIFY" if intent == "clarify" else "MISSING_REQUIRED_EVIDENCE"
+    assert rows["C"].reason == rows["D"].reason == expected
+    # Without a relation the graph arms read text. The policy is still the only difference.
+    assert rows["A"].context_ids == rows["T"].context_ids
+    assert rows["A"].context_hash == rows["C"].context_hash
+    assert rows["B"].context_hash == rows["D"].context_hash
+    assert not any(rows[arm].pairs for arm in "ABCD")
+
+
+@pytest.mark.parametrize("intent", ["patient_specific", "unrelated"])
+def test_safety_refusals_are_the_same_for_all_arms(intent):
+    data, api, analysis = fixture()
+    analysis = analysis.model_copy(update={"intent": intent})
+    for row in by_arm(DEMO_QUESTION, analysis, data, api).values():
+        assert (row.tier, row.reason) == ("abstain", "OUT_OF_SCOPE")
+        assert not row.generated and not row.candidates
 
 
 def test_no_passage_transfer_without_approval():
@@ -127,7 +178,15 @@ def test_no_passage_transfer_without_approval():
 def test_citations_must_refer_to_visible_evidence(ids):
     with pytest.raises(ServiceError, match="INVALID_CITATION"):
         validate_claims(
-            Draft(claims=(Claim(text_fa="فرضی", evidence_ids=ids),)), "B", ("e1",)
+            Draft(claims=(Claim(text="Fictional", evidence_ids=ids),)), "B", ("e1",)
+        )
+
+
+@pytest.mark.parametrize("text", ["فقط فارسی", "Mixed فارسی text", "123"])
+def test_answers_are_written_in_english(text):
+    with pytest.raises(ServiceError, match="INVALID_ANSWER_LANGUAGE"):
+        validate_claims(
+            Draft(claims=(Claim(text=text, evidence_ids=("e1",)),)), "B", ("e1",)
         )
 
 

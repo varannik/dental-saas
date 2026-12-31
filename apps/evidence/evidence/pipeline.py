@@ -27,11 +27,13 @@ from .schema import (
 )
 
 ARMS: tuple[Arm, ...] = ("L", "T", "A", "B", "C", "D")
-PIPELINE = "lexical-one-hop-dev-1"
-DB_PIPELINE = "e5-pgvector-neo4j-nli-dev-2"
+PIPELINE = "lexical-one-hop-dev-3"
+DB_PIPELINE = "e5-pgvector-neo4j-nli-dev-4"
 MAX_CONTEXT = 6
+MAX_CANDIDATES = 30
 MIN_SELECTION = 0.30
 LOW, HIGH = 0.45, 0.80
+REFUSED = ("patient_specific", "unrelated")  # The same for all six arms.
 WEIGHTS = {"relevance": 0.45, "corroboration": 0.20, "quality": 0.35, "conflict": 0.40}
 GRAPH_TEXT, GRAPH_MATCH = 0.7, 0.3
 
@@ -119,7 +121,7 @@ class Result(Record):
     reason: str
     generated: bool
     claims: tuple[Claim, ...]
-    answer_fa: str
+    answer: str
 
 
 def normalize(text: str) -> str:
@@ -225,12 +227,13 @@ def select(
     ranks: dict[str, float],
     arm: Arm,
     passages: tuple[Passage, ...] | None = None,
+    required: tuple[Slot, ...] = (),
 ) -> tuple[tuple[Candidate, ...], tuple[Pair, ...]]:
     pool = corpus.assertions if passages is None else passages
     entries = {item.id: item for item in pool if item.id in ranks}
     if entries.keys() != ranks.keys():
         raise ServiceError("UNKNOWN_PASSAGE")
-    if len(entries) > 30:
+    if len(entries) > MAX_CANDIDATES:
         raise ServiceError("CANDIDATE_LIMIT", 422)
     pairs = pair_matrix(
         corpus, tuple(i for i in entries.values() if isinstance(i, Assertion))
@@ -261,8 +264,16 @@ def select(
     priority = {
         i: c.selection_score if active else c.relevance for i, c in scores.items()
     }
+    order = sorted(priority, key=lambda i: (-priority[i], i))
+    # Each required relation keeps its best linked passage. Text results fill the rest.
+    first: dict[Slot, str] = {}
+    for key in order:
+        item = entries[key]
+        if isinstance(item, Assertion) and item.slot in required:
+            first.setdefault(item.slot, key)
+    kept = set(first.values())
     selected = 0
-    for key in sorted(priority, key=lambda i: (-priority[i], i)):
+    for key in sorted(order, key=lambda i: i not in kept):
         if active and priority[key] < MIN_SELECTION:
             reason = "below_threshold"
         elif selected >= MAX_CONTEXT:
@@ -273,6 +284,26 @@ def select(
         scores[key] = scores[key].model_copy(update={"disposition": reason})
     # Packing order is independent of the selection treatment.
     return tuple(scores[i] for i in sorted(ranks, key=lambda i: (-ranks[i], i))), pairs
+
+
+def combine(
+    corpus: Snapshot,
+    text: dict[str, float],
+    graph: dict[str, float],
+    passages: tuple[Passage, ...] | None,
+) -> tuple[dict[str, float], tuple[Passage, ...]]:
+    """Text results plus the passages linked by the graph, the same for A to D.
+
+    A linked passage keeps its annotation and its graph relevance, which is never below its
+    text relevance. The others stay plain text: they are never compared or counted as proof.
+    """
+    found = {p.id: p for p in (corpus.assertions if passages is None else passages)}
+    order = sorted(text.keys() - graph.keys(), key=lambda i: (-text[i], i))
+    extra = order[: max(0, MAX_CANDIDATES - len(graph))]
+    pool = tuple(a for a in corpus.assertions if a.id in graph) + tuple(
+        Passage(**found[i].model_dump(include=set(Passage.model_fields))) for i in extra
+    )
+    return graph | {i: text[i] for i in extra}, pool
 
 
 def policy(
@@ -297,9 +328,11 @@ def policy(
         families.setdefault(source.family, []).append(source.quality)
         support.setdefault(item.slot, set()).add(source.family)
     corroborated = {slot for slot in covered if len(support[slot]) >= 2}
-    v = len(covered) / len(required)
+    # A question that fits no relation has nothing required and nothing proven.
+    total = max(1, len(required))
+    v = len(covered) / total
     r = fmean(c.relevance for c in chosen) if chosen else 0.0
-    k = len(corroborated) / len(required)
+    k = len(corroborated) / total
     q = fmean(fmean(group) for group in families.values()) if families else 0.0
     score = Confidence(
         coverage=v, relevance=r, consistency=k, quality=q, raw=(v + r + k + q) / 4
@@ -342,25 +375,27 @@ def validate_claims(draft: Draft, arm: Arm, context_ids: tuple[str, ...]) -> Non
             raise ServiceError("INVALID_CITATION")
         if not ids.issubset(context_ids) or len(ids) != len(claim.evidence_ids):
             raise ServiceError("INVALID_CITATION")
-        if re.search(r"https?://|www\.|[\[\]]", claim.text_fa, re.IGNORECASE):
+        if re.search(r"https?://|www\.|[\[\]]", claim.text, re.IGNORECASE):
             raise ServiceError("INVALID_CITATION")
-        if not re.search(r"[آ-غف-يپچژگکی]", claim.text_fa):
+        if not re.search(r"[A-Za-z]", claim.text) or re.search(
+            r"[\u0600-\u06ff]", claim.text
+        ):
             raise ServiceError("INVALID_ANSWER_LANGUAGE")
 
 
 def render(claims: tuple[Claim, ...], tier: Tier, reason: str) -> str:
     if not claims:
         return {
-            "UNRESOLVED_CRITICAL_CONFLICT": "احتمال تعارض میان شواهد وجود دارد. تا بررسی منابع، پاسخ قطعی نمی‌دهم.",
-            "NEEDS_REVIEW": "رابطهٔ میان شواهد روشن نیست و به بررسی نیاز دارد.",
-            "OUT_OF_SCOPE": "این ابزار فقط برای پرسش‌های پژوهشی است و برای تشخیص و تجویز کاربرد ندارد.",
-            "CLARIFY": "لطفاً موضوع و شرایط پرسش را روشن‌تر بیان کنید.",
-            "MODEL_DECLINED": "مدل پاسخی ارائه نکرد.",
-        }.get(reason, "برای پاسخ به این پرسش شواهد کافی در دسترس نیست.")
-    lines = ["پاسخ با توجه به محدودیت شواهد موجود است."] if tier == "qualified" else []
+            "UNRESOLVED_CRITICAL_CONFLICT": "The evidence may be in conflict. No firm answer is given until the sources are reviewed.",
+            "NEEDS_REVIEW": "It is unclear how the pieces of evidence relate to each other. They need review.",
+            "OUT_OF_SCOPE": "This tool is only for research questions. It cannot diagnose or prescribe.",
+            "CLARIFY": "Please state the topic and conditions of the question more clearly.",
+            "MODEL_DECLINED": "The model gave no answer.",
+        }.get(reason, "There is not enough evidence to answer this question.")
+    lines = ["This answer is limited by the available evidence."] if tier == "qualified" else []
     for claim in claims:
         citations = " ".join(f"[{key}]" for key in claim.evidence_ids)
-        lines.append(f"{claim.text_fa} {citations}".strip())
+        lines.append(f"{claim.text} {citations}".strip())
     return "\n".join(lines)
 
 
@@ -373,25 +408,29 @@ def weigh(
     retrieval: Retrieval | None = None,
     calibration: Calibration | None = None,
 ) -> tuple[tuple[Candidate, ...], tuple[Pair, ...], Confidence | None, Tier, str]:
-    """Every calculation before the answer is written. The lab shows this same result."""
+    """Every calculation before the answer is written. The lab shows this same result.
+
+    Safety refusals are the same for every arm. Only C and D may decline for lack of evidence.
+    """
     confidence = None
     tier: Tier = "unrestricted"
     reason = "POLICY_DISABLED"
-    if analysis.intent in ("patient_specific", "unrelated"):
+    if analysis.intent in REFUSED:
         tier, reason = "abstain", "OUT_OF_SCOPE"
-    elif analysis.intent == "clarify" or not analysis.slots:
-        tier, reason = "abstain", "CLARIFY"
 
-    passages = None
+    passages: tuple[Passage, ...] | None = None
     ranks: dict[str, float] = {}
     if tier != "abstain" and arm != "L":
         if retrieval is None:
-            ranks = retrieve(question, analysis, corpus, arm)
-        elif arm == "T":
-            ranks, passages = retrieval.text, retrieval.passages
+            ranks = retrieve(question, analysis, corpus, "T")
+            graph = {} if arm == "T" else retrieve(question, analysis, corpus, arm)
         else:
-            ranks = retrieval.graph
-    candidates, pairs = select(corpus, ranks, arm, passages)
+            ranks, passages = retrieval.text, retrieval.passages
+            graph = {} if arm == "T" else retrieval.graph
+        if arm != "T":
+            ranks, passages = combine(corpus, ranks, graph, passages)
+    required = () if arm == "T" else analysis.slots
+    candidates, pairs = select(corpus, ranks, arm, passages, required)
     if arm in ("C", "D") and tier != "abstain":
         chosen = tuple(c for c in candidates if c.disposition == "selected")
         ids = {c.evidence.id for c in chosen}
@@ -404,6 +443,8 @@ def weigh(
         confidence, tier, reason = policy(
             analysis.slots, chosen, ledger, corpus, calibration
         )
+        if analysis.intent == "clarify":
+            tier, reason = "abstain", "CLARIFY"
     return candidates, pairs, confidence, tier, reason
 
 
@@ -468,5 +509,5 @@ async def run(
         reason=reason,
         generated=generated,
         claims=claims,
-        answer_fa=render(claims, tier, reason),
+        answer=render(claims, tier, reason),
     )
