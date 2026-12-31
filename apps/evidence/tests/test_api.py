@@ -19,14 +19,14 @@ CONFIG = Settings(
     speech_key="speech-key",
 )
 AUTH = {"Authorization": "Bearer local"}
-QUERY = "در مرور چتری سیفو هم‌پوشانی مطالعات چگونه سنجیده شد؟"
+QUERY = "How was study overlap measured in the Seifo umbrella review?"
 ANALYSIS = {
     "intent": "educational",
     "slots": [snapshot().assertions[0].slot.model_dump()],
     "search_terms": ["overlap"],
 }
 CLAIM = {
-    "text_fa": "پژوهشگران مساحت پوشش اصلاح‌شده را محاسبه کردند.",
+    "text": "The researchers calculated the corrected covered area.",
     "evidence_ids": ["sdf-overlap"],
 }
 
@@ -91,7 +91,7 @@ async def test_transcript_review_and_text_api_are_separate(monkeypatch):
     speech = httpx.Response(
         200,
         json={
-            "results": {"channels": [{"alternatives": [{"transcript": " متن اولیه "}]}]}
+            "results": {"channels": [{"alternatives": [{"transcript": " first draft "}]}]}
         },
     )
     async with service(
@@ -103,14 +103,14 @@ async def test_transcript_review_and_text_api_are_separate(monkeypatch):
             headers={**AUTH, "Content-Type": "audio/webm;codecs=opus"},
         )
         assert voice.json() == {
-            "transcript": "متن اولیه",
+            "transcript": "first draft",
             "model": "nova-3",
-            "language": "fa",
+            "language": "en",
         }
         assert len(requests) == 1
         assert requests[0].url.host == "api.deepgram.com"
         assert requests[0].url.path == "/v1/listen"
-        assert requests[0].url.params["language"] == "fa"
+        assert requests[0].url.params["language"] == "en"
         assert requests[0].headers["Authorization"] == "Token speech-key"
         assert requests[0].content == audio
         result = await client.post(
@@ -131,7 +131,7 @@ async def test_transcript_review_and_text_api_are_separate(monkeypatch):
         assert b"ROBIS" not in requests[2].content
         assert body["tier"] == "qualified" and body["arm"] == "D"
         assert body["confidence"]["calibrated"] is None
-        assert body["answer_fa"].endswith("[sdf-overlap]")
+        assert body["answer"].endswith("[sdf-overlap]")
         assert body["sources"]["pmc6626340"]["license"] == "CC-BY-4.0"
 
 
@@ -219,7 +219,7 @@ async def test_provider_errors_are_redacted_and_not_abstentions(
     "draft",
     [
         {"claims": [{**CLAIM, "evidence_ids": ["sdf-count"]}]},
-        {"claims": [{**CLAIM, "text_fa": "نمونه https://example.com"}]},
+        {"claims": [{**CLAIM, "text": "Example https://example.com"}]},
         {"claims": [CLAIM], "tier": "direct"},
     ],
 )

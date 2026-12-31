@@ -159,12 +159,12 @@ def test_lab_without_a_collection_offers_no_editing():
                 transport=httpx.ASGITransport(app=app), base_url="http://lab"
             ) as client,
         ):
-            assert (await client.get("/evidence/edit")).json() == {"enabled": False}
+            assert (await client.get("/evidence/edit", headers=AUTH)).json() == {"enabled": False}
             assert (await client.post("/evidence/edit", json=RESTORE)).status_code == 401
             sent = await client.post("/evidence/edit", json=RESTORE, headers=AUTH)
             assert sent.json() == {"detail": "EDITOR_NOT_CONFIGURED"}
-            assert (await client.get("/evidence/library")).status_code == 503
-            weights = (await client.get("/evidence/method")).json()["weights"]
+            assert (await client.get("/evidence/library", headers=AUTH)).status_code == 503
+            weights = (await client.get("/evidence/method", headers=AUTH)).json()["weights"]
             assert weights["conflict"] == 0.4
 
     asyncio.run(exercise())

@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import time
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -148,6 +149,115 @@ def parse_paper(xml: bytes, number: str, doi: str) -> tuple[str, dict[str, str]]
     return "".join(title.itertext()), paragraphs
 
 
+def cell_text(node: ET.Element) -> str:
+    """Text of one cell. Line breaks and lists separate words that the XML runs together."""
+    pieces = [node.text or ""]
+    for child in node:
+        if child.tag not in {"graphic", "inline-graphic", "media"}:
+            apart = " " if child.tag in {"break", "p", "list", "list-item"} else ""
+            pieces += [apart, cell_text(child), apart]
+        pieces.append(child.tail or "")
+    return "".join(pieces)
+
+
+def grid(rows: list[ET.Element]) -> list[list[str]]:
+    """Rows of equal cells. A cell that spans rows or columns is repeated in each of them."""
+    result: list[list[str]] = []
+    waiting: dict[int, tuple[int, str]] = {}
+    for row in rows:
+        cells = [c for c in row if c.tag in {"td", "th"}]
+        line: list[str] = []
+        while cells or len(line) in waiting:
+            if len(line) in waiting:
+                left, text = waiting.pop(len(line))
+                if left > 1:
+                    waiting[len(line)] = (left - 1, text)
+                line.append(text)
+                continue
+            cell = cells.pop(0)
+            text = " ".join(cell_text(cell).split())
+            for _ in range(int(cell.get("colspan") or 1)):
+                down = int(cell.get("rowspan") or 1)
+                if down > 1:
+                    waiting[len(line)] = (down - 1, text)
+                line.append(text)
+        result.append(line)
+    return result
+
+
+def parse_tables(xml: bytes) -> dict[str, str]:
+    """One text per table row, with the caption and the column names it needs to be read alone.
+
+    Call it after `parse_paper`, which checks identity and licence. A table that names its own
+    rights or another origin is left out.
+    """
+    root = ET.fromstring(xml)
+    for node in root.iter():
+        node.tag = node.tag.split("}")[-1]
+    texts: dict[str, str] = {}
+    for position, wrap in enumerate(root.iterfind(".//article/body//table-wrap"), 1):
+        caption = wrap.find("caption")
+        title = " ".join(cell_text(caption).split()) if caption is not None else ""
+        notes = " ".join("".join(n.itertext()) for n in wrap.findall("table-wrap-foot"))
+        if (
+            wrap.find(".//permissions") is not None
+            or wrap.find(".//attrib") is not None
+            or re.search(
+                r"\b(reproduced|reprinted|adapted|permission|copyright)\b",
+                f"{title} {notes}",
+                re.IGNORECASE,
+            )
+        ):
+            continue
+        name = wrap.get("id") or f"table-{position}"
+        head = grid(wrap.findall(".//thead/tr"))
+        body = grid(wrap.findall(".//tbody/tr"))
+        if not title:
+            # A box with one recommendation. Its grade and certainty belong to the same passage.
+            cells = list(dict.fromkeys(c for row in head + body for c in row if c))
+            entries = {f"{name}/box": " | ".join(cells)}
+        else:
+            width = max((len(r) for r in head + body), default=0)
+            columns = [
+                " ".join(dict.fromkeys(r[i] for r in head if i < len(r) and r[i]))
+                for i in range(width)
+            ]
+            entries, group = {}, ""
+            previous: list[str] = []
+            key = ""
+            for n, row in enumerate(body, 1):
+                if len(row) > 1 and len(set(row)) == 1:
+                    group, previous = row[0], []
+                    continue
+                changed = [i for i, c in enumerate(row) if previous[i : i + 1] != [c]]
+                if len(row) == len(previous) and len(changed) == 1 and any(
+                    c for i, c in enumerate(row) if i not in changed and len(c) >= 80
+                ):
+                    # The same recommendation continues, usually with one more source.
+                    entries[key] += f", {row[changed[0]]}"
+                    previous = row
+                    continue
+                cells = [
+                    f"{columns[i]}: {c}" if columns[i] else c
+                    for i, c in enumerate(row)
+                    if c and not re.fullmatch(r"https?://\S+", c)
+                ]
+                previous, key = row, f"{name}/r{n}"
+                if len(cells) > 1:
+                    lead = f"{group}. " if group else ""
+                    entries[key] = f"{lead}{'; '.join(cells)}"
+                else:
+                    previous = []
+        for anchor, text in entries.items():
+            if len(text) >= 80:
+                # The caption comes last, so rows of one table do not all start alike.
+                text = f"{text} (Table: {title})" if title else text
+                if anchor in texts:
+                    raise ValueError("Duplicate table anchor")
+                texts[anchor] = text
+    return texts
+
+
 class E5:
     """Unpadded single sequences, mean pooling, L2 norm and exact cosine ranking."""
 
@@ -224,6 +334,14 @@ def collection(
             raise ValueError(
                 f"PMC{number} has changed. Review annotations before indexing."
             )
+        texts = dict(paragraphs)
+        if info.get("table_hash"):
+            rows = parse_tables(xml)
+            if digest(rows) != info["table_hash"]:
+                raise ValueError(
+                    f"A table of PMC{number} has changed. Review annotations before indexing."
+                )
+            texts.update(rows)
         source_id = f"pmc{number}"
         sources[source_id] = Source(
             family=source_id,
@@ -232,7 +350,7 @@ def collection(
             attribution=f"{info['authors']}. {title}. https://doi.org/{info['doi']}",
             allow_provider=info["allow_provider"],
         )
-        for key, text in paragraphs.items():
+        for key, text in texts.items():
             for start, end, span in chunks(text, encoder):
                 part = Passage(
                     id="p-" + digest([source_id, key, start, end, span])[:24],
@@ -286,6 +404,7 @@ def collection(
                 object_id=row["object_id"],
                 modality=row["modality"],
                 polarity=row["polarity"],
+                draft=row.get("draft", False),
             )
         )
     content: list = [manifest, REVISION, [p.id for p in passages]]

@@ -15,10 +15,12 @@ import {
   node,
   readPassage,
   reference,
+  request,
   row,
   segments,
   shortSource,
   words,
+  session,
 } from './ui.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -34,13 +36,12 @@ export async function refreshLibrary() {
 
 // ---------------------------------------------------------------- Changes
 
-let token = '';
 let editable = false;
 let working = false;
 let whenChanged = () => {};
 
 function showEditor(state) {
-  editable = state.enabled;
+  editable = state.enabled && session.person.role === 'admin';
   working = state.status === 'working';
   for (const control of el('add-paper').elements) control.disabled = !editable || working;
   el('restore').hidden = !state.changed;
@@ -48,7 +49,7 @@ function showEditor(state) {
     .filter(([, count]) => count)
     .map(([name, count]) => words(name) + ': ' + count);
   el('edit-note').textContent = !editable
-    ? 'Viewing only. Start the full lab with “make evidence” to add or remove data.'
+    ? 'Viewing only. An admin can add and remove papers in the full lab.'
     : state.changed
       ? 'Changed from the original collection · ' + parts.join(' · ')
       : 'This is the original collection. Only open papers with the CC BY 4.0 licence can be added.';
@@ -95,25 +96,10 @@ async function follow(done) {
 }
 async function change(edit, done) {
   if (working) return;
-  token ||=
-    (await dialog(
-      'Local service token',
-      'Changes need the token of this lab. Show it in a terminal with: make evidence-token',
-      'Continue',
-      'Local service token'
-    )) ?? '';
-  if (!token) return;
   try {
-    const response = await fetch('/evidence/edit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify({ edit }),
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.detail);
+    await request('edit', 'POST', { edit });
     await follow(done);
   } catch (error) {
-    if (error.message === 'UNAUTHORIZED') token = '';
     tell(message(error), true);
   }
 }
@@ -178,7 +164,7 @@ function listData() {
     ? assertions.map((item) => [
         item.id,
         words(item.slot.subject) + ' → ' + words(item.slot.predicate),
-        null,
+        item.draft && ['Draft', 'wait'],
         item.passage,
         shortSource(withSource(item)),
         () => readRelation(item),
@@ -301,7 +287,13 @@ function readPaper(id, source) {
           const relation = related.get(part.id);
           const text = node('p', part.passage);
           text.lang = 'en';
-          if (relation) box.append(graphPath(relation));
+          if (relation) {
+            const path = graphPath(relation);
+            if (relation.polarity === 'negative')
+              path.append(node('span', 'negative', 'tag plain'));
+            if (relation.draft) path.append(node('span', 'Draft', 'tag wait'));
+            box.append(path);
+          }
           box.append(text, row(node('small', part.anchor)));
           if (!relation)
             box.lastChild.append(
@@ -385,7 +377,7 @@ function relationForm(part, box) {
     'names',
     'Search words for a new topic',
     text(null, false),
-    'Separate with commas. Persian words help Persian questions.'
+    'Separate with commas. Add other names and abbreviations.'
   );
   field('statement', 'Sentence that says it', choice(parts.map((item, i) => [i, item.text])));
   field(
@@ -441,7 +433,7 @@ function relationForm(part, box) {
       if (!inputs[name].reportValidity()) return;
     }
     const others = inputs.names.value
-      .split(/[,،]/)
+      .split(',')
       .map((name) => name.trim())
       .filter(Boolean);
     change(

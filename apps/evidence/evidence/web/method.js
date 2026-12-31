@@ -4,6 +4,7 @@
 
 import {
   button,
+  covers,
   el,
   facts,
   fill,
@@ -17,6 +18,7 @@ import {
   readPair,
   readPassage,
   reasons,
+  request,
   row,
   say,
   segments,
@@ -52,7 +54,7 @@ const flow = [
       ],
       [
         'Vectors',
-        'Each passage becomes a list of 384 numbers that stands for its meaning. Persian questions can then find English passages.',
+        'Each passage becomes a list of 384 numbers that stands for its meaning. A question can then find passages that use other words.',
         'Passages',
         '384 numbers each',
         'multilingual E5 · pgvector',
@@ -81,7 +83,7 @@ const flow = [
     steps: [
       [
         '1 Ask',
-        'A question in Persian or English, typed or spoken. Speech becomes text first, and the person checks it.',
+        'A question in English, typed or spoken. Speech becomes text first, and the person checks it.',
         'Typed text or speech',
         'Question',
         'Web page · Deepgram',
@@ -90,7 +92,7 @@ const flow = [
       ],
       [
         '2 Understand',
-        'A language model names the topic, the relation and the patient group that the question needs. Questions about one patient are refused.',
+        'A language model names the topic, the relation and the patient group that the question needs. Questions about one patient, or outside dentistry, are refused in all six versions.',
         'Question',
         'Required relations',
         'Language model',
@@ -108,9 +110,9 @@ const flow = [
       ],
       [
         '4 Search graph',
-        'The graph gives every relation that matches the question exactly, also when the text search ranked it low.',
+        'The graph gives every relation that matches the question exactly, also when the text search ranked it low. These passages are added to the text results.',
         'Required relations',
-        'Linked passages',
+        'Text results and linked passages',
         'Neo4j',
         'relations',
         'ABCD',
@@ -127,7 +129,7 @@ const flow = [
       ],
       [
         '6 Select evidence',
-        'Each passage gets a score from relevance, agreement, quality and conflict. Weak or disputed passages are left out.',
+        'Each passage gets a score from relevance, agreement, quality and conflict. Weak or disputed passages are left out. Each required relation keeps its best passage.',
         'Passages and conflicts',
         'At most 6 passages',
         'Python',
@@ -137,7 +139,7 @@ const flow = [
       ],
       [
         '7 Decide',
-        'Four values are averaged into a confidence. It decides between a direct answer, a careful answer and no answer. An open conflict always stops the answer.',
+        'Four values are averaged into a confidence. It decides between a direct answer, a careful answer and no answer. An open conflict, or a question that fits no relation, always stops the answer.',
         'Selected passages',
         'direct, qualified or abstain',
         'Python',
@@ -147,7 +149,7 @@ const flow = [
       ],
       [
         '8 Answer',
-        'The language model writes short Persian claims from the selected passages only. Each claim must cite a passage that was really selected.',
+        'The language model writes short English claims from the selected passages only. Each claim must cite a passage that was really selected.',
         'Selected passages',
         'Answer with citations',
         'Language model · Python',
@@ -176,8 +178,8 @@ const flow = [
         'experiments',
       ],
       [
-        'Test the hypotheses',
-        'The ratings become the metrics of the thesis, with intervals and tests for H1, H2 and H3. This waits for the ratings.',
+        'Measure hallucination',
+        'The ratings become the metrics of the thesis, with intervals and a test of the hallucination rate. This waits for the ratings.',
         'Ratings',
         'Results',
         'Python',
@@ -263,12 +265,17 @@ function drawFlow(arm = flowArm) {
 // ---------------------------------------------------------------- One question, calculated
 
 const FICTIONAL = 'fictional';
+/** The last entry is the topic that the collection must have a relation about. */
 const samples = [
-  ['Possible conflict', 'کاریوگرام نتیجه را در چه نموداری نمایش می‌دهد؟'],
-  ['Enough evidence', 'کاریوگرام چند عامل خطر پوسیدگی را بررسی می‌کند؟'],
-  ['Unclear pair', 'What is the definition of gingivitis?'],
+  ['Possible conflict', 'Which chart does the Cariogram use?', 'cariogram'],
+  ['Enough evidence', 'What is the number of risk factors in the Cariogram?', 'cariogram'],
+  ['Unclear pair', 'What is the definition of gingivitis?', 'gingivitis'],
+  ['Limited evidence', 'Is a cavity liner recommended in deep caries?', 'cavity_liner'],
+  ['Unclear pair', 'Is pulpotomy recommended?', 'pulpotomy'],
   ['Fictional case', FICTIONAL],
 ];
+const usable = () =>
+  samples.filter(([, question, topic]) => question === FICTIONAL || covers(topic));
 let run = null;
 let running = null;
 /** Draws the result in the view that is open now. Null where no calculation is shown. */
@@ -303,7 +310,9 @@ async function calculate(question) {
     say(
       result.matched_slots > result.slots.length
         ? `${result.matched_slots} relations fit this question. The ${result.slots.length} best ones are used. Name a relation to be more exact.`
-        : ''
+        : result.slots.length
+          ? ''
+          : 'No relation fits this question. A and B use only the text passages. C and D decline.'
     );
     draw();
   } catch (error) {
@@ -328,16 +337,14 @@ function withRun(redraw) {
     if (question) calculate(question);
   };
   el('calc-samples').replaceChildren(
-    ...samples
-      .filter(([, question]) => lab.library || question === FICTIONAL)
-      .map(([name, question]) => button(name, () => calculate(question), 'quiet slim'))
+    ...usable().map(([name, question]) => button(name, () => calculate(question), 'quiet slim'))
   );
   if (running) return say('Calculating…');
   if (run && (run.fictional || run.version === lab.library?.version)) {
     el('calc-question').value = run.question;
     return redraw();
   }
-  calculate(run?.question ?? (lab.library ? samples[0][1] : FICTIONAL));
+  calculate(run?.question ?? usable()[0][1]);
 }
 
 const fixed = (value, digits = 3) => value.toFixed(digits);
@@ -437,7 +444,9 @@ function selectionTree(full) {
   const { weights, graph_text, graph_match, min_selection, nli_threshold } = run.constants;
   const { evidence } = item;
   const rank = run.ranks[evidence.id];
-  const fused = (item.relevance - graph_match) / graph_text;
+  const inGraph = Boolean(evidence.slot);
+  const fused = inGraph ? (item.relevance - graph_match) / graph_text : item.relevance;
+  const share = '× ' + (inGraph ? graph_text : 1);
   const pairs = full.pairs.filter(
     (pair) => pair.left === evidence.id || pair.right === evidence.id
   );
@@ -461,7 +470,7 @@ function selectionTree(full) {
         {
           title: 'Text search',
           value: fixed(fused),
-          weight: '× ' + graph_text,
+          weight: share,
           text: 'both ranks joined',
           tone: 'base',
         },
@@ -471,7 +480,7 @@ function selectionTree(full) {
     : leaf({
         title: 'Text search',
         value: fixed(Math.max(0, fused)),
-        weight: '× ' + graph_text,
+        weight: share,
         text: run.fictional ? 'shared words' : 'not in the best 30',
         tone: 'base',
       });
@@ -507,9 +516,9 @@ function selectionTree(full) {
       search,
       leaf({
         title: 'Graph match',
-        value: fixed(graph_match, 1),
+        value: inGraph ? fixed(graph_match, 1) : 'None',
         weight: '+',
-        text: 'same relation',
+        text: inGraph ? 'same relation' : 'text passage only',
         tone: 'base',
       })
     ),
@@ -599,7 +608,8 @@ function confidenceTree(full) {
   const unclear = pairs.filter((pair) => pair.reason === 'requires_review').length;
   const covered = Math.round(confidence.coverage * total);
   const both = Math.round(confidence.consistency * total);
-  const passed = !conflicts && !unclear && covered === total;
+  const proven = total > 0 && covered === total;
+  const passed = !conflicts && !unclear && proven;
   const check = (title, ok, value, text) =>
     leaf({ title, value: (ok ? '✓ ' : '✕ ') + value, text, tone: ok ? 'new yes' : 'new no' });
   const quarter = (title, value, text, action) =>
@@ -616,7 +626,7 @@ function confidenceTree(full) {
       },
       check('Conflicts', !conflicts, conflicts, 'papers disagree'),
       check('Unclear pairs', !unclear, unclear, 'need a person'),
-      check('Relations proven', covered === total, covered + ' of ' + total, 'undisputed')
+      check('Relations proven', proven, covered + ' of ' + total, 'undisputed')
     ),
     leaf(
       {
@@ -688,7 +698,7 @@ export function showExperiments() {
       ['Six configurations', tab(0, showArms)],
       ['Search test', tab(1, showProbes)],
       ['Conflict check', tab(2, showPairs)],
-      ['Hypotheses', tab(3, showHypotheses)],
+      ['Goal', tab(3, showHypotheses)],
     ],
     experiment
   );
@@ -745,7 +755,8 @@ function showArms() {
       const compared = !['L', 'T'].includes(arm.arm) || (arm.arm === 'T' && run.fictional);
       return [
         arm.arm + ' · ' + names[i],
-        { L: 'none', T: 'text' }[arm.arm] ?? 'text and graph',
+        { L: 'none', T: 'text' }[arm.arm] ??
+          (arm.candidates.some((item) => item.evidence.slot) ? 'text and graph' : 'text only'),
         'BD'.includes(arm.arm) ? node('span', 'on', 'tag good') : 'off',
         'CD'.includes(arm.arm) ? node('span', 'on', 'tag good') : 'off',
         arm.arm === 'L' ? '–' : `${kept} of ${arm.candidates.length}`,
@@ -800,7 +811,7 @@ function showArms() {
 function showProbes() {
   const intro = node(
     'p',
-    'Ten Persian questions, each with the paper section that answers it. The test asks at which place the search finds that section.',
+    'Ten questions about the original 19 papers, each with the paper section that answers it. The test asks at which place the search finds that section.',
     'small'
   );
   const start = button(
@@ -809,10 +820,7 @@ function showProbes() {
       start.disabled = true;
       say('Searching ten questions…');
       try {
-        const response = await fetch('/evidence/probe', { method: 'POST' });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.detail);
-        probes = data;
+        probes = await request('probe', 'POST');
         say('');
         if (experiment === 1) showProbes();
       } catch (error) {
@@ -834,8 +842,6 @@ function showProbes() {
       ['Question', 'Expected section', 'Found at', ''],
       probes.rows.map(({ question, section, rank }) => {
         const text = node('span', question);
-        text.lang = 'fa';
-        text.dir = 'auto';
         return [
           text,
           'PMC' + section,
@@ -899,35 +905,25 @@ function showPairs() {
 }
 function showHypotheses() {
   const waiting = () => node('span', 'waits for ratings', 'tag wait');
-  const line = (name, claim, compare, metric) => [name, claim, compare, metric, waiting()];
+  const line = (claim, compare) => [
+    claim,
+    compare,
+    'Answers with an invented or wrong statement',
+    waiting(),
+  ];
   const ready = (name, state, tone, text) => [name, node('span', state, 'tag ' + tone), text];
   body(
     node(
       'p',
-      'What the thesis wants to prove. No dentist has rated answers yet, so there are no results to show.',
+      'The one thing the thesis measures is how often an answer contains an invented or wrong statement. No dentist has rated answers yet, so there are no results to show.',
       'small'
     ),
     table(
-      ['', 'Claim', 'Compared', 'Measured by', 'Result'],
+      ['Claim', 'Compared', 'Measured by', 'Result'],
       [
-        line(
-          'H1',
-          N1 + ' leaves fewer conflicts in the evidence',
-          'B with A',
-          'Contradiction rate'
-        ),
-        line(
-          'H2',
-          N2 + ' declines at the right time',
-          'C and D with A',
-          'Correct abstention, calibration error'
-        ),
-        line(
-          'H3',
-          'The full system invents less and stays closer to its sources',
-          'D with L, T and A',
-          'Hallucination per answer, faithfulness'
-        ),
+        line('The full system invents less than a plain language model', 'D with L'),
+        line('It invents less than ordinary text search', 'D with T'),
+        line('It invents less than a graph without the two novelties', 'D with A'),
       ]
     ),
     node('h2', 'What is ready'),
@@ -944,7 +940,7 @@ function showHypotheses() {
           'Test questions',
           'draft',
           'wait',
-          '100 Persian questions, not yet checked by a dentist.'
+          '100 questions on the seven guidelines, not yet checked by a dentist.'
         ),
         ready(
           'Metrics and tests',

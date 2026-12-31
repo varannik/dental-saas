@@ -23,6 +23,10 @@ async def execute(args: argparse.Namespace) -> dict:
         from .index import build_index
 
         return build_index()
+    if args.command == "guidelines":
+        from .guidelines import load_guidelines
+
+        return load_guidelines(args.sheet)
     if args.command == "calibrate":
         rows = [
             Example.model_validate_json(line)
@@ -78,6 +82,13 @@ def main() -> None:
         "demo", help="one fictional fixture across all six arms, offline"
     )
     commands.add_parser("index", help="build the research collection and graph")
+    guidelines = commands.add_parser(
+        "guidelines",
+        help="replace the collection by seven guidelines with draft relations",
+    )
+    guidelines.add_argument(
+        "--sheet", type=Path, help="also write the form for checking the drafts"
+    )
     commands.add_parser(
         "probe", help="measure retrieval on ten fixed development questions"
     )

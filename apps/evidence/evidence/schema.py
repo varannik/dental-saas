@@ -66,6 +66,7 @@ class Assertion(Passage):
     object_id: Key
     polarity: Literal["positive", "negative"]
     modality: Literal["descriptive", "conditional", "strong"]
+    draft: bool = False  # Not yet checked by a dentist. Shown as such in the lab.
 
     def needs_inference(self, other: "Assertion") -> bool:
         return (self.slot, self.modality, self.object_id, self.polarity) == (
@@ -159,7 +160,7 @@ def snapshot(path: Path | None = None, *, demo: bool = False) -> Snapshot:
 
 
 class Claim(Record):
-    text_fa: Text
+    text: Text
     evidence_ids: tuple[Key, ...] = Field(max_length=6)
 
 

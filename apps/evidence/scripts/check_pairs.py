@@ -14,10 +14,8 @@ def main() -> None:
     classifier = Classifier()
     first, second, _ = snapshot(demo=True).assertions
     rows = []
-    for line in BANK.read_text().splitlines():
+    for line in BANK.with_name("conflict-items.jsonl").read_text().splitlines():
         item = json.loads(line)
-        if "fictional_pair" not in item:
-            continue
         x, y = item["fictional_pair"]
         # Hold the annotations equal to test the model without a polarity shortcut.
         a = first.model_copy(update={"passage": x})

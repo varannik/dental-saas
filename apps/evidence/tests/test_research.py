@@ -16,7 +16,7 @@ from evidence.schema import Analysis, Claim, Draft
 pytestmark = pytest.mark.skipif(
     os.getenv("EVIDENCE_INTEGRATION") != "1", reason="dedicated databases required"
 )
-Q = "کاریوگرام چند عامل خطر پوسیدگی را بررسی می‌کند؟"
+Q = "What is the number of risk factors in the Cariogram?"
 
 
 @pytest.fixture(scope="module")
@@ -92,7 +92,7 @@ def test_real_comparison_uses_one_analysis_and_one_retrieval(index, monkeypatch)
         async def generate(self, question, context, tier, *, grounded):
             ids = (json.loads(context)[0]["id"],) if grounded else ()
             return Draft(
-                claims=(Claim(text_fa="پاسخ ساختگی برای آزمون", evidence_ids=ids),)
+                claims=(Claim(text="A made-up answer for the test", evidence_ids=ids),)
             )
 
     report = asyncio.run(compare(Q, index.corpus, Provider(), index=index))
@@ -103,16 +103,20 @@ def test_real_comparison_uses_one_analysis_and_one_retrieval(index, monkeypatch)
     assert a["context_hash"] == c["context_hash"]
     assert b["context_hash"] == d["context_hash"]
     assert d["tier"] == "qualified"
-    assert d["claims"][0]["evidence_ids"] == d["context_ids"]
+    # The graph adds its passage to the text results instead of replacing them.
+    linked = [c["evidence"]["id"] for c in d["candidates"] if "slot" in c["evidence"]]
+    assert linked and set(linked) & set(d["context_ids"])
+    assert len(d["context_ids"]) == 6 and len(d["candidates"]) == 30
 
 
 def test_api_reads_published_corpus_without_provider_keys():
     async def exercise():
-        app = create_app(Settings(), database=True)
+        app = create_app(Settings(token="local"), database=True)
         async with (
             app.router.lifespan_context(app),
             httpx.AsyncClient(
-                transport=httpx.ASGITransport(app=app), base_url="http://test"
+                transport=httpx.ASGITransport(app=app), base_url="http://test",
+                headers={"Authorization": "Bearer local"},
             ) as client,
         ):
             info = (await client.get("/evidence/corpus")).json()
@@ -123,7 +127,7 @@ def test_api_reads_published_corpus_without_provider_keys():
             assert any(r["linked"] for r in response.json()["results"])
             assert info["scored_pairs"] == 5
             chart = await client.post(
-                "/evidence/search", json={"question": "نمودار کاریوگرام"}
+                "/evidence/search", json={"question": "Cariogram chart"}
             )
             assert len(chart.json()["pairs"]) == 3
             assert all(

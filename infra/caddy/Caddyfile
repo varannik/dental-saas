@@ -23,3 +23,20 @@
 		reverse_proxy web:3000
 	}
 }
+
+# The evidence lab. Everything in it needs a personal code, see apps/evidence/evidence/access.py.
+{$EVIDENCE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	request_body {
+		# Slightly above the longest recording that the lab accepts.
+		max_size 10MB
+	}
+	reverse_proxy evidence:8000
+}

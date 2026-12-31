@@ -27,6 +27,8 @@ services:
     image: caddy:2.11-alpine
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?Run make setup}
+      # A name of its own, so the sign-in of the clinic is never sent to the evidence lab.
+      EVIDENCE_ADDRESS: ${EVIDENCE_ADDRESS:-http://evidence.localhost}
     # The only service that other computers can reach.
     ports:
       - '${BIND_ADDRESS:?}:${HTTP_PORT:?}:80'
@@ -45,7 +47,7 @@ services:
     depends_on:
       api: { condition: service_healthy }
       web: { condition: service_healthy }
-    networks: [edge]
+    networks: [edge, evidence-public]
     mem_limit: 256m
 
   web:
@@ -184,11 +186,15 @@ services:
       EVIDENCE_TEXT_API_KEY: ${EVIDENCE_TEXT_API_KEY:-}
       DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
       EVIDENCE_EDITOR_URL: http://evidence-editor:8000
-    # This computer only. On a server, open it through an SSH tunnel.
+      EVIDENCE_RATINGS_DIR: /app/ratings
+      EVIDENCE_PUBLIC_URL: ${EVIDENCE_PUBLIC_URL:-http://localhost:${EVIDENCE_PORT:-18548}}
+    # This computer only. Other computers come through caddy and have to sign in.
     ports:
       - '127.0.0.1:${EVIDENCE_PORT:-18548}:8000'
     volumes:
       - evidence_assets:/app/.research:ro
+      # The users and their ratings. Only the editor service can change them.
+      - ../../apps/evidence/research/ratings:/app/ratings:ro
     healthcheck: &evidence-health
       test:
         [
@@ -202,7 +208,7 @@ services:
       retries: 12
     depends_on:
       evidence-index: { condition: service_completed_successfully }
-    networks: [evidence-data, evidence-link, evidence-out]
+    networks: [evidence-data, evidence-link, evidence-out, evidence-public]
     mem_limit: 2g
 
   # Runs once per start: builds the collection when it is missing or changed, then exits.
@@ -225,7 +231,7 @@ services:
     networks: [evidence-data, evidence-out]
     mem_limit: 4g
 
-  # Adds and removes papers for the lab. The only running service with the owner password, so it
+  # Adds and removes papers, users and ratings for the lab. The only running service with the owner password, so it
   # publishes no port: the lab passes on edits that carry the right token.
   evidence-editor:
     <<: *evidence
@@ -239,8 +245,14 @@ services:
       EVIDENCE_READER_PASSWORD: ${EVIDENCE_READER_PASSWORD:?}
       EVIDENCE_GRAPH_PASSWORD: ${EVIDENCE_GRAPH_PASSWORD:?}
       EVIDENCE_TOKEN: ${EVIDENCE_TOKEN:?}
+      EVIDENCE_REVIEW_DIR: /app/review
+      EVIDENCE_RATINGS_DIR: /app/ratings
     volumes:
       - evidence_assets:/app/.research
+      # The test questions. The keep or remove decisions are saved here, in the project.
+      - ../../apps/evidence/research/review:/app/review
+      # Users, reviews and ratings. Back this folder up: git ignores it.
+      - ../../apps/evidence/research/ratings:/app/ratings
     healthcheck: *evidence-health
     depends_on:
       evidence-index: { condition: service_completed_successfully }
@@ -317,5 +329,7 @@ networks:
   evidence-data: { internal: true }
   # For the clinic API to call http://evidence:8000. The databases are not on it.
   evidence-link: { internal: true }
+  # Only for caddy to reach the evidence lab.
+  evidence-public: { internal: true }
   # Lets the evidence service reach its language model and download the papers.
   evidence-out:

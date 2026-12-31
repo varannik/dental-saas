@@ -2,7 +2,7 @@
 
 The lab has a local search mode and a separate API-backed question mode. Both use the same published PostgreSQL and Neo4j snapshot. The preloaded comparison stays fictional and independent. All examples are for research with public content. No patient records or clinic credentials are involved.
 
-The current [manifest](../evidence/data/expanded.json) covers **19 papers, 789 eligible paragraphs, 853 passages and 56 graph assertions**. The [expert review kit](review/README.md) contains 100 candidate Persian questions, independent review forms and a separate key. The first five-paper [pilot manifest](../evidence/data/pilot.json) remains available for historical comparison.
+The current [manifest](../evidence/data/expanded.json) covers **19 papers, 789 eligible paragraphs, 853 passages and 56 graph assertions**. The [expert review kit](review/README.md) contains 100 candidate questions in English, independent review forms and a separate key. The first five-paper [pilot manifest](../evidence/data/pilot.json) remains available for historical comparison.
 
 ## Run locally
 
@@ -19,8 +19,8 @@ Open [Paper search](http://127.0.0.1:18547/#papers) and press **Search papers**.
 
 Press **Compare Cariogram descriptions** to see three source pairs. Expand a pair to inspect the two exact excerpts and all six directional scores. Try both questions to see different retrieval outcomes.
 
-- کاریوگرام چند عامل خطر پوسیدگی را بررسی می‌کند؟
-- در مرور چتری، هم‌پوشانی مطالعات چگونه سنجیده شد؟
+- What is the number of risk factors in the Cariogram?
+- How was the overlap of studies measured in the umbrella review?
 
 The second question illustrates a missing top-five passage that a graph lookup can locate. Paper search embeds the query locally and returns excerpts. There is no generated answer, automatic diagnosis or external analysis request in this mode.
 
@@ -34,7 +34,7 @@ Use Ctrl+C to stop the web process and `bash scripts/research.sh stop` to stop t
 - Keep the ignored `.research/admin.env` private and backed up with the volumes. Setup creates it once. The serving process reads `.research/runtime.env`, which omits the SQL owner password. Neo4j Community uses a single local graph account. The reader requests read access and runs fixed parameterized Cypher. It has no separately restricted graph credential. Keep this deployment private.
 - The [40 Python pins](../requirements-research.txt) include the original 22 packages plus the optional `research` dependencies. Setup checks installed versions and declared licenses. It does not require a Node installation, local speech model, PyTorch, CUDA or a model-provider key. The [multilingual E5 small checkpoint](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx) and tokenizer are hash-checked before use. The source records and model files stay outside Git.
 - Source and passage hashes identify the collection. The XML parser verifies DOI, PMCID and the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license link before accepting a paper. A changed paragraph collection stops the build. Review changes and amend the [manifest](../evidence/data/expanded.json) deliberately. Source quality 0.70 is a uniform development assumption. The 56 manually chosen graph annotations and provider-transfer flags require review before any formal study.
-- Passage anchors give a PMCID, section ID, one-based direct paragraph number and half-open character offsets in the whitespace-normalized prose. For a missing JATS section ID the parser uses the one-based section ordinal in document order. The extractor omits embedded figures, tables, graphics, media and supplements. It splits at sentence or word boundaries with caps of 1,400 characters and 512 embedding tokens including the prefix. The extracts preserve source language. The [parser and model code](../evidence/corpus.py) records the precise transformations.
+- Passage anchors give a PMCID, section ID, one-based direct paragraph number and half-open character offsets in the whitespace-normalized prose. For a missing JATS section ID the parser uses the one-based section ordinal in document order. For the original papers the extractor omits embedded figures, tables, graphics, media and supplements. It splits at sentence or word boundaries with caps of 1,400 characters and 512 embedding tokens including the prefix. The extracts preserve source language. The [parser and model code](../evidence/corpus.py) records the precise transformations.
 - PostgreSQL stores the snapshot, source register, passages, 384-dimensional embeddings and assertions. Each assertion points to one passage. Graph nodes have snapshot-qualified IDs. The graph is verified before SQL commits. Reads require the selected snapshot, compare the stored assertion text with its SQL source and reject a mismatched graph projection. Replaying the build reuses matching vectors and merges the same graph IDs.
 
 ### Collection and attribution
@@ -69,19 +69,19 @@ The [SQL query](../evidence/sql/rank.sql) ranks up to 30 passages by exact cosin
 
 `GET /evidence/corpus` reports the active version and counts. `POST /evidence/search` accepts the same question JSON as the question API and uses no paid endpoint. Only published papers are indexed. The search response includes scored pairs among graph matches even when one source falls outside the first five passages. These two development routes require no token. Keep the server on loopback.
 
-The [ten Persian development probes](../evidence/data/probes.json) rank distinct sections by first appearance in the fused list. No expected section ID goes to the search function. After expansion, the original ranking found 7 of 10 designated sections in the top five. Adding the relation tie-break and changing the fusion constant from 60 to 5 raised this to 9 of 10. The remaining miss ranked sixth. The ranking design and vocabulary were iterated on these questions. Do not use them as held-out questions, a thesis result, or evidence of clinical accuracy.
+The [ten development probes](../evidence/data/probes.json) rank distinct sections by first appearance in the fused list. No expected section ID goes to the search function. After expansion, the original ranking found 7 of 10 designated sections in the top five. Adding the relation tie-break and changing the fusion constant from 60 to 5 raised this to 9 of 10. The remaining miss ranked sixth. Those runs used Persian wording. On 30 December 2026 the probes were rewritten in English, and all 10 sections ranked in the top five without any change to the ranking. The ranking design and vocabulary were iterated on these questions. Do not use them as held-out questions, a thesis result, or evidence of clinical accuracy.
 
 ### Bidirectional model check
 
 The [local classifier](../evidence/nli.py) runs on the CPU during indexing. The [upstream DeBERTa model](https://huggingface.co/MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli) declares MIT. [Xenova describes the conversion](https://huggingface.co/Xenova/DeBERTa-v3-base-mnli-fever-anli) and publishes the [pinned FP16 ONNX file](https://huggingface.co/Xenova/DeBERTa-v3-base-mnli-fever-anli/tree/72a1ce83a0144efaf828b3c3844320a61197a53d/onnx). The conversion card has no separate license field. Preserve original notices and review redistribution terms before sharing weights. Setup checks the configuration, tokenizer and model hashes. No model weights are included in the repository.
 
-The model sees only the preselected English excerpts. Persian question analysis and generation use the configured text API. Speech transcription uses the voice API. Indexing, browsing and reviewer exports make no paid inference calls.
+The model sees only the preselected English excerpts. Question analysis and generation use the configured text API. Speech transcription uses the voice API. Indexing, browsing and reviewer exports make no paid inference calls.
 
 1. Compare assertions only within the same subject, relation, population, dentition and qualifier. Different scopes remain separate. Review different modalities or object IDs manually. A matching proposition with opposite explicit polarity is a rule-based conflict.
 2. For the remaining candidates, score the two statement excerpts in both directions. Reject truncated input, changed paragraphs, invalid offsets, missing comparisons or inconsistent scores. Store the model revision, offsets and distributions with the snapshot. Rebuilding on different hardware can produce slightly different scores and thus a different snapshot ID.
 3. The provisional threshold is 0.80 in both directions for the same label, entailment or contradiction. All other model outcomes require review. These softmax scores are uncalibrated. The selection step penalizes contradictions. The policy abstains on an unresolved pair in its ledger. D retains the evidence from before filtering.
 
-The five real pairs cover the display of Cariogram results (three), SDF discoloration (one) and gingivitis descriptions (one). Four were uncertain. One pair of chart descriptions triggered a likely false positive, with contradiction scores around 0.905 and 0.985. The authors may be describing different details of the same chart. No expert has resolved these comparisons. For independent review use the [unscored pair sheet](review/packets/pairs.csv).
+The five real pairs cover the display of Cariogram results (three), SDF discoloration (one) and gingivitis descriptions (one). Four were uncertain. One pair of chart descriptions triggered a likely false positive, with contradiction scores around 0.905 and 0.985. The authors may be describing different details of the same chart. No expert has resolved these comparisons. The unscored pair sheet for these papers is in the git history before 30 December 2026.
 
 Run the separate stress check from the service directory after setup.
 
@@ -89,11 +89,26 @@ Run the separate stress check from the service directory after setup.
 .venv-research/bin/python scripts/check_pairs.py > .research/fictional-scores.json
 ```
 
-This test holds the graph annotations equal to exercise the classifier on 20 invented English disagreements. It bypasses retrieval, user-question analysis and generation. All 20 triggered the flag on both clients. The cases lack negative controls and have already been inspected. They cannot measure precision or clinical validity. Keep these items in the development challenge and replace them before a locked test.
+This test holds the graph annotations equal to exercise the classifier on the 20 invented disagreements in [conflict-items.jsonl](review/conflict-items.jsonl). It bypasses retrieval, user-question analysis and generation. All 20 triggered the flag on both clients. The cases lack negative controls and have already been inspected. They cannot measure precision or clinical validity. Keep these items in the development challenge and replace them before a locked test.
 
 ## Compute the thesis metrics
 
 [Evaluation](evaluation.md) defines the metrics, the values reviewers may enter and the statistics. It covers the `agreement` and `evaluate` commands.
+
+## Load the guideline collection
+
+`dental-evidence guidelines` replaces the collection by the seven open guidelines and consensus papers in [guidelines.json](../evidence/data/guidelines.json) and links 83 relations. From the repository root:
+
+```sh
+docker compose --env-file infra/.env -f infra/compose/compose.yml run --rm --no-deps evidence-index \
+  dental-evidence guidelines
+```
+
+- **Tables.** These papers include their table rows, one passage per recommendation, with the caption and headings. The anchor is `PMC9824988/Tab3/r17 [0,342)`, or `/box` for a table without a caption. A table whose caption, notes or rights statement points to another owner is left out. A separate hash covers the rows. The original 19 papers stay text only.
+- **Drafts.** A language model proposed the 83 relations. Each points to an exact quote, and the build stops if the quote is not found. The lab marks them "Draft". They are used in retrieval and scoring like any other relation, so results with them are development results until a dentist has checked them on the [form](review/guideline-relations.csv).
+- **Coverage.** The relations come from four of the seven papers. The other three are searchable text only.
+- **Your changes.** The command stops if the lab holds another added paper or a relation you added. Changed quality values and removed drafts are reset.
+- **Way back.** **Restore original** in the lab returns to the 19 papers. The ten development probes above ask about those papers and do not apply to the guidelines.
 
 ## Fit confidence after expert review
 
@@ -117,3 +132,28 @@ The default is an uncalibrated development score. No real calibration artifact i
    ```
 
 4. After independent review, set `EVIDENCE_CALIBRATION` to the absolute path of the frozen JSON and restart. C and D use the same mapping. A changed model, endpoint, prompt, snapshot or pipeline version produces a profile mismatch. Insufficient evidence and unresolved disagreement still block generation. Threshold optimization and clinical validation remain research tasks.
+
+## Rate the answers
+
+The dentists review questions and rate answers in the lab, <http://localhost:18548>, under their own name. An admin decides which parts each person can open. For dentists on other computers, [put the lab on the server](../../../infra/README.md#the-evidence-lab-for-the-dentists).
+
+1. Sign in with the token from `make evidence-token`. Under **Users**, add each dentist and tick **Review questions** and **Rate answers**. Give them the address and the personal code, which is shown once. Give a dentist no other part until all ratings are finished: the others show the draft answers or how the versions work.
+2. Review the draft questions under **Test questions** first. Then choose **Open the questions** under **Ratings**. The dentists see every question that you did not remove, with its passages, under **Review questions** and decide: keep, change or remove, what a good reply should do, and whether the draft answer is correct. The draft appears only after the first decision. After changing the bank, choose **Update the questions**. Existing reviews are kept.
+3. Until a round is started, **Rate answers** shows six invented answers to try it out. They do not count.
+4. Export the reports with `scripts/review.py --reports`, as described in [the review kit](review/README.md#generate-a-new-packet). Then start the round. Only the versions L, T, A and D are rated unless `--arms` says otherwise.
+
+   ```bash
+   .venv-research/bin/python scripts/rating.py start .research/rating-round \
+     --name final --title "Final test" --shared 50 --seed 1733
+   ```
+
+5. In part 1 the dentists rate claims without the passages that the system used. Part 1 closes before part 2 shows them.
+6. When both have finished, collect the ratings. This writes one folder per dentist for [the agreement](evaluation.md#run) and a `rated` folder for `evaluate`.
+
+   ```bash
+   .venv-research/bin/python scripts/rating.py collect .research/rating-round --name final
+   ```
+
+7. Settle the rows of `rated/disagreements.csv` in `rated/answers.csv` and `rated/claims.csv`. They are blank there, and `evaluate` refuses blank ratings. `rated/references.csv` holds their decisions on the questions, blank where they differ. If no question was reviewed, add this file yourself.
+
+Ratings are stored in `ratings/rounds/<round>/<dentist>.json`, one file per dentist, and the question reviews in `ratings/questions/<dentist>.json`. The users are in `ratings/users.json`, with a hash of each code. **Git ignores this folder.** `make backup` copies it. To go back to the try-out, delete `ratings/active.txt`.

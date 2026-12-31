@@ -3,11 +3,9 @@
 import asyncio
 from types import SimpleNamespace
 
-import pytest
-
 from evidence.experiments import DEMO_QUESTION, FixtureAPI, compare
 from evidence.explain import explain
-from evidence.pipeline import Retrieval, ServiceError, retrieve
+from evidence.pipeline import Retrieval, retrieve
 from evidence.schema import Passage, snapshot
 
 
@@ -48,8 +46,11 @@ def test_same_numbers_and_decisions_as_the_experiment():
     assert shown["ranks"]["e1"]["keyword"] == 1
 
 
-def test_question_without_a_known_relation_is_refused():
+def test_question_without_a_known_relation_uses_the_text():
     index = Index()
     index.matches = lambda question: []
-    with pytest.raises(ServiceError, match="NO_RELATION"):
-        explain(index, "سلام")
+    shown = explain(index, DEMO_QUESTION)
+    assert shown["slots"] == [] and shown["matched_slots"] == 0
+    tiers = {a["arm"]: a["tier"] for a in shown["arms"]}
+    assert tiers == dict.fromkeys("LTAB", "unrestricted") | dict.fromkeys("CD", "abstain")
+    assert all(a["candidates"] for a in shown["arms"] if a["arm"] != "L")

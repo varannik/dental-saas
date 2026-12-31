@@ -30,6 +30,8 @@ class Paper(Record):
     quality: Quality
     allow_provider: bool
     paragraph_hash: Text
+    # Pins the table rows. Papers without it are read as text only.
+    table_hash: Text | None = None
 
 
 class Edge(Record):
@@ -43,6 +45,7 @@ class Edge(Record):
     object_id: Key
     polarity: Literal["positive", "negative"]
     modality: Literal["descriptive", "conditional", "strong"]
+    draft: bool = False
 
 
 class Changes(Record):

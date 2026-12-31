@@ -144,25 +144,26 @@ def test_only_declared_comparisons_are_tested(study):
     assert row["p_value"] == 2 / 64 and row["p_holm"] == 6 / 64
     assert rows["hallucination_answers", "D", "A"]["p_value"] == 0.5
     assert rows["accuracy", "D", "A"]["p_value"] is None
-    # The per-claim hallucination rate is secondary: reported, never tested.
+    # Hallucination per answer is the only tested outcome.
     assert result["primary_metric"] == "hallucination_answers"
-    assert all(
-        r["p_value"] is None and r["hypothesis"] is None
+    assert {
+        (r["metric"], r["first"], r["second"])
         for r in result["comparisons"]
-        if r["metric"] == "hallucination_claims"
-    )
+        if r["p_value"] is not None or r["hypothesis"]
+    } == {("hallucination_answers", "D", x) for x in "LTA"}
     assert rows["accuracy", "D", "A"]["difference"] == pytest.approx(-0.25)
-    # B retained one passage per question, so H1 has no pairs to compare here.
+    # B retained one passage per question, so there are no pairs to compare here.
     assert rows["contradiction_rate", "B", "A"]["difference"] is None
 
 
 def test_confidence_is_scored_on_the_unguarded_answer(study):
     result = evaluate(*study, seed=7, count=50)
     rows = {(r["arm"], r["score"]): r for r in result["calibration"]}
-    # C has raw 0.447 against 9 correct of 12. D has raw 0.5 against 12 of 12.
-    raw = json.loads(study[1][0].read_text())["results"][4]["confidence"]["raw"]
+    # C is scored against 9 correct of 12, D against 12 of 12.
+    results = json.loads(study[1][0].read_text())["results"]
+    raw, full = (results[i]["confidence"]["raw"] for i in (4, 5))
     assert rows["C", "raw"]["ece"] == pytest.approx(0.75 - raw)
-    assert rows["D", "raw"]["ece"] == pytest.approx(0.5)
+    assert rows["D", "raw"]["ece"] == pytest.approx(1 - full)
     assert rows["D", "raw"]["replies"] == 12
     assert rows["D", "calibrated"]["ece"] is None
 
@@ -217,7 +218,7 @@ def test_expert_pair_labels_replace_system_labels(study):
         ("answers", "correct", "not_applicable", "gave an answer"),
         ("claims", "reference_support", "", "blank"),
         ("claims", "context_support", "supported", "had no context"),
-        ("claims", "text_fa", "متن دیگر", "differs from its report"),
+        ("claims", "text", "Another text", "differs from its report"),
         ("references", "allowed_action", "", "blank"),
         ("references", "keep_revise_exclude", "revise", "needs revision"),
         ("references", "keep_revise_exclude", "exclude", "No question"),

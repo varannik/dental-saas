@@ -14,6 +14,7 @@ from typing import NamedTuple
 
 from .calibration import metrics as calibration_metrics
 from .pipeline import ARMS, Result, normalize
+from .schema import Assertion
 from .stats import (
     Counts,
     cohen_h,
@@ -26,7 +27,7 @@ from .stats import (
     wilson,
 )
 
-DEFINITIONS = "thesis-metrics-v1"
+DEFINITIONS = "thesis-metrics-v2"
 RESAMPLES = 5000
 FEW_FAMILIES = 10
 
@@ -92,20 +93,10 @@ COMPARISONS = (
     ("D", "B"),
     ("D", "C"),
 )
-# The primary outcome is per answer. The per-claim rate is secondary and untested.
+# The only tested outcome is hallucination per answer. The rest is context.
 PRIMARY = "hallucination_answers"
-# Fixed before the test run. Only these receive p-values.
-TESTS = {
-    ("contradiction_rate", "B", "A"): "H1",
-    ("correct_abstention", "C", "A"): "H2",
-    ("correct_abstention", "D", "A"): "H2",
-    **{
-        (PRIMARY, "D", baseline): "H3"
-        for baseline in ("L", "T", "A")
-    },
-    ("faithfulness", "D", "T"): "H3",
-    ("faithfulness", "D", "A"): "H3",
-}
+# Fixed before the test run. Only these receive p-values. H3 is the proposal's label.
+TESTS = {(PRIMARY, "D", baseline): "H3" for baseline in ("L", "T", "A")}
 
 
 class EvaluationError(ValueError):
@@ -193,8 +184,17 @@ def load_pair_labels(path: Path) -> dict[frozenset[str], str] | None:
 def contradiction_counts(
     result: Result, labels: dict[frozenset[str], str] | None
 ) -> Counts | None:
-    """Contradictory pairs and all pairs in the final context. None if any pair was never compared."""
-    ids = set(result.context_ids)
+    """Contradictory pairs and all pairs among the context passages with a graph relation.
+
+    Plain text passages are never compared. None without a relation or with a missing pair.
+    """
+    ids = {
+        c.evidence.id
+        for c in result.candidates
+        if c.disposition == "selected" and isinstance(c.evidence, Assertion)
+    }
+    if not ids:
+        return None
     visible = [p for p in result.pairs if {p.left, p.right} <= ids]
     if len(visible) != len(ids) * (len(ids) - 1) // 2:
         return None
@@ -284,13 +284,20 @@ def load(folder: Path, report_paths: list[Path]) -> tuple[dict, dict, dict]:
     key = keyed(
         folder / "answer-key.csv", ["question_id", "arm", "error"], ("id",)
     )
-    expected = {(q, arm): r for q, arms in reports.items() for arm, r in arms.items()}
+    # A rating round may cover fewer versions than the reports, but always the tested ones.
+    rated = tuple(manifest.get("arms", ARMS))
+    needed = {arm for _, *pair in TESTS for arm in pair}
+    if len(set(rated)) != len(rated) or not needed <= set(rated) <= set(ARMS):
+        raise EvaluationError("manifest.json: the rated versions do not cover the tests")
+    expected = {
+        (q, arm): r for q, arms in reports.items() for arm, r in arms.items() if arm in rated
+    }
     codes = {(row["question_id"], row["arm"]): k[0] for k, row in key.items()}
     if len(codes) != len(key) or codes.keys() != expected.keys():
         raise EvaluationError("answer-key.csv does not match the reports")
     answers = keyed(folder / "answers.csv", ["correct"], ("id",))
     claims_path = folder / "claims.csv"
-    ratings = ["text_fa", "reference_support", "context_support"]
+    ratings = ["text", "reference_support", "context_support"]
     claim_rows: dict[str, dict[int, dict]] = defaultdict(dict)
     # The exporter omits this file when every reply was withheld.
     if claims_path.exists():
@@ -314,8 +321,8 @@ def load(folder: Path, report_paths: list[Path]) -> tuple[dict, dict, dict]:
             failed[arm] += 1
             continue
         rows = claim_rows.get(code, {})
-        texts = {n: normalize(row["text_fa"]) for n, row in rows.items()}
-        if texts != {n: normalize(c.text_fa) for n, c in enumerate(result.claims, 1)}:
+        texts = {n: normalize(row["text"]) for n, row in rows.items()}
+        if texts != {n: normalize(c.text) for n, c in enumerate(result.claims, 1)}:
             raise EvaluationError(f"claims.csv: {code} differs from its report")
         supports = []
         for row in rows.values():
@@ -336,6 +343,7 @@ def load(folder: Path, report_paths: list[Path]) -> tuple[dict, dict, dict]:
     info = {
         "questions": len(actions),
         "excluded_questions": excluded,
+        "rated_arms": list(rated),
         "pair_labels": "system" if labels is None else "expert",
         "snapshot_hash": manifest["snapshot_hash"],
         "profile": next(
@@ -343,7 +351,7 @@ def load(folder: Path, report_paths: list[Path]) -> tuple[dict, dict, dict]:
         ),
         "attempts": {
             arm: {
-                "attempted": len(actions),
+                "attempted": len(actions) if arm in rated else 0,
                 "failed": failed[arm],
                 "withheld": sum(u.correct is None for u in units[arm].values()),
                 "answered": sum(u.correct is not None for u in units[arm].values()),
@@ -514,7 +522,7 @@ def warnings(info: dict, families: int, metrics: list[dict], calibration) -> lis
     if info["pair_labels"] == "system":
         out.append(
             "contradiction_rate uses the system's own pair labels, which also drive "
-            "selection in B and D. Add expert labels in pairs.csv before testing H1."
+            "selection in B and D. Add expert labels in pairs.csv before reading it."
         )
     failed = sum(a["failed"] for a in info["attempts"].values())
     if failed:

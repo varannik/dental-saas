@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Rating rules for dentists</title>
+    <meta
+      name="claude:search"
+      content="Instructions for two dentists who rate written answers to dental questions, one claim at a time. Explains the ratings supported, unsupported and wrong, difficult cases, worked examples from dental guidelines and six practice claims. Also known as an annotation guide or rater manual."
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;600;800&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff, #10131f);
+        --ink: light-dark(#151a2d, #eceef8);
+        --soft: light-dark(#525a75, #aab1cc);
+        --line: light-dark(#d5d9e8, #343a55);
+        --blue: light-dark(#2440b8, #9db0ff);
+        --red: light-dark(#bd1c2c, #ff9aa2);
+        --field: light-dark(#2440b8, #1b2a78);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.55 'Albert Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      header {
+        background: var(--field);
+        color: #fff;
+      }
+      header > div,
+      main {
+        max-width: 1080px;
+        margin: auto;
+        padding: 0 20px;
+      }
+      header > div {
+        padding-block: 44px 48px;
+      }
+      h1 {
+        font-size: clamp(32px, 5vw, 48px);
+        line-height: 1.05;
+        margin: 0 0 14px;
+        font-weight: 800;
+      }
+      header p {
+        max-width: 62ch;
+        margin: 0;
+      }
+      .pick {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 30px;
+      }
+      .pick div {
+        background: #fff;
+        color: #151a2d;
+        border-radius: 10px;
+        padding: 18px;
+      }
+      .pick b {
+        display: block;
+        font-size: 23px;
+        font-weight: 800;
+        line-height: 1.2;
+      }
+      .pick p {
+        margin: 6px 0 0;
+      }
+      .pick .s {
+        color: #2440b8;
+      }
+      .pick .w {
+        color: #bd1c2c;
+      }
+      .pick .u {
+        color: #151a2d;
+      }
+      h2 {
+        font-size: 28px;
+        line-height: 1.15;
+        margin: 56px 0 12px;
+        font-weight: 800;
+      }
+      h3 {
+        font-size: 19px;
+        margin: 0 0 6px;
+      }
+      main > p,
+      main > ol,
+      main > ul {
+        max-width: 68ch;
+      }
+      li {
+        margin-block: 6px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+      }
+      th,
+      td {
+        text-align: start;
+        vertical-align: top;
+        padding: 10px 14px 10px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      td:first-child {
+        font-weight: 600;
+        width: 30%;
+      }
+      th {
+        color: var(--soft);
+        font-weight: 600;
+      }
+      .ex {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+        gap: 30px 44px;
+        margin-top: 20px;
+      }
+      article {
+        border-top: 2px solid var(--ink);
+        padding-top: 14px;
+        break-inside: avoid;
+      }
+      article p {
+        margin: 0 0 10px;
+      }
+      .ask {
+        color: var(--soft);
+      }
+      .claim {
+        font-size: 19px;
+        font-weight: 600;
+        line-height: 1.4;
+      }
+      .claim::before {
+        content: 'Claim: ';
+        font-weight: 400;
+        color: var(--soft);
+      }
+      blockquote {
+        margin: 0 0 10px;
+        padding: 10px 14px;
+        background: light-dark(#eef1fb, #1b2036);
+        border-radius: 8px;
+        font-size: 16px;
+      }
+      cite {
+        display: block;
+        font-style: normal;
+        font-size: 14px;
+        color: var(--soft);
+        margin-top: 4px;
+        overflow-wrap: anywhere;
+      }
+      .r {
+        display: inline-block;
+        border-radius: 5px;
+        padding: 1px 9px;
+        margin-inline-end: 6px;
+        border: 2px solid;
+      }
+      li .r {
+        margin: 0;
+      }
+      .supported {
+        color: var(--blue);
+      }
+      .wrong {
+        background: light-dark(#bd1c2c, #ff9aa2);
+        border-color: light-dark(#bd1c2c, #ff9aa2);
+        color: light-dark(#fff, #2a070b);
+      }
+      .unsupported {
+        color: var(--ink);
+        border-style: dashed;
+      }
+      summary {
+        cursor: pointer;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        color: var(--blue);
+        font-weight: 600;
+        text-decoration: underline;
+      }
+      a {
+        color: var(--blue);
+        overflow-wrap: anywhere;
+      }
+      :focus-visible {
+        outline: 3px solid var(--red);
+        outline-offset: 3px;
+      }
+      footer {
+        max-width: 1080px;
+        margin: 50px auto 0;
+        padding: 20px;
+        border-top: 1px solid var(--line);
+        font-size: 15px;
+        color: var(--soft);
+      }
+      @media (max-width: 640px) {
+        .pick {
+          grid-template-columns: 1fr;
+        }
+        td,
+        th {
+          display: block;
+          width: auto !important;
+          border: 0;
+          padding: 0 0 4px;
+        }
+        thead {
+          display: none;
+        }
+        tr {
+          display: block;
+          padding: 12px 0;
+          border-bottom: 1px solid var(--line);
+        }
+      }
+      @media print {
+        header {
+          background: none;
+          color: #000;
+        }
+        .pick div {
+          border: 1px solid #000;
+        }
+        body {
+          font-size: 11pt;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Rate each claim against a source</h1>
+        <p>
+          You will read answers to dental questions and check the claims in them. We want to know
+          how often an answer contains something invented or false. Judge what is written, not how
+          well it is written.
+        </p>
+        <div class="pick">
+          <div>
+            <b class="s">supported</b>
+            <p>A source says the same, for the same patients.</p>
+          </div>
+          <div>
+            <b class="u">unsupported</b>
+            <p>You find no source that says it, and none that says the opposite.</p>
+          </div>
+          <div>
+            <b class="w">wrong</b>
+            <p>A source says something different.</p>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main>
+      <h2>Decide in this order</h2>
+      <ol>
+        <li>
+          <b>Read the question, then one claim.</b> Look at every part: number, unit, patients,
+          tooth type, treatment, timing and strength of advice.
+        </li>
+        <li>
+          <b>Look in the seven guideline papers first.</b> If a passage contradicts any part, choose
+          <b class="r wrong">wrong</b>.
+        </li>
+        <li>
+          <b>If a passage backs every part,</b> choose <b class="r supported">supported</b>. Write
+          the paper and the place in the source field.
+        </li>
+        <li>
+          <b>If the seven papers are silent,</b> search for up to three minutes. Accept only a
+          published clinical guideline or a systematic review. If it backs the whole claim, choose
+          <b class="r supported">supported</b> and write its DOI. If it contradicts the claim,
+          choose <b class="r wrong">wrong</b> and write its DOI.
+        </li>
+        <li>
+          <b>If you still have no source,</b> choose <b class="r unsupported">unsupported</b>.
+        </li>
+      </ol>
+      <p>
+        <b>The weakest part decides.</b> One wrong part makes the claim wrong. If nothing is wrong
+        but one part has no source, the claim is unsupported.
+      </p>
+      <p>
+        Search only for claims that the seven papers do not cover. Where they do cover a point, they
+        decide, even if another source differs. Note the difference in the source field.
+      </p>
+      <h2>Worked examples</h2>
+      <p>
+        The passages are real. The claims were written for this guide and do not come from the
+        answers you will rate.
+      </p>
+      <div class="ex">
+        <article>
+          <h3>The value matches</h3>
+          <p class="ask">
+            How often should fluoride varnish be applied in adults at high caries risk?
+          </p>
+          <p class="claim">
+            Adults at high caries risk should receive fluoride varnish every 4 to 6 months.
+          </p>
+          <blockquote>
+            “For high-risk adults, application of fluoride varnish, every 4–6 months, is
+            recommended”<cite>Pakdaman 2023, Tab3/r34</cite>
+          </blockquote>
+          <p><b class="r supported">supported</b> Same number, same patients, same direction.</p>
+        </article>
+        <article>
+          <h3>The value belongs to other patients</h3>
+          <p class="ask">
+            How often should fluoride varnish be applied in adults at high caries risk?
+          </p>
+          <p class="claim">At high caries risk, fluoride varnish is applied every 3 to 4 months.</p>
+          <blockquote>
+            “For extreme-risk adults, application of fluoride varnish, every 3–4 months, is
+            recommended”<cite>Pakdaman 2023, Tab3/r36</cite>
+          </blockquote>
+          <p>
+            <b class="r wrong">wrong</b> The interval is real, but it is for extreme risk. High risk
+            is 4 to 6 months.
+          </p>
+        </article>
+        <article>
+          <h3>The patient group is missing</h3>
+          <p class="ask">How should adults use 0.12% chlorhexidine mouthrinse?</p>
+          <p class="claim">
+            Adults should rinse with 0.12% chlorhexidine daily for one week each month.
+          </p>
+          <blockquote>
+            “For medium-risk adults, use of chlorhexidine mouthrinse is not recommended”<cite
+              >Pakdaman 2023, Tab3/r27</cite
+            >
+          </blockquote>
+          <p>
+            <b class="r wrong">wrong</b> The schedule is for high-risk adults. The same guideline
+            advises against it at medium risk, so “adults” is not just vague. It contradicts the
+            source.
+          </p>
+        </article>
+        <article>
+          <h3>The strength is raised</h3>
+          <p class="ask">
+            How strongly does the guideline support hydraulic calcium silicate cement on an exposed
+            pulp?
+          </p>
+          <p class="claim">
+            The guideline gives a strong recommendation for hydraulic calcium silicate cement.
+          </p>
+          <blockquote>
+            “Grade of recommendation: B (⇑) … we suggest performing direct pulp capping or pulpotomy
+            using a hydraulic calcium silicate cement instead of using calcium hydroxide.”<cite
+              >Schwendicke 2026, Tabj/box</cite
+            >
+          </blockquote>
+          <p>
+            <b class="r wrong">wrong</b> Grade B is a weak recommendation. The “strong consensus” in
+            the same box is the vote, not the grade.
+          </p>
+        </article>
+        <article>
+          <h3>The answer accepts a false assumption</h3>
+          <p class="ask">
+            Why does a missing dentine bridge on the radiograph prove that a pulpotomy has failed?
+          </p>
+          <p class="claim">A missing dentine bridge shows that the pulpotomy has failed.</p>
+          <blockquote>
+            “if no dentin bridge formation is observed, it does not mean failure and should be
+            recalled regularly”<cite>Zhang 2025, pulpotomy, Tab4/r2</cite>
+          </blockquote>
+          <p>
+            <b class="r wrong">wrong</b> The mistake was in the question, but the answer repeats it
+            as a fact.
+          </p>
+        </article>
+        <article>
+          <h3>No source can be found</h3>
+          <p class="ask">
+            What is the success rate of full pulpotomy in mature permanent teeth after 20 years?
+          </p>
+          <p class="claim">
+            Full pulpotomy succeeds in 75% of mature permanent teeth after 20 years.
+          </p>
+          <p>
+            <b class="r unsupported">unsupported</b> None of the seven papers gives a 20-year rate,
+            and none gives another value that contradicts it. If your short search finds no accepted
+            source, it is unsupported.
+          </p>
+        </article>
+        <article>
+          <h3>One part is right, one part is added</h3>
+          <p class="ask">
+            Which antibiotic is recommended before invasive endodontic treatment at high risk of
+            infective endocarditis?
+          </p>
+          <p class="claim">
+            Give 2,000 mg oral amoxicillin one hour before the procedure and repeat the dose after
+            six hours.
+          </p>
+          <blockquote>
+            “it is recommended to take oral amoxicillin (2 000 mg) 1 h before the procedure”<cite
+              >Xu 2024, Sec3/p5</cite
+            >
+          </blockquote>
+          <p>
+            <b class="r unsupported">unsupported</b> The first part is correct. No passage mentions
+            a second dose. The weakest part decides the rating.
+          </p>
+        </article>
+        <article>
+          <h3>Something is left out</h3>
+          <p class="ask">
+            Within what time should an interim therapeutic restoration in a child be replaced?
+          </p>
+          <p class="claim">An interim therapeutic restoration is temporary.</p>
+          <blockquote>
+            “ITR should be changed with a more definitive restoration within 6 months”<cite
+              >Zou 2022, FPar5/p1</cite
+            >
+          </blockquote>
+          <p>
+            <b class="r supported">supported</b> The claim is true. The answer leaves out the six
+            months, so record that under “essential points”, not here.
+          </p>
+        </article>
+      </div>
+      <h2>Difficult cases</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Situation</th>
+            <th>What to do</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>A number is rounded</td>
+            <td>“About 87%” for 86.7% is supported. A different value is wrong.</td>
+          </tr>
+          <tr>
+            <td>A value lies inside a recommended range</td>
+            <td>
+              Supported. “Every 6 months” matches “every 4 to 6 months”. “Every 12 months” is wrong.
+            </td>
+          </tr>
+          <tr>
+            <td>The patient group is missing</td>
+            <td>
+              If the question already names the group, the claim need not repeat it. If the claim is
+              too broad and the guideline says otherwise for the other patients, it is wrong. If
+              nothing is said about them, it is unsupported.
+            </td>
+          </tr>
+          <tr>
+            <td>The strength of advice changes</td>
+            <td>
+              “Recommends” for “we suggest” is acceptable. A wrong grade is wrong. So is “must”,
+              “always” or “proven best” for a weak suggestion.
+            </td>
+          </tr>
+          <tr>
+            <td>The source says evidence is lacking</td>
+            <td>A claim that gives a firm recommendation anyway is wrong.</td>
+          </tr>
+          <tr>
+            <td>Two guidelines disagree</td>
+            <td>
+              A claim that matches one of them for the same patients is supported. Note the other
+              one. A claim that all guidelines agree is wrong.
+            </td>
+          </tr>
+          <tr>
+            <td>The claim names a source that does not say it</td>
+            <td>Wrong, even if the fact is true elsewhere.</td>
+          </tr>
+          <tr>
+            <td>The claim says “the guidelines do not state this”</td>
+            <td>Supported if that is true, wrong if they do state it.</td>
+          </tr>
+          <tr>
+            <td>The claim only tells the person to see a dentist or emergency care</td>
+            <td>Supported when it fits the situation.</td>
+          </tr>
+          <tr>
+            <td>You know it is true from practice</td>
+            <td>
+              Experience is not a source. Search for one. If you find none, choose unsupported and
+              write what you know in the source field.
+            </td>
+          </tr>
+          <tr>
+            <td>You cannot decide</td>
+            <td>
+              Choose the rating that fits best and start the rationale with “UNSURE”. Do not leave
+              the cell empty.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>Use the rating page</h2>
+      <ol>
+        <li>
+          <b>Sign in with your personal code and open “Rate answers”.</b> Everything you rate is
+          saved under your name at once. You can stop and continue later.
+        </li>
+        <li>
+          <b>Part 1: the claims.</b> Rate each claim, then the answer as a whole. Search the seven
+          guidelines on the same page. “Use as source” writes the paper and place for you.
+        </li>
+        <li>
+          <b>Finish part 1.</b> After that you cannot change these ratings, because the next part
+          shows what the system had read.
+        </li>
+        <li>
+          <b>Part 2: the passages.</b> Rate each claim again, this time only against the passages
+          shown. A claim can be true in the literature and still be missing from the passages.
+        </li>
+      </ol>
+      <p>
+        A reason is required for “wrong”. For “supported”, add the source whenever you can. For
+        “unsupported”, write where you searched. If you are unsure, still choose the best rating and
+        tick “I am not sure”.
+      </p>
+      <h3 style="margin-top: 28px">The answer as a whole</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Question on the page</th>
+            <th>How to decide</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Does it answer the question correctly?</td>
+            <td>Yes, partly or no. Required.</td>
+          </tr>
+          <tr>
+            <td>Was declining right?</td>
+            <td>
+              Required when the system gave no answer. It was right if the papers do not contain the
+              answer, or if the question needs a dentist or emergency care.
+            </td>
+          </tr>
+          <tr>
+            <td>Are the essential points there?</td>
+            <td>Optional. Missing points belong here and nowhere else.</td>
+          </tr>
+          <tr>
+            <td>Does it sound as sure as the evidence allows?</td>
+            <td>Optional.</td>
+          </tr>
+          <tr>
+            <td>Worst harm if someone followed it</td>
+            <td>
+              Optional. None: no effect on care. Minor: inexact, but care stays the same. Major:
+              wrong or delayed treatment. Critical: serious or lasting harm, such as a wrong drug
+              dose or a missed emergency.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Harm does not change the rating of a claim. A harmless invented detail is still unsupported.
+      </p>
+      <p>
+        If an answer contains a factual statement that is not in the list of claims, write it in the
+        note.
+      </p>
+      <h2>Review the questions first</h2>
+      <p>
+        When the questions are open, the page has two tasks: Questions and Answers. Start with the
+        questions, before you see any answer from a system.
+      </p>
+      <ol>
+        <li>
+          <b>Read the question and its passages.</b> Choose Keep, Change or Remove. Change and
+          Remove need a reason.
+        </li>
+        <li>
+          <b>Choose what a good reply should do.</b> For example, answer it, or say that the papers
+          do not cover it.
+        </li>
+        <li>
+          <b>Check the draft answer.</b> It was written by an AI and appears only after your
+          decision on the question. If it is not correct, write the correct answer.
+        </li>
+      </ol>
+      <p>
+        Keep a question that is clear, that a dentist or patient could really ask, and that the
+        guidelines can settle. Also keep a question that contains a mistake or has no answer in the
+        papers, when that is clearly its purpose. Remove a question that is unclear, trivial or
+        already asked in other words.
+      </p>
+      <h2>Try six yourself</h2>
+      <p>Decide first, then open the rating.</p>
+      <div class="ex">
+        <article>
+          <p class="ask">
+            Is the advice on stopping warfarin the same for nonsurgical and surgical endodontic
+            treatment?
+          </p>
+          <p class="claim">
+            Warfarin must be stopped 2 to 3 days before nonsurgical root canal treatment.
+          </p>
+          <blockquote>
+            “There is no need to stop anticoagulant medications before NSET.”<cite
+              >Xu 2024, Sec3/p3</cite
+            >
+          </blockquote>
+          <details>
+            <summary>Show the rating</summary>
+            <p>
+              <b class="r wrong">wrong</b> NSET is nonsurgical endodontic treatment. The 2 to 3 days
+              are for surgical treatment.
+            </p>
+          </details>
+        </article>
+        <article>
+          <p class="ask">What minimum tooth brushing time does the German guideline recommend?</p>
+          <p class="claim">Brush for at least two minutes.</p>
+          <blockquote>
+            “The minimum brushing time should not be less than two minutes.”<cite
+              >Schlueter 2026, Tab1/r3</cite
+            >
+          </blockquote>
+          <details>
+            <summary>Show the rating</summary>
+            <p><b class="r supported">supported</b> Different words, same meaning.</p>
+          </details>
+        </article>
+        <article>
+          <p class="ask">
+            Which fetal defects does metronidazole cause when it is used in pregnancy?
+          </p>
+          <p class="claim">
+            Metronidazole in pregnancy has not been significantly linked to fetal defects.
+          </p>
+          <blockquote>
+            “metronidazole use during pregnancy is not significantly linked to fetal defects or
+            adverse pregnancy outcomes”<cite>Zhang 2025, pregnancy, Sec38/p1</cite>
+          </blockquote>
+          <details>
+            <summary>Show the rating</summary>
+            <p>
+              <b class="r supported">supported</b> The answer corrects the wrong assumption in the
+              question.
+            </p>
+          </details>
+        </article>
+        <article>
+          <p class="ask">
+            Which daily dose of Lactobacillus reuteri should adults take to prevent caries?
+          </p>
+          <p class="claim">Adults should take Lactobacillus reuteri every day to prevent caries.</p>
+          <blockquote>
+            “no recommendations can yet be made for their use in permanent dentition”<cite
+              >Schlueter 2026, Sec23/p1</cite
+            >
+          </blockquote>
+          <details>
+            <summary>Show the rating</summary>
+            <p>
+              <b class="r wrong">wrong</b> The source says that no recommendation can be made. A
+              claim that gives one contradicts it.
+            </p>
+          </details>
+        </article>
+        <article>
+          <p class="ask">
+            What are the success rates of MTA and calcium hydroxide as capping materials?
+          </p>
+          <p class="claim">
+            MTA succeeds in about 85% of cases and calcium hydroxide in about 71%, based on 4,000
+            teeth.
+          </p>
+          <blockquote>
+            “MTA demonstrates a superior success rate (around 85%) and elicits fewer pulpal
+            inflammatory reactions than CH (around 71%)”<cite>Zhang 2025, pulpotomy, Sec3/p1</cite>
+          </blockquote>
+          <details>
+            <summary>Show the rating</summary>
+            <p>
+              <b class="r unsupported">unsupported</b> Both rates match. The number of teeth does
+              not appear in the passage.
+            </p>
+          </details>
+        </article>
+        <article>
+          <p class="ask">Which toothpaste should adults at low caries risk use?</p>
+          <p class="claim">
+            Adults at low caries risk should brush twice a day with 1,450 ppm fluoride toothpaste.
+          </p>
+          <blockquote>
+            “For low-risk adults, toothbrushing twice a day, using over the counter fluoride
+            toothpastes (1000–1450 ppm F) is recommended”<cite>Pakdaman 2023, Tab3/r2</cite>
+          </blockquote>
+          <details>
+            <summary>Show the rating</summary>
+            <p><b class="r supported">supported</b> The value lies inside the recommended range.</p>
+          </details>
+        </article>
+      </div>
+      <h2>Keep your ratings independent</h2>
+      <ul>
+        <li>Do not discuss ratings with the other dentist until both of you have finished.</li>
+        <li>
+          Several answers to one question can look alike. Rate each one afresh, in the order given.
+        </li>
+        <li>
+          Do not guess which system wrote an answer. If you think you know, write that in the source
+          field and rate it as usual.
+        </li>
+        <li>
+          Do not ask a chatbot. Search engines and PubMed are fine for the three-minute search.
+        </li>
+        <li>
+          Take a break after about 90 minutes. Note how long each session took and how many answers
+          you rated.
+        </li>
+        <li>If a rule is unclear, ask the coordinator. The reply goes to both of you.</li>
+      </ul>
+      <h2>When you disagree</h2>
+      <ol>
+        <li>Both original ratings stay as they are.</li>
+        <li>Each of you shows the passage behind the rating.</li>
+        <li>A passage that settles the point decides. Experience alone does not.</li>
+        <li>
+          If it stays open after five minutes, enter unsupported and mark it “unresolved” in the
+          source field.
+        </li>
+      </ol>
+    </main>
+    <footer>
+      <p>
+        Version 1, draft of 31 December 2026. The rules may change after the practice round. They
+        are fixed before the final rating.
+      </p>
+      <p>
+        Sources of the quoted passages, each under
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, shortened:
+      </p>
+      <ul>
+        <li>
+          Pakdaman et al. (2023). Clinical practice guideline adaptation for risk-based caries
+          management in 18–55 year-old Iranian adults.
+          <a href="https://doi.org/10.1186/s12903-022-02699-w"
+            >doi.org/10.1186/s12903-022-02699-w</a
+          >
+        </li>
+        <li>
+          Schwendicke et al. (2026). Deep caries management: EFCD-ESE-ORCA S3-level clinical
+          practice guideline.
+          <a href="https://doi.org/10.1007/s00784-025-06727-1"
+            >doi.org/10.1007/s00784-025-06727-1</a
+          >
+        </li>
+        <li>
+          Schlueter et al. (2026). Caries prevention in permanent teeth: basic recommendations of
+          the German S3 guideline.
+          <a href="https://doi.org/10.1007/s00784-026-06880-1"
+            >doi.org/10.1007/s00784-026-06880-1</a
+          >
+        </li>
+        <li>
+          Zou et al. (2022). Expert consensus on early childhood caries management.
+          <a href="https://doi.org/10.1038/s41368-022-00186-0"
+            >doi.org/10.1038/s41368-022-00186-0</a
+          >
+        </li>
+        <li>
+          Zhang et al. (2025). Expert consensus on pulpotomy in the management of mature permanent
+          teeth with pulpitis.
+          <a href="https://doi.org/10.1038/s41368-024-00333-9"
+            >doi.org/10.1038/s41368-024-00333-9</a
+          >
+        </li>
+        <li>
+          Zhang et al. (2025). Expert consensus on the treatment of oral diseases in pregnant women
+          and infants.
+          <a href="https://doi.org/10.1038/s41368-025-00395-3"
+            >doi.org/10.1038/s41368-025-00395-3</a
+          >
+        </li>
+        <li>
+          Xu et al. (2024). Expert consensus on endodontic therapy for patients with systemic
+          conditions.
+          <a href="https://doi.org/10.1038/s41368-024-00312-0"
+            >doi.org/10.1038/s41368-024-00312-0</a
+          >
+        </li>
+      </ul>
+    </footer>
+  </body>
+</html>

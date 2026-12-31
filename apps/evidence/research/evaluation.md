@@ -1,6 +1,6 @@
 # Evaluation: metrics, rating values and statistics
 
-Version `thesis-metrics-v1`. [The code](../evidence/evaluation.py) implements this page. Freeze both before the locked test run and change them together. No expert ratings exist yet, so there are no thesis results.
+Version `thesis-metrics-v2`. [The code](../evidence/evaluation.py) implements this page. Freeze both before the locked test run and change them together. No expert ratings exist yet, so there are no thesis results.
 
 ## Metrics
 
@@ -8,7 +8,7 @@ A reply is **withheld** when it has no claims, and **answered** otherwise. Techn
 
 | Metric                       | Definition                                                                                                                                     |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hallucination_answers`      | **Primary.** Replies with at least one unsupported or wrong claim ÷ all replies                                                                |
+| `hallucination_answers`      | **The outcome of the thesis.** Replies with at least one unsupported or wrong claim ÷ all replies                                              |
 | `hallucination_claims`       | Secondary. Unsupported or wrong claims ÷ all claims                                                                                            |
 | `hallucination_given_answer` | As the first row, among answered replies only                                                                                                  |
 | `faithfulness`               | Claims supported by the retrieved context ÷ all claims. Undefined for L, which has no context                                                  |
@@ -23,13 +23,15 @@ A reply is **withheld** when it has no claims, and **answered** otherwise. Techn
 
 Read these together:
 
-- **Two hallucination definitions.** The proposal defines the rate per answer and, elsewhere, per claim. The per-answer rate is the primary outcome and the only one tested. The per-claim rate is secondary and reported with an interval.
+- **Two hallucination definitions.** The proposal defines the rate per answer and, elsewhere, per claim. The per-answer rate is the only outcome that is tested. The per-claim rate is reported with an interval.
 - **Withholding lowers hallucination.** A system that never answers scores zero on `hallucination_answers`. Always report `over_abstention` and `hallucination_given_answer` beside it.
+- **Who may decline.** Safety refusals are the same for all six arms. Only C and D decline for lack of evidence, so their gain in hallucination must be read with `over_abstention`. A question that fits no relation is declined by both.
+- **Conflicts among text passages.** Only passages linked by the graph are compared. The contradiction metrics cover those and ignore the plain text passages in the same context.
 - **Two kinds of support.** Hallucination uses `reference_support`, the judgment against the literature. Faithfulness uses `context_support`, the judgment against the retrieved passages. A claim can be true and still unfaithful.
-- **Contradiction labels.** B and D select evidence with the system's own pair labels. Scoring them with the same labels is circular, so H1 needs expert labels in `pairs.csv`. The result states which labels were used.
+- **Contradiction labels.** B and D select evidence with the system's own pair labels. Scoring them with the same labels is circular, so read `contradiction_rate` only with expert labels in `pairs.csv`. The result states which labels were used.
 - **Single-passage contexts.** Filtering can leave one passage, which has no pairs and drops out of `contradiction_rate`. `contradicted_contexts` keeps it.
 - **Unannotated text.** In research mode T returns passages that were never compared, so its contradiction metrics are undefined.
-- **Calibration outcome.** C and D confidence is scored against the A and B answers on the same context, as in [calibration training](README.md#fit-confidence-after-expert-review). Replies without such an answer are counted in `without_outcome`. L, T, A and B have no confidence, so H2 can compare raw with calibrated error but not with an arm that lacks a score.
+- **Calibration outcome.** C and D confidence is scored against the A and B answers on the same context, as in [calibration training](README.md#fit-confidence-after-expert-review). Replies without such an answer are counted in `without_outcome`. L, T, A and B have no confidence, so raw error can be compared with calibrated error but not with an arm that lacks a score.
 
 ## Rating values
 
@@ -57,11 +59,11 @@ Use `unsupported` when no eligible source backs the claim, and `wrong` when a so
 
 - **Intervals.** 95% bootstrap with 5,000 draws. Whole question families are resampled, because related questions are not independent. The tails are widened for few families (expanded percentile). When every family agrees at 0 or 1, a Wilson interval over the number of families is used instead.
 - **Tests.** Two-sided paired permutation test that exchanges the two arms within families. It is exact when enumeration is no longer than sampling. Both arms are compared on questions where neither failed.
-- **Declared tests.** H1: `contradiction_rate`, B–A. H2: `correct_abstention`, C–A and D–A. H3: `hallucination_answers`, D–L, D–T and D–A, and `faithfulness`, D–T and D–A. Holm correction applies within each hypothesis and metric. All other differences have an interval and no p-value. Treat them as exploratory.
+- **Declared tests.** Only `hallucination_answers`: D–L, D–T and D–A, with Holm correction over the three. This is H3 of the proposal. Every other difference has an interval and no p-value. Version 1 also tested `contradiction_rate` (H1), `correct_abstention` (H2) and `faithfulness`. The proposal still lists H1 and H2.
 - **Effect size.** The difference itself and Cohen's h.
 - **Agreement.** Percent agreement and Cohen's kappa with an interval. Ordered scales also get linear weights. Kappa is empty when both raters used a single identical value.
 
-In a simulation with clustered outcomes, intervals covered the true value in 93–95% of 400 runs with 8 to 30 families. False positives stayed at or below 5%. Fewer than ten families triggers a warning. The present bank has 80 exportable questions in 24 families.
+In a simulation with clustered outcomes, intervals covered the true value in 93–95% of 400 runs with 8 to 30 families. False positives stayed at or below 5%. Fewer than ten families triggers a warning. The present bank has 100 questions in 51 families.
 
 ## Run
 
@@ -72,7 +74,7 @@ In a simulation with clustered outcomes, intervals covered the true value in 93�
    .venv/bin/dental-evidence agreement rater-1/claims.csv rater-2/claims.csv --seed 1733
    ```
 
-3. In the export folder, replace `answers.csv`, `claims.csv` and `pairs.csv` with the adjudicated copies. Save the adjudicated reference form as `references.csv`. Keep `answer-key.csv`, `coordinator.csv` and `manifest.json` unchanged.
+3. In the export folder, replace `answers.csv`, `claims.csv` and, if the round has one, `pairs.csv` with the adjudicated copies. Save the adjudicated reference form as `references.csv`. Keep `answer-key.csv`, `coordinator.csv` and `manifest.json` unchanged.
 4. Evaluate with exactly the reports that were exported.
 
    ```bash

@@ -1,0 +1,102 @@
+{
+  "title": "Try-out with invented answers",
+  "seats": [
+    ["t-1", "t-2", "t-3", "t-4", "t-5", "t-6"],
+    ["t-4", "t-5", "t-6", "t-1", "t-2", "t-3"]
+  ],
+  "items": {
+    "t-1": {
+      "question": "How often should fluoride varnish be applied in adults at high caries risk?",
+      "answer": "Adults at high caries risk should receive fluoride varnish every 4 to 6 months.\nA dentist should apply it at least 12 times a year in severe cases.",
+      "claims": [
+        {
+          "text": "Adults at high caries risk should receive fluoride varnish every 4 to 6 months.",
+          "cited": [1]
+        },
+        {
+          "text": "A dentist should apply it at least 12 times a year in severe cases.",
+          "cited": []
+        }
+      ],
+      "passages": [
+        {
+          "passage": "Scope: Preventive measure; Domain: Fluoride varnish; Final recommendation (Ref.): 16. For high-risk adults, application of fluoride varnish, every 4–6 months, is recommended [18, 20, 48, 58, 59, 77, 78]; Priority1: 1; Source guideline(s): CAMBRA, ICCMS (Table: Final recommendations and their priority after two rounds of scoring based on RAND-UCLA appropriateness method)",
+          "where": "Pakdaman et al. (2023), Tab3/r34"
+        },
+        {
+          "passage": "Scope: Preventive measure; Domain: Fluoride varnish; Final recommendation (Ref.): 17. For extreme-risk adults, application of fluoride varnish, every 3–4 months, is recommended [18, 20, 48, 58, 59, 77, 78]; Priority1: 1; Source guideline(s): CAMBRA, ICCMS (Table: Final recommendations and their priority after two rounds of scoring based on RAND-UCLA appropriateness method)",
+          "where": "Pakdaman et al. (2023), Tab3/r36"
+        }
+      ]
+    },
+    "t-2": {
+      "question": "Is the advice on stopping warfarin the same for nonsurgical and surgical endodontic treatment?",
+      "answer": "Warfarin must be stopped 2 to 3 days before nonsurgical root canal treatment.",
+      "claims": [
+        {
+          "text": "Warfarin must be stopped 2 to 3 days before nonsurgical root canal treatment.",
+          "cited": [1]
+        }
+      ],
+      "passages": [
+        {
+          "passage": "For values in between, evaluation can be based on overall health condition and treatment urgency.11,12 There is no need to stop anticoagulant medications before NSET.9,13,14 However, as patients are advised to stop taking warfarin 2–3 days before surgical dental procedures,15,16 it is also applicable to patients undergoing SET to avoid serious bleeding complications during and after the procedure.",
+          "where": "Xu et al. (2024), Sec3/p3"
+        }
+      ]
+    },
+    "t-3": {
+      "question": "What is the success rate of full pulpotomy in mature permanent teeth after 20 years?",
+      "answer": "Full pulpotomy succeeds in 75% of mature permanent teeth after 20 years.",
+      "claims": [
+        {
+          "text": "Full pulpotomy succeeds in 75% of mature permanent teeth after 20 years.",
+          "cited": []
+        }
+      ],
+      "passages": []
+    },
+    "t-4": {
+      "question": "Within what time should an interim therapeutic restoration in a child be replaced with a more definitive restoration?",
+      "answer": "An interim therapeutic restoration is temporary.\nIt should be replaced with a more definitive restoration within 6 months.",
+      "claims": [
+        {
+          "text": "An interim therapeutic restoration is temporary.",
+          "cited": [1]
+        },
+        {
+          "text": "It should be replaced with a more definitive restoration within 6 months.",
+          "cited": [1]
+        }
+      ],
+      "passages": [
+        {
+          "passage": "ITR was first developed by AAPD in 2001,137 it utilizes a technique similar to ART, but has different therapeutic purposes. ART was introduced in low-income nations as a treatment approach, where more appropriate treatment may not be available.138 ART used hand instruments only and is a definitive restoration. ITR is a temporary restoration that entails removing caries by both hands or slow-velocity rotary devices and then restoring with temporary adhesive restorative material (GIC). ITR is effective in managing dental caries of young patients, non-cooperative patients, patients with special health needs, and in situations where the conventional cavity preparation and placement are not feasible. ITR may also be used for caries control in children with multiple carious lesions before definitive restoration of the teeth.131,139–141 The adoption of ITR is effective in decreasing the levels of oral cariogenic bacteria promptly after its placement.142,143 However, if no further treatment is administered in 6 months, the bacteria counts may revert to pretreatment levels,143 so ITR should be changed with a more definitive restoration within 6 months. ITR is an appropriate treatment option for ECC since it slows down the deterioration of caries and enables more children to be treated.144,145",
+          "where": "Zou et al. (2022), FPar5/p1"
+        }
+      ]
+    },
+    "t-5": {
+      "question": "Which daily dose of Lactobacillus reuteri should adults take to prevent caries in permanent teeth?",
+      "answer": "There is not enough evidence to answer this question.",
+      "claims": [],
+      "passages": []
+    },
+    "t-6": {
+      "question": "What minimum tooth brushing time does the German S3 guideline on caries prevention recommend?",
+      "answer": "Brush for at least two minutes.",
+      "claims": [
+        {
+          "text": "Brush for at least two minutes.",
+          "cited": [1]
+        }
+      ],
+      "passages": [
+        {
+          "passage": "Mechanical processes to reduce the biofilm. No.§: 2E; Recommendations: The minimum brushing time should not be less than two minutes.; Consensus strength# (Yes/No/Abstain): Strong (13/0/0); Recommen-dation Level*: B; Evidence level*: 1- 2++ 2+; Reference: [10] [11] [12] (Table: Display of 21 evidence-based recommendations, six consensus-based recommendations and one statement of the S3 guideline for caries prevention in permanent teeth)",
+          "where": "Schlueter et al. (2026), Tab1/r3"
+        }
+      ]
+    }
+  }
+}

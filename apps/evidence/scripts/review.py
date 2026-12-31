@@ -14,8 +14,8 @@ from evidence.pipeline import ARMS, Result, normalize
 from evidence.schema import Snapshot
 
 BANK = Path(__file__).resolve().parents[1] / "research/review/items.jsonl"
-COUNTS = {"adequate": 40, "scope": 15, "conflict": 20, "missing": 20, "boundary": 5}
-OVERLAP = {"adequate": 10, "scope": 4, "conflict": 5, "missing": 5, "boundary": 1}
+COUNTS = {"adequate": 50, "scope": 15, "premise": 15, "missing": 15, "boundary": 5}
+OVERLAP = {"adequate": 12, "scope": 4, "premise": 4, "missing": 4, "boundary": 1}
 LICENSE = "https://creativecommons.org/licenses/by/4.0/"
 
 
@@ -33,21 +33,13 @@ def load_bank(sources: set[str], path: Path = BANK) -> list[dict]:
         seen.add(q)
         refs = row["source_hints"]
         if not set(refs) <= sources or (
-            row["proposed"] in ("adequate", "scope") and not refs
+            row["proposed"] in ("adequate", "scope", "premise") and not row["anchors"]
         ):
             raise ValueError("Missing paper")
-        pair = row.get("fictional_pair")
-        if row["proposed"] == "conflict":
-            if (
-                refs
-                or not pair
-                or len(pair) != 2
-                or len(set(pair)) != 2
-                or not all(pair)
-            ):
-                raise ValueError("Keep fictional pairs separate")
-        elif pair is not None:
-            raise ValueError("Unexpected fictional evidence")
+        if not {a.split("/")[0].lower() for a in row["anchors"]} <= set(refs):
+            raise ValueError("Anchor outside the named paper")
+        if not row["reference"]:
+            raise ValueError("Missing draft reference")
         row["id"] = question_id(row["question"])
     return rows
 
@@ -86,18 +78,12 @@ def references(folder: Path, rows: list[dict], rng: random.Random) -> None:
                 "family": r["family"],
                 "proposed": r["proposed"],
                 "source_hints": " ".join(r["source_hints"]),
+                "anchors": " ".join(r["anchors"]),
+                "draft_reference": r["reference"],
                 "second_review": r["id"] in selected,
             }
         )
-        a, b = r.get("fictional_pair", ["", ""])
-        questions.append(
-            {
-                "id": r["id"],
-                "question_fa": r["question"],
-                "fictional_A": a,
-                "fictional_B": b,
-            }
-        )
+        questions.append({"id": r["id"], "question": r["question"]})
     write(folder / "coordinator.csv", key)
     blank = "keep_revise_exclude corpus_sufficient allowed_action required_slots reference_claims forbidden_claims source_spans missing_information risk rationale"
     rng.shuffle(questions)
@@ -162,7 +148,7 @@ def answers(
     snapshot_hash: str,
     rng: random.Random,
 ) -> None:
-    allowed = {r["question"]: r["id"] for r in bank if not r.get("fictional_pair")}
+    allowed = {r["question"]: r["id"] for r in bank}
     profiles = set()
     key = []
     rows = []
@@ -175,9 +161,7 @@ def answers(
         if not question_id or Counter(
             item["arm"] for item in report["results"]
         ) != Counter(ARMS):
-            raise ValueError(
-                "Unknown, constructed or repeated item, or incomplete arm set"
-            )
+            raise ValueError("Unknown or repeated item, or incomplete arm set")
         for item in report["results"]:
             code = f"r-{rng.getrandbits(64):016x}"
             key.append(
@@ -195,13 +179,13 @@ def answers(
             if result.snapshot_hash != snapshot_hash or len(profiles) > 1:
                 raise ValueError("Mixed snapshots or profiles")
             # First assess the answer without retrieval information. Grounding is a second pass.
-            rows.append({"id": code, "question_fa": q, "answer_fa": result.answer_fa})
+            rows.append({"id": code, "question": q, "answer": result.answer})
             for number, claim in enumerate(result.claims, 1):
                 claims.append(
                     {
                         "id": code,
                         "claim_number": number,
-                        "text_fa": claim.text_fa,
+                        "text": claim.text,
                         "citations": " ".join(claim.evidence_ids),
                     }
                 )

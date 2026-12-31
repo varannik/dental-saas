@@ -13,7 +13,7 @@ make demo     # a demo clinic with test users
 make demo-patient   # an invented patient who shows every screen
 ```
 
-Open http://localhost:8080 in Chrome or Firefox. Safari does not keep the secure sign-in cookie over plain HTTP. The evidence lab is on http://localhost:18548; `make evidence-token` shows its access token, which you need to change the paper collection or to ask a question.
+Open http://localhost:8080 in Chrome or Firefox. Safari does not keep the secure sign-in cookie over plain HTTP. The evidence lab is on http://localhost:18548; sign in there with the token from `make evidence-token`, then add the other people under **Users**.
 
 To change code with instant reload, use `make dev` instead. It runs only the databases in Docker, with their own data, and needs Node.js 22 and pnpm. If port 3000 is taken: `make dev WEB_PORT=3100`.
 
@@ -40,7 +40,31 @@ To change code with instant reload, use `make dev` instead. It runs only the dat
 4. Copy `infra/.env` into a password manager. **A database backup is not fully readable without its encryption keys.**
 5. Rehearse `make restore` before real patients use the system.
 
-The evidence lab is not public. Open it through SSH: `ssh -L 18548:localhost:18548 user@server`, then http://localhost:18548.
+Until you give the evidence lab an address of its own, it is not public. Open it through SSH: `ssh -L 18548:localhost:18548 user@server`, then http://localhost:18548.
+
+## The evidence lab for the dentists
+
+The dentists sign in to the lab from their own computers with a personal code. Each one sees only the parts that an admin gave them. On the server:
+
+1. Add a DNS record for a second name, such as `evidence.example.com`, that points at the same server.
+2. Add both lines to `infra/.env`:
+
+   ```bash
+   EVIDENCE_ADDRESS=evidence.example.com
+   EVIDENCE_PUBLIC_URL=https://evidence.example.com
+   ```
+
+3. Let the service write the users and ratings, then start. The number is the user inside the container.
+
+   ```bash
+   sudo chown -R 10001 apps/evidence/research/ratings
+   make up
+   ```
+
+4. Open the address and sign in with the token from `make evidence-token`. Under **Users**, add yourself as an admin and use that code from then on. **The token opens everything, so do not share it.**
+5. Add the dentists. Send each one the address and their personal code in **two different messages**.
+
+Add dentists on the server, not on the laptop, so that all ratings are in one place. `make backup` copies the users and ratings to `infra/backups/ratings-*.tgz`.
 
 ## Moving from the laptop to the server
 
@@ -85,17 +109,17 @@ To go back to an older version: `git checkout <commit>` and `make up`. Database 
 
 ## What runs
 
-| Container           | Job                                  | Networks                                         |
-| ------------------- | ------------------------------------ | ------------------------------------------------ |
-| `caddy`             | HTTPS and routing, the only entrance | `edge`                                           |
-| `web`               | Next.js screens                      | `edge`                                           |
-| `api`               | Fastify API and voice                | `edge`, `clinic-data`, `evidence-link`           |
-| `postgres`          | Patient records                      | `clinic-data`                                    |
-| `valkey`            | Voice context                        | `clinic-data`                                    |
-| `evidence`          | Answers from papers                  | `evidence-data`, `evidence-link`, `evidence-out` |
-| `evidence-editor`   | Adds and removes papers for the lab  | `evidence-data`, `evidence-out`                  |
-| `evidence-postgres` | Passages and vectors                 | `evidence-data`                                  |
-| `evidence-graph`    | Neo4j concepts and relations         | `evidence-data`                                  |
+| Container           | Job                                  | Networks                                                            |
+| ------------------- | ------------------------------------ | ------------------------------------------------------------------- |
+| `caddy`             | HTTPS and routing, the only entrance | `edge`                                                              |
+| `web`               | Next.js screens                      | `edge`                                                              |
+| `api`               | Fastify API and voice                | `edge`, `clinic-data`, `evidence-link`                              |
+| `postgres`          | Patient records                      | `clinic-data`                                                       |
+| `valkey`            | Voice context                        | `clinic-data`                                                       |
+| `evidence`          | Answers from papers                  | `evidence-data`, `evidence-link`, `evidence-out`, `evidence-public` |
+| `evidence-editor`   | Changes papers, users and ratings    | `evidence-data`, `evidence-out`                                     |
+| `evidence-postgres` | Passages and vectors                 | `evidence-data`                                                     |
+| `evidence-graph`    | Neo4j concepts and relations         | `evidence-data`                                                     |
 
 `migrate` and `evidence-index` run once at each start and then show as exited, which is normal.
 
