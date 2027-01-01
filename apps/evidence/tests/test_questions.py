@@ -73,7 +73,10 @@ def test_editor_needs_its_token_and_keeps_every_parallel_decision(review):
     asyncio.run(exercise())
 
 
-def test_lab_accepts_only_json_and_known_id_forms():
+def test_lab_accepts_only_json_and_known_id_forms(monkeypatch):
+    # The token alone does not open the questions, see test_ratings.py.
+    monkeypatch.setattr(api, "code_entered", lambda person: True)
+
     async def exercise():
         app = api.create_app(Settings(token="local"))
         async with (

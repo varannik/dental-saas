@@ -13,7 +13,7 @@
     <form id="enter" class="card-up" hidden>
       <img src="/static/mark.svg" alt="" width="48" height="48" />
       <h1>Dental evidence lab</h1>
-      <p>Enter your personal code. What you decide is saved under your name.</p>
+      <p id="enter-text">Enter your personal code. What you decide is saved under your name.</p>
       <label for="code">Personal code</label>
       <input
         id="code"
@@ -25,6 +25,7 @@
         spellcheck="false"
       />
       <button id="enter-go" class="main">Sign in</button>
+      <button type="button" id="enter-back" class="quiet" hidden>Back</button>
       <p id="enter-error" role="alert"></p>
     </form>
     <nav id="menu" class="card" aria-label="Lab" hidden>
@@ -93,13 +94,13 @@
         </svg>
         <span>Rate answers</span>
       </button>
-      <button id="menu-ratings" title="Ratings" hidden>
+      <button id="menu-ratings" title="Rating results" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
             d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15.5 10.5l2 2 3.5-4"
           />
         </svg>
-        <span>Ratings</span>
+        <span>Rating results</span>
       </button>
       <button id="menu-live" title="Ask via API" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">

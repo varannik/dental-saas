@@ -7,6 +7,7 @@ The service token does the same for programs. Without a token only the offline p
 import asyncio
 import os
 import secrets
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -14,7 +15,7 @@ from typing import Annotated, Literal
 from urllib.parse import quote
 
 import httpx
-from fastapi import Depends, FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Query, Request, Response
 from fastapi import Path as PathParam
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
@@ -26,9 +27,10 @@ from .access import (
     Access,
     Entry,
     NewPerson,
+    code_entered,
     described,
     find,
-    parts,
+    opens,
     people,
     session,
     signed_in,
@@ -56,6 +58,7 @@ MAX_AUDIO = 8 * 1024 * 1024
 AUDIO_TYPES = {"audio/wav", "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg"}
 QuestionId = Annotated[str, PathParam(pattern="^q-[0-9a-f]{12}$")]
 AnswerCode = Annotated[str, PathParam(pattern=r"^[\w-]{1,80}$")]
+PartNumber = Annotated[int, Query(ge=1, le=3)]
 COOKIE = "evidence"
 POLICY = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'"
 
@@ -77,8 +80,12 @@ async def visitor(request: Request) -> dict | None:
     return await asyncio.to_thread(signed_in, cookie, token) if cookie else None
 
 
-def needs(*sections: str, admin: bool = False):
-    """Lets a request through when the person was given one of these parts."""
+def needs(*sections: str, admin: bool = False, code: bool = False, own: bool = False):
+    """Lets a request through when the person can open one of these parts.
+
+    code: the person must have entered a personal code, so the token is not enough.
+    own: the work is saved and counts, so it must have been given to this person, admin or not.
+    """
 
     async def check(request: Request) -> dict:
         state = request.app.state
@@ -92,8 +99,11 @@ def needs(*sections: str, admin: bool = False):
             raise ServiceError("SIGN_IN", 401)
         if admin and person["role"] != "admin":
             raise ServiceError("NO_ACCESS", 403)
-        if sections and not set(sections) & set(parts(person)):
+        allowed = person["access"] if own else opens(person)
+        if sections and not set(sections) & set(allowed):
             raise ServiceError("NO_ACCESS", 403)
+        if code and not code_entered(person):
+            raise ServiceError("CODE_NEEDED", 403)
         return person
 
     return Depends(check)
@@ -101,8 +111,8 @@ def needs(*sections: str, admin: bool = False):
 
 OFFLINE = {"workflow", "calculation", "demo"}
 Admin = needs(admin=True)
-Reviewer = Annotated[dict, needs("review")]
-Rater = Annotated[dict, needs("rate")]
+Reviewer = Annotated[dict, needs("review", code=True, own=True)]
+Rater = Annotated[dict, needs("rate", code=True, own=True)]
 
 
 def create_app(
@@ -216,7 +226,8 @@ def create_app(
             "signed_in": True,
             "name": person["name"] or "Owner",
             "role": person["role"],
-            "access": parts(person),
+            "access": opens(person),
+            "code_entered": code_entered(person),
         }
 
     @app.get("/evidence/session")
@@ -240,7 +251,7 @@ def create_app(
             secure=os.getenv("EVIDENCE_PUBLIC_URL", "").startswith("https://"),
             samesite="strict",
         )
-        return myself(person)
+        return myself({**person, "entered": time.time()} if person["name"] else person)
 
     @app.delete("/evidence/session")
     async def leave(response: Response) -> dict:
@@ -320,12 +331,12 @@ def create_app(
             headers=signed,
         )
 
-    @app.get("/evidence/questions", dependencies=[needs("questions")])
+    @app.get("/evidence/questions", dependencies=[needs("questions", code=True)])
     async def question_list() -> dict:
         """The draft test questions with their answers. Not for the blinded reviewers."""
         return await ask_editor("GET", "/questions")
 
-    @app.post("/evidence/questions/{key}", dependencies=[needs("questions")])
+    @app.post("/evidence/questions/{key}", dependencies=[needs("questions", code=True)])
     async def decision(key: QuestionId, change: Decision) -> dict:
         """Marks one question. It changes neither the papers nor the questions."""
         return await ask_editor(
@@ -361,8 +372,8 @@ def create_app(
         return await ask_editor(method, path, json=body, headers=signed)
 
     @app.get("/evidence/review")
-    def review(person: Reviewer) -> dict:
-        return questions_for(person)
+    def review(person: Annotated[dict, needs("review", code=True)]) -> dict:
+        return questions_for(person, preview="review" not in person["access"])
 
     @app.put("/evidence/review/{key}")
     async def reviewed(key: QuestionId, change: QuestionReview, person: Reviewer) -> dict:
@@ -370,8 +381,11 @@ def create_app(
         return await by(person, "PUT", f"/review/{key}", change=body)
 
     @app.get("/evidence/round")
-    def rating_round(person: Rater) -> dict:
-        return assignment(person)
+    def rating_round(
+        person: Annotated[dict, needs("rate", code=True)], part: PartNumber = 1
+    ) -> dict:
+        """An admin who does not rate gets an empty preview, of any part."""
+        return assignment(person, None if "rate" in person["access"] else part)
 
     @app.put("/evidence/answers/{code}")
     async def answer(code: AnswerCode, change: AnswerRating, person: Rater) -> dict:
@@ -387,17 +401,17 @@ def create_app(
     async def close(body: Part, person: Rater) -> dict:
         return await by(person, "POST", "/finish", part=body.part)
 
-    @app.get("/evidence/guidelines", dependencies=[needs("review", "rate")])
+    @app.get("/evidence/guidelines", dependencies=[needs("review", "rate", code=True)])
     async def guidelines() -> list[dict]:
         return await searchable()
 
     # For admins.
-    @app.get("/evidence/ratings", dependencies=[Admin])
+    @app.get("/evidence/ratings", dependencies=[needs(admin=True, code=True)])
     def ratings() -> dict:
         """What each dentist decided. Without the system versions."""
         return overview(people())
 
-    @app.post("/evidence/question-set", dependencies=[Admin])
+    @app.post("/evidence/question-set", dependencies=[needs(admin=True, code=True)])
     async def new_question_set() -> dict:
         """Opens the draft questions for the dentists, without the removed ones."""
         body = {"library": await searchable()}

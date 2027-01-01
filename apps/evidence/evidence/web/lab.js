@@ -136,6 +136,7 @@ const views = {
     show: showExperiments,
   },
   questions: {
+    coded: true,
     title: 'The test questions',
     intro:
       'Read each question, its draft answer and the passage behind it. Then keep or remove it.',
@@ -143,18 +144,21 @@ const views = {
   },
   review: {
     place: 'work',
+    coded: true,
     title: 'Review the test questions',
     intro: '',
     show: showReview,
   },
   rate: {
     place: 'work',
+    coded: true,
     title: 'Rate the answers',
     intro: '',
     show: showRate,
   },
   ratings: {
-    title: 'Ratings by the dentists',
+    coded: true,
+    title: 'Rating results',
     intro: 'Open the questions, follow the progress and read what each dentist decided.',
     show: showRatings,
   },
@@ -173,6 +177,8 @@ function clearAnswer() {
   el('empty').hidden = false;
 }
 function openView(name) {
+  // The server refuses these pages too until the personal code was entered.
+  if (views[name].coded && !session.person.code_entered) return askCode(name);
   view = name;
   const { top, place, title, intro, empty, show } = views[name];
   const own = top ?? 'view-' + (place ?? name);
@@ -484,7 +490,7 @@ async function enter(person) {
     if (covers('cavity_liner'))
       el('question').value = 'Is a cavity liner recommended in deep caries?';
     watchEditor(collectionChanged);
-    if (allowed.has('questions') && !(await loadQuestions())) allowed.delete('questions');
+    if (allowed.has('questions') && person.code_entered) await loadQuestions();
   }
   for (const key of Object.keys(views)) el('menu-' + key).hidden = !allowed.has(key);
   const first = fromAddress();
@@ -502,7 +508,34 @@ function signedIn() {
   el('who').textContent = name;
   el('account').hidden = !name;
 }
+/** The page that waits for the code. */
+let wanted = '';
+function askCode(name) {
+  wanted = name;
+  signIn();
+  el('enter-text').textContent =
+    session.person.name === 'Owner'
+      ? 'This page needs a personal code. The token does not open it. No code yet? Go back, open Users and add yourself as an admin.'
+      : 'Enter your personal code to open this page.';
+  el('enter-back').hidden = !elsewhere();
+}
+/** A page that opens without the code: the last one, or the first in the menu. */
+const elsewhere = () =>
+  view ??
+  [...document.querySelectorAll('#menu button[id^="menu-"]:not([hidden])')]
+    .map((entry) => entry.id.slice(5))
+    .find((key) => !views[key].coded);
+el('enter-back').onclick = () => {
+  const name = elsewhere();
+  wanted = '';
+  el('code').value = '';
+  el('enter-error').textContent = '';
+  signedIn();
+  history.replaceState(null, '', '#' + name);
+  if (name !== view) openView(name);
+};
 function signIn(text = '') {
+  el('enter-back').hidden = true;
   if (el('enter').hidden) {
     el('enter').hidden = false;
     el('menu').hidden = el('page').hidden = true;
@@ -510,7 +543,7 @@ function signIn(text = '') {
   }
   el('enter-error').textContent = text;
 }
-session.ended = () => signIn('Please sign in again. Nothing you wrote on this page is lost.');
+session.ended = () => signIn('Enter your code again. Nothing you wrote on this page is lost.');
 el('enter').onsubmit = async (event) => {
   event.preventDefault();
   el('enter-go').disabled = true;
@@ -520,7 +553,14 @@ el('enter').onsubmit = async (event) => {
     el('code').value = '';
     const before = session.person;
     if (!before) await enter(person);
-    else if (before.name === person.name) {
+    else if (wanted) {
+      if (!person.code_entered) throw new Error('TOKEN_NOT_ENOUGH');
+      if (before.name !== person.name) forget();
+      else await settle();
+      location.hash = wanted;
+      location.reload();
+    } else if (before.name === person.name) {
+      session.person = person;
       signedIn();
       await settle();
     } else {

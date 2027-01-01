@@ -59,7 +59,7 @@ function isDone(item) {
 const noun = () => (task === 'questions' ? 'Question' : 'Answer');
 /** What is still missing, in words. */
 function missing(item) {
-  if (isDone(item)) return 'Finished and saved';
+  if (isDone(item)) return preview() ? 'Finished, not saved' : 'Finished and saved';
   const rated = ratingOf(item);
   if (task === 'questions') {
     if (!rated.decision) return 'Still open: keep, change or remove';
@@ -77,7 +77,10 @@ function missing(item) {
     (rated.claims.findIndex((c) => c.support === 'wrong' && !c.source.trim()) + 1)
   );
 }
+/** An admin who was not given this work can try the page. Nothing is sent. */
+const preview = () => (task === 'questions' ? asked.preview : round.preview);
 function save(item) {
+  if (preview()) return progress();
   const place = task === 'questions' ? 'review/' : round.part === 1 ? 'answers/' : 'passages/';
   unsaved.set(item.id, { item, path: place + item.id, rated: ratingOf(item) });
   progress();
@@ -544,12 +547,19 @@ async function show(name) {
   // The other task may have been opened while this one was loading.
   if (task !== name) return;
   const over = !review && round.part > 2;
-  const names = 'Everything you decide is saved as ' + session.person.name + '.';
+  const names = preview()
+    ? 'Preview for admins'
+    : 'Everything you decide is saved as ' + session.person.name + '.';
   el('intro').textContent = review ? names : round.title + ' · ' + names;
-  el('t-notice').hidden = review ? asked.items.length > 0 : !round.tryout;
-  el('t-notice').textContent = review
-    ? 'No questions are open yet. The admin opens them for you.'
-    : 'Try-out: these answers are invented so that you can learn the page. They do not count.';
+  const notes = [];
+  if (review && !asked.items.length)
+    notes.push('No questions are open yet. An admin opens them under Rating results.');
+  if (preview())
+    notes.push('Preview: you see what a dentist sees. You can click everything, nothing is saved.');
+  if (!review && round.tryout)
+    notes.push('Try-out: these answers are invented so that you can learn the page.');
+  el('t-notice').hidden = !notes.length;
+  el('t-notice').textContent = notes.join(' ');
   el('t-done').hidden = !over;
   if (over || !items().length) return;
   el('t-work').hidden = false;
@@ -583,7 +593,9 @@ el('t-finish').onclick = async () => {
   sure = false;
   if (!(await settle())) return;
   try {
-    round = await request('finish', 'POST', { part: round.part });
+    round = round.preview
+      ? await request('round?part=' + (round.part + 1))
+      : await request('finish', 'POST', { part: round.part });
     if (task === 'answers') await showRate();
   } catch (error) {
     say(message(error), true);

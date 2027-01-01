@@ -21,7 +21,7 @@ The [review kit](research/review/README.md) contains 100 draft questions in Engl
 
 `make evidence` from the repository root starts the full lab on [localhost:18548](http://localhost:18548/). Its menu follows the story of the thesis.
 
-Everyone signs in. The token from `make evidence-token` always works as an admin; use it to add the first people under **Users**. Each person gets a personal code. An admin opens every part, and a dentist only the parts that an admin ticked. The server checks this on every request ([access.py](evidence/access.py)). Without `EVIDENCE_TOKEN` and a collection, only the offline pages work.
+Everyone signs in. The token from `make evidence-token` always works as an admin; use it to add the first people under **Users**. Each person gets a personal code. An admin opens every part, and a dentist only the parts that an admin ticked. The question and rating pages open only with a personal code that was entered in the last 12 hours, so the token does not open them. An admin who does not review or rate sees those two pages as a preview that saves nothing. The server checks this on every request ([access.py](evidence/access.py)). Without `EVIDENCE_TOKEN` and a collection, only the offline pages work.
 
 | Page                 | Shows                                                                                                                                                                               |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -33,7 +33,7 @@ Everyone signs in. The token from `make evidence-token` always works as an admin
 | **Experiments**      | Six configurations on one question, the ten-question search test, the compared pairs, and the goal of the thesis with what is still missing.                                        |
 | **Review questions** | For dentists: decide on each open question under their own name.                                                                                                                    |
 | **Rate answers**     | For dentists: rate the blinded answers in two parts under their own name.                                                                                                           |
-| **Ratings**          | Admins only. Open the questions for the dentists and read what each one decided.                                                                                                    |
+| **Rating results**   | Admins only. Open the questions for the dentists and read what each one decided.                                                                                                    |
 | **Users**            | Admins only. Add people, choose the role and tick the parts that each of them can open.                                                                                             |
 | **Test questions**   | The 100 draft questions with their answers and passages. Keep or remove each one, with a note. Not for the blinded reviewers.                                                       |
 
@@ -99,7 +99,7 @@ The application does not persist recordings, questions, or answers. CLI output i
 
 ## HTTP and CLI
 
-Every `/evidence` route needs a signed-in person with that part, or `Authorization: Bearer` with `EVIDENCE_TOKEN` for programs. The token cannot review or rate, because that work belongs to a person.
+Every `/evidence` route needs a signed-in person with that part, or `Authorization: Bearer` with `EVIDENCE_TOKEN` for programs. The token cannot open the test questions, reviews or ratings, which need a personal code.
 
 | Route                                                        | Contract                                                                                                                                                                                                    |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
