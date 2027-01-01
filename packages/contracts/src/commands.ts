@@ -23,6 +23,7 @@ import {
 } from './imaging.js';
 import { PATIENT_SEX } from './patients.js';
 import type { PermissionKey } from './permissions.js';
+import { OPG_REQUEST_KINDS, SITE_CONSENT_VERSION, SITE_IMAGE_BYTES, SITE_LOCALES } from './site.js';
 
 /**
  * The command registry: the single definition of every state change (spec sections E and O).
@@ -856,6 +857,78 @@ export const imageReview = defineCommand({
 
 export type ImageReviewCommand = z.infer<typeof imageReview.payload>;
 
+/**
+ * From the public website. The route checks the form and encrypts the contact details before
+ * this runs, so no command row ever holds a phone number or national ID.
+ */
+export const opgRequestSubmit = defineCommand({
+  type: 'opg_request.submit',
+  description: 'Receive an OPG, or a request for one, from a website visitor.',
+  permission: 'site.intake',
+  risk: 'R2',
+  payload: z
+    .object({
+      requestId: z.string().uuid(),
+      kind: z.enum(OPG_REQUEST_KINDS),
+      locale: z.enum(SITE_LOCALES),
+      consentVersion: z.literal(SITE_CONSENT_VERSION),
+      retentionDays: z.number().int().positive(),
+      contactEncrypted: z.string().min(1),
+      phoneIndex: sha256Hex,
+      image: z
+        .object({
+          contentType: z.enum(IMAGE_TYPES),
+          width: z.number().int().min(IMAGE_LIMITS.minWidth).max(IMAGE_LIMITS.maxSide),
+          height: z.number().int().min(IMAGE_LIMITS.minHeight).max(IMAGE_LIMITS.maxSide),
+          byteSize: z.number().int().positive().max(SITE_IMAGE_BYTES),
+          sha256: sha256Hex,
+        })
+        .strict()
+        .optional(),
+    })
+    .strict()
+    .refine((payload) => (payload.kind === 'upload') === (payload.image !== undefined), {
+      message: 'An upload has an image, and a request has none.',
+    }),
+  // The command log is never deleted, and the contact details must be.
+  redact: (payload) => ({
+    ...payload,
+    contactEncrypted: '[redacted]',
+    phoneIndex: '[redacted]',
+  }),
+});
+
+export type OpgRequestSubmit = z.infer<typeof opgRequestSubmit.payload>;
+
+export const opgRequestClose = defineCommand({
+  type: 'opg_request.close',
+  description: 'Take a website request off the list, for example after calling the visitor.',
+  permission: 'patient.write',
+  risk: 'R2',
+  payload: z.object({ requestId: z.string().uuid() }).strict(),
+});
+
+export type OpgRequestClose = z.infer<typeof opgRequestClose.payload>;
+
+export const opgRequestAttach = defineCommand({
+  type: 'opg_request.attach',
+  description: "Add the OPG of a website request to a patient's record.",
+  // The same as image.add, which it runs.
+  permission: 'session.write',
+  risk: 'R2',
+  payload: z.object({ requestId: z.string().uuid(), patientId: z.string().uuid() }).strict(),
+});
+
+export type OpgRequestAttach = z.infer<typeof opgRequestAttach.payload>;
+
+export const opgRequestPurge = defineCommand({
+  type: 'opg_request.purge',
+  description: 'Delete website requests whose retention period is over.',
+  permission: 'site.intake',
+  risk: 'R2',
+  payload: z.object({}).strict(),
+});
+
 /** Keyed by type; a test checks every key matches its definition's type. */
 export const COMMANDS = {
   'clinic.onboard': clinicOnboard,
@@ -891,6 +964,10 @@ export const COMMANDS = {
   'image.remove': imageRemove,
   'image.read': imageRead,
   'image.review': imageReview,
+  'opg_request.submit': opgRequestSubmit,
+  'opg_request.close': opgRequestClose,
+  'opg_request.attach': opgRequestAttach,
+  'opg_request.purge': opgRequestPurge,
 } as const satisfies Record<string, CommandDefinition>;
 
 export type CommandType = keyof typeof COMMANDS;

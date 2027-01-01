@@ -1,0 +1,181 @@
+{
+  "play": "Play animation",
+  "pause": "Pause animation",
+  "replay": "Replay animation",
+  "seek": "Animation progress",
+  "returning": "Back to the starting tooth",
+  "nowCost": "Relative cost",
+  "nextCost": "Cost at next stage",
+  "levels": ["Routine care", "Low", "Moderate", "Higher", "High", "Very high"],
+  "variable": "Varies",
+  "timing": "Time to next stage",
+  "costNote": "Cost levels compare these example treatments. Fees vary by clinic and case. Timing varies too. Seek advice before symptoms worsen.",
+  "heading": "Tooth decay & treatment",
+  "intro": "Choose a stage to see how decay can progress and how treatment can help.",
+  "anatomy": "Anatomy guide",
+  "progression": "Stages of tooth decay",
+  "of": "Stage {n} of 7",
+  "before": "Previous stage",
+  "after": "Next stage",
+  "baseline": "Healthy reference",
+  "plan": "Treatment plan",
+  "healthyPlan": "Prevention",
+  "healthyRisk": "Early changes",
+  "compare": "Compare outcomes",
+  "section": "Cross-section",
+  "outside": "Exterior",
+  "labels": "Labels",
+  "rotate": "Drag to rotate",
+  "keys": "Drag or use the arrow keys to rotate. Use plus and minus to zoom and Home to reset.",
+  "static": "Still view",
+  "note": "This example shows one possible course of decay. Your dentist can assess your tooth and discuss which options fit.",
+  "urgent": "Suspect an abscess? Seek urgent dental care. Get emergency help now for trouble breathing, speaking or swallowing, or severe swelling in the mouth.",
+  "about": "This lower first molar has five raised points called cusps and two roots. The cutaway shows one canal path per root. Real molars often have three or four canals.",
+  "key": "The colors and thicknesses are simplified for clarity. Blue marks repairs, and orange inside the roots shows sealed canals.",
+  "sources": "Clinical references",
+  "parts": {
+    "enamel": "Enamel",
+    "dentin": "Dentin",
+    "pulp": "Pulp",
+    "gum": "Gum",
+    "bone": "Jawbone",
+    "canal": "Root canal",
+    "cementum": "Cementum",
+    "root": "Root",
+    "crown": "Crown",
+    "decay": "Decay",
+    "spot": "Mineral loss",
+    "seal": "Sealant",
+    "fill": "Filling",
+    "onlay": "Onlay",
+    "abscess": "Abscess",
+    "infection": "Infection",
+    "sealed": "Sealed canal",
+    "post": "Post",
+    "implant": "Implant",
+    "newCrown": "New crown",
+    "connector": "Abutment"
+  },
+  "definitions": {
+    "enamel": "The hard outer covering of the crown protects the chewing surface.",
+    "dentin": "This less rigid layer forms most of the tooth. Tiny tubes run through it toward the pulp.",
+    "pulp": "Soft tissue in the center of the tooth contains nerves and blood vessels.",
+    "canal": "The narrow space inside a root connects the pulp chamber to the root tip.",
+    "cementum": "A thin coating on the roots anchors fibers that connect the tooth to the jawbone.",
+    "gum": "Soft tissue surrounds the neck of the tooth and covers the bone.",
+    "bone": "The jawbone forms a socket around the roots. A ligament holds the roots in place."
+  },
+  "stages": [
+    {
+      "short": "Healthy",
+      "title": "Healthy molar",
+      "current": "Intact enamel protects the softer dentin and the living pulp inside the tooth.",
+      "treated": "Brush twice a day with fluoride toothpaste and clean between your teeth daily.",
+      "untreated": "Repeated acid attacks can draw minerals out of enamel, leaving a chalky patch.",
+      "timing": "There’s no fixed timeline. Mineral loss depends on repeated acid exposure and how well enamel recovers.",
+      "changes": ["Acids attack the enamel", "A pale spot forms"],
+      "phases": []
+    },
+    {
+      "short": "Enamel changes",
+      "title": "Early enamel changes",
+      "current": "The enamel has lost minerals. A pale spot may appear before a hole forms.",
+      "treated": "Fluoride can help restore minerals. A dentist may seal the groove to protect it.",
+      "untreated": "If mineral loss continues, the surface may break down and form a small cavity.",
+      "timing": "A cavity can take months or years to form. Early changes can also stop or reverse.",
+      "changes": ["The enamel weakens", "A small cavity opens"],
+      "phases": ["Protect the enamel", "Seal the groove", "Sealed enamel"]
+    },
+    {
+      "short": "Small cavity",
+      "title": "Small cavity",
+      "current": "A small hole has opened in the chewing surface. The tooth may still feel normal.",
+      "treated": "A dentist may remove damaged tissue and seal the opening with a small filling.",
+      "untreated": "Decay may pass through the enamel into the softer dentin underneath.",
+      "timing": "In a study of children, some enamel breaks developed into larger cavities within a year. Individual timing varies.",
+      "changes": ["The opening widens", "Decay reaches dentin"],
+      "phases": ["Remove damaged tissue", "Place the filling", "Polished filling"]
+    },
+    {
+      "short": "Dentin decay",
+      "title": "Dentin decay",
+      "current": "Decay has reached the dentin. Cold drinks or sweet foods may cause sensitivity.",
+      "treated": "A dentist can remove decayed tissue and rebuild the tooth with a composite filling.",
+      "untreated": "The cavity may grow closer to the pulp, where the nerves and blood vessels are.",
+      "timing": "In a study of teens, 9% of cavities in outer dentin reached deep dentin during follow-up (typically 14 months). Seek care early.",
+      "changes": ["Decay spreads under enamel", "The cavity nears the pulp"],
+      "phases": ["Remove decayed dentin", "Layer the composite", "Polished filling"]
+    },
+    {
+      "short": "Deep decay",
+      "title": "Deep decay",
+      "current": "Only a thin layer of dentin separates the cavity from the pulp. The sides are weaker.",
+      "treated": "If the pulp is healthy, a dentist may preserve dentin near it and cover weak areas with an onlay.",
+      "untreated": "The pulp may become inflamed or infected. Pain can linger after hot or cold drinks.",
+      "timing": "It’s hard to predict when decay will reach the pulp. Arrange a dental visit promptly.",
+      "changes": ["The dentin barrier thins", "The pulp becomes inflamed"],
+      "phases": [
+        "Prepare the weakened tooth",
+        "Rebuild the tooth",
+        "Fit the onlay",
+        "Onlay in place"
+      ]
+    },
+    {
+      "short": "Pulp damage",
+      "title": "Pulp damage",
+      "current": "Decay has reached the pulp. Severe inflammation or infection can cause toothache.",
+      "treated": "Root canal treatment can remove damaged pulp and seal the canals. A crown protects the molar.",
+      "untreated": "Infection may travel down a root and form a pocket of pus called an abscess.",
+      "timing": "An abscess can develop unpredictably. Seek prompt dental care, even if the pain fades.",
+      "changes": ["Infection travels down the root", "An abscess forms at the tip"],
+      "phases": [
+        "Prepare the tooth",
+        "Clean the canals",
+        "Seal the canals",
+        "Rebuild the core",
+        "Fit the crown",
+        "Crown in place"
+      ]
+    },
+    {
+      "short": "Abscess",
+      "title": "Root abscess",
+      "current": "A pocket of pus has formed near a root tip. This infection needs urgent dental care.",
+      "treated": "Drainage and root canal treatment may save the tooth. A post can help hold the repair under a crown.",
+      "untreated": "Infection can spread. The weakened crown may break, leaving roots in the jaw.",
+      "timing": "A weakened tooth can fracture without warning. Infection can spread in days. Seek urgent care now.",
+      "changes": ["The weakened crown cracks", "The crown breaks away"],
+      "phases": [
+        "Drain the abscess",
+        "Clean the canals",
+        "Seal the canals",
+        "Place the post and core",
+        "Fit the crown",
+        "Restored tooth after healing"
+      ]
+    },
+    {
+      "short": "Crown loss",
+      "title": "Loss of the crown",
+      "current": "Most of the visible tooth has broken away. The remaining roots are infected in this example.",
+      "treated": "If the tooth cannot be saved, a dentist may remove it. After healing, an implant and crown may be an option.",
+      "untreated": "Infection around the remaining roots can spread into nearby bone and soft tissue.",
+      "timing": "Infection can spread in days, weeks or months. Seek urgent dental care now.",
+      "changes": ["Infection spreads from the root", "More surrounding bone is affected"],
+      "phases": [
+        "Remove the roots",
+        "Allow the site to heal",
+        "Place the implant",
+        "After healing, fit the connector",
+        "Fit the crown",
+        "Implant and crown"
+      ]
+    }
+  ],
+  "transport": {
+    "play": "Play",
+    "replay": "Replay",
+    "pause": "Pause"
+  }
+}

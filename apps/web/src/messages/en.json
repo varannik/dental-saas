@@ -107,7 +107,8 @@
     "nav": {
       "home": "Home",
       "patients": "Patients",
-      "learning": "AI learning"
+      "learning": "AI learning",
+      "requests": "OPG requests"
     },
     "navigation": "Main",
     "openMenu": "Open menu",
@@ -744,7 +745,11 @@
       "image.add": "X-ray uploaded",
       "image.remove": "X-ray removed",
       "image.read": "X-ray sent to AI",
-      "image.review": "3D model finished"
+      "image.review": "3D model finished",
+      "opg_request.submit": "Website request received",
+      "opg_request.close": "Website request closed",
+      "opg_request.attach": "Website OPG added to patient",
+      "opg_request.purge": "Expired website requests deleted"
     }
   },
   "voice": {
@@ -852,26 +857,6 @@
     "done": "Done.",
     "undo": "Undo last voice command",
     "confirmFailed": "That could not be done: {reason}"
-  },
-  "landing": {
-    "title": "The dental record you can speak to and see in 3D.",
-    "lead": "Record a visit by voice, see every tooth in one model, and keep the dentist in charge of what is written down.",
-    "open": "Open the clinic",
-    "signIn": "Sign in",
-    "points": {
-      "voice": {
-        "title": "Speak, then confirm",
-        "text": "Say what you see. Nothing is saved until you confirm it."
-      },
-      "model": {
-        "title": "From X-ray to 3D model",
-        "text": "The AI drafts what it sees on a panoramic X-ray. The dentist corrects it on the model."
-      },
-      "control": {
-        "title": "The dentist decides",
-        "text": "Every change is logged with who made it and when."
-      }
-    }
   },
   "profile": {
     "sections": "Patient record",
@@ -1016,5 +1001,42 @@
       "rejected": "Rejected",
       "added": "Missed by AI"
     }
+  },
+  "opgRequests": {
+    "title": "OPG requests",
+    "lead": "Sent from the public website. Call each person back. A request and its image are deleted on the date shown, unless the image was added to a patient.",
+    "none": "No open requests.",
+    "loadFailed": "The requests could not be loaded.",
+    "noPermission": "Your role cannot see website requests.",
+    "kind": {
+      "upload": "Sent an OPG",
+      "request": "Needs an OPG"
+    },
+    "phone": "Phone",
+    "nationalId": "National ID",
+    "language": "Language",
+    "languages": {
+      "fa": "Persian",
+      "en": "English"
+    },
+    "received": "Received",
+    "deletedOn": "Deleted on",
+    "show": "Show image",
+    "hide": "Hide image",
+    "imageAlt": "OPG sent from the website",
+    "imageFailed": "The image could not be loaded.",
+    "attach": "Add to a patient",
+    "attachHint": "Search for the patient. Register them first if they are new.",
+    "search": "Name, phone or file number",
+    "searchLabel": "Find the patient",
+    "noResults": "No patients match.",
+    "register": "Register patient",
+    "attachTo": "Add to {name}",
+    "attached": "The OPG is now in the record of {name}.",
+    "openPatient": "Open the patient",
+    "close": "Close request",
+    "closeConfirm": "Close this request? It leaves the list and cannot be reopened.",
+    "failed": "That did not work. Reload the page and try again.",
+    "cancel": "Cancel"
   }
 }

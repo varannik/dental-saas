@@ -22,6 +22,7 @@ import {
   type ImageReview,
   type LearningOverview,
   type PatientChart,
+  type OpgRequestList,
   type PatientSearchResponse,
   type ProcedureType,
   type TreatmentPlan,
@@ -109,6 +110,17 @@ export function createApi(fetcher: Fetcher = (...args) => fetch(...args), baseUr
     return data as T;
   }
 
+  /** Files need the access token, so they are fetched instead of linked. */
+  async function download(path: string, token: string): Promise<Blob> {
+    const response = await fetcher(`${baseUrl}${path}`, {
+      headers: { authorization: `Bearer ${token}` },
+      credentials: 'include',
+    }).catch(() => null);
+    if (!response) throw new ApiError(0, 'network_error', {});
+    if (!response.ok) throw new ApiError(response.status, 'internal_error', {});
+    return response.blob();
+  }
+
   return {
     login: (body: { email: string; password: string; clinicId?: string }) =>
       call<LoginResponse>('/v1/auth/login', { method: 'POST', body }),
@@ -188,16 +200,24 @@ export function createApi(fetcher: Fetcher = (...args) => fetch(...args), baseUr
       call<SessionDetail>(`/v1/sessions/${encodeURIComponent(sessionId)}`, { token }),
     listImages: (token: string, patientId: string) =>
       call<PatientImages>(`/v1/patients/${encodeURIComponent(patientId)}/images`, { token }),
-    /** Files need the access token, so they are fetched instead of linked. */
-    imageFile: async (token: string, imageId: string): Promise<Blob> => {
-      const response = await fetcher(`${baseUrl}/v1/images/${encodeURIComponent(imageId)}/file`, {
-        headers: { authorization: `Bearer ${token}` },
-        credentials: 'include',
-      }).catch(() => null);
-      if (!response) throw new ApiError(0, 'network_error', {});
-      if (!response.ok) throw new ApiError(response.status, 'internal_error', {});
-      return response.blob();
-    },
+    imageFile: (token: string, imageId: string) =>
+      download(`/v1/images/${encodeURIComponent(imageId)}/file`, token),
+    opgRequests: (token: string) => call<OpgRequestList>('/v1/opg-requests', { token }),
+    opgRequestFile: (token: string, id: string) =>
+      download(`/v1/opg-requests/${encodeURIComponent(id)}/file`, token),
+    closeOpgRequest: (token: string, id: string, idempotencyKey: string) =>
+      call<{ id: string }>(`/v1/opg-requests/${encodeURIComponent(id)}/close`, {
+        method: 'POST',
+        token,
+        idempotencyKey,
+      }),
+    attachOpgRequest: (token: string, id: string, patientId: string, idempotencyKey: string) =>
+      call<PatientImage>(`/v1/opg-requests/${encodeURIComponent(id)}/attach`, {
+        method: 'POST',
+        body: { patientId },
+        token,
+        idempotencyKey,
+      }),
     uploadImage: (
       token: string,
       patientId: string,

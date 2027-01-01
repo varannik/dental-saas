@@ -103,6 +103,9 @@ services:
       XRAY_READER: ${XRAY_READER:-claude}
       XRAY_MODEL: ${XRAY_MODEL:-claude-opus-5-5}
       XRAY_EXAMPLES: ${XRAY_EXAMPLES:-2}
+      # Empty: the OPG form of the public website is closed.
+      SITE_CLINIC_ID: ${SITE_CLINIC_ID:-}
+      SITE_RETENTION_DAYS: ${SITE_RETENTION_DAYS:-}
     volumes:
       - image_files:/data/images
     healthcheck:
@@ -316,7 +319,7 @@ volumes:
   caddy_config:
   postgres_data:
   valkey_data:
-  # X-rays, encrypted by the API. Files are only added, never changed.
+  # X-rays, encrypted by the API. Files never change; only expired website requests are deleted.
   image_files:
   evidence_assets:
   evidence_postgres_data:

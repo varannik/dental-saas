@@ -54,6 +54,11 @@ RUNBIOS_API_KEY=
 XRAY_READER=claude
 XRAY_MODEL=claude-opus-5-5
 
+# The OPG form of the public website. Closed until both are set: the clinic id that make onboard
+# printed, and the number of days that requests are kept, which visitors agree to.
+SITE_CLINIC_ID=
+SITE_RETENTION_DAYS=
+
 # Evidence answers. Search works without a key.
 EVIDENCE_TEXT_BASE_URL=https://api.runbios.ai/v1
 EVIDENCE_TEXT_MODEL=openai/gpt-4.1-mini

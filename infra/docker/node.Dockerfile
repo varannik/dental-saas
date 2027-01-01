@@ -21,9 +21,9 @@ RUN rm -rf node_modules apps/*/node_modules packages/*/node_modules \
   && pnpm install --offline --frozen-lockfile --ignore-scripts --prod --filter @dental/api...
 
 FROM source AS web-build
-# Browser code and the content security policy contain this address, so it is fixed at build time.
+# Browser code, page links and the content security policy contain this address, so it is fixed at build time.
 ARG PUBLIC_URL
-ENV NEXT_PUBLIC_API_URL=$PUBLIC_URL NEXT_STANDALONE=true
+ENV NEXT_PUBLIC_API_URL=$PUBLIC_URL SITE_URL=$PUBLIC_URL NEXT_STANDALONE=true
 RUN test -n "$PUBLIC_URL" && pnpm --filter @dental/web build
 
 FROM base AS api

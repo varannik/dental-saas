@@ -65,6 +65,7 @@ describe('contracts', () => {
   it('keeps platform operations out of every clinic role', () => {
     for (const keys of Object.values(ROLE_PERMISSIONS)) {
       expect(keys).not.toContain('platform.manage');
+      expect(keys).not.toContain('site.intake');
     }
   });
 

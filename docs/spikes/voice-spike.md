@@ -2,7 +2,7 @@
 
 The spike answers one question before the voice layer is built: can a spoken command become a proposal on screen in under 2 seconds at the 95th percentile, using external speech and LLM APIs from a CPU-only server? It also confirms the provider choice. The result is recorded in [ADR 0001](../adr/0001-voice-providers-and-latency.md).
 
-The code is deliberately narrow: one intent (`procedure.add`), a fixed seven-item catalog, no authentication, nothing saved. The reusable parts live in `apps/api/src/modules/voice` (tooth parser, catalog resolver, proposal builder, provider adapters). The throwaway parts live in `apps/api/src/spikes/voice` and `apps/web/src/app/spike/voice`.
+The code is deliberately narrow: one intent (`procedure.add`), a fixed seven-item catalog, no authentication, nothing saved. The reusable parts live in `apps/api/src/modules/voice` (tooth parser, catalog resolver, proposal builder, provider adapters). The throwaway parts live in `apps/api/src/spikes/voice` and `apps/web/src/app/(clinic)/spike/voice`.
 
 ## What is measured
 
