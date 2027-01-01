@@ -16,7 +16,7 @@ const policy = (directives: Record<string, string[]>) =>
     .map(([name, values]) => `${name} ${values.join(' ')}`)
     .join('; ');
 
-const app = policy({
+const directives = {
   'default-src': ["'self'"],
   'script-src': ["'self'", "'unsafe-inline'", ...(development ? ["'unsafe-eval'"] : [])],
   'style-src': ["'self'", "'unsafe-inline'"],
@@ -30,7 +30,10 @@ const app = policy({
   'object-src': ["'none'"],
   'base-uri': ["'self'"],
   'form-action': ["'self'"],
-});
+};
+const app = policy(directives);
+/** The website's contact page shows Google Maps once the visitor asks for it. */
+const contact = policy({ ...directives, 'frame-src': ['https://www.google.com'] });
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -42,7 +45,14 @@ const nextConfig: NextConfig = {
   // The menu and the voice bar fill the corners.
   devIndicators: false,
   async headers() {
-    return [{ source: '/:path*', headers: [{ key: 'Content-Security-Policy', value: app }] }];
+    // The last match counts.
+    return [
+      { source: '/:path*', headers: [{ key: 'Content-Security-Policy', value: app }] },
+      {
+        source: '/:locale(fa|en)/contact',
+        headers: [{ key: 'Content-Security-Policy', value: contact }],
+      },
+    ];
   },
 };
 

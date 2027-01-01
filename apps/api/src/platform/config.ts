@@ -47,6 +47,16 @@ const configSchema = z
     XRAY_MODEL: z.string().min(1).default('claude-opus-5-5'),
     /** Earlier X-rays, checked by a dentist, that go along as examples. Each adds to the cost. */
     XRAY_EXAMPLES: z.coerce.number().int().min(0).max(5).default(2),
+    /** The clinic that receives requests from the public website. Unset, its form is closed. */
+    SITE_CLINIC_ID: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().uuid().optional()
+    ),
+    /** How long a website request is kept. The visitor is told this number and agrees to it. */
+    SITE_RETENTION_DAYS: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).max(3650).optional()
+    ),
     // Object storage and the clinic graph are not used yet, so their settings are optional.
     S3_ENDPOINT: z.string().url().optional(),
     S3_REGION: z.string().min(1).default('us-east-1'),
@@ -90,6 +100,13 @@ const configSchema = z
         code: 'custom',
         path: ['MFA_ENCRYPTION_KEY'],
         message: 'required in production; generate one with pnpm --filter @dental/api auth:keygen',
+      });
+    }
+    if (config.SITE_CLINIC_ID && !config.SITE_RETENTION_DAYS) {
+      context.addIssue({
+        code: 'custom',
+        path: ['SITE_RETENTION_DAYS'],
+        message: 'required with SITE_CLINIC_ID; visitors agree to this number of days',
       });
     }
     if (!config.VOICE_SPIKE_ENABLED) return;

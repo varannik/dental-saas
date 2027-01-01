@@ -26,6 +26,8 @@ import { registerPlanRoutes } from './modules/plans/routes.js';
 import { registerPatientRoutes } from './modules/patients/routes.js';
 import { registerSessionCommands } from './modules/sessions/commands.js';
 import { registerSessionRoutes } from './modules/sessions/routes.js';
+import { registerSiteCommands } from './modules/site/commands.js';
+import { registerSiteRoutes, type SiteOptions } from './modules/site/routes.js';
 import { registerWorkspaceRoutes } from './modules/workspace/routes.js';
 import { registerVoiceStream, selectVoiceProtocol } from './modules/voice/stream/routes.js';
 import type { Emit, StreamSink, StreamTimings } from './modules/voice/stream/streams.js';
@@ -78,6 +80,8 @@ export interface ServerOptions {
   interpreters?: InterpreterRegistry;
   /** X-ray images (ADR 0011): where the files live, and who reads them. */
   imaging?: { store: ImageStore; choice: XrayReaderChoice; examplesPerReading: number };
+  /** The public website (ADR 0016). Without it, its form is closed. Needs imaging. */
+  site?: SiteOptions;
   /** Where voice contexts live (V3): Valkey in the running API; in memory when unset. */
   contextStore?: ContextStore;
   /** Voice stream tuning, for tests; speech-to-text plugs in as the sink (V2). */
@@ -215,7 +219,10 @@ export async function buildServer(options: ServerOptions = {}): Promise<FastifyI
     registerDiagnosisCommands(bus);
     registerPlanCommands(bus);
     registerProcedureCommands(bus);
-    if (options.imaging) registerImagingCommands(bus, options.imaging.choice);
+    if (options.imaging) {
+      registerImagingCommands(bus, options.imaging.choice);
+      registerSiteCommands(bus, options.imaging.store);
+    }
     options.onCommandBus?.(bus);
     app.decorate('commandBus', bus);
     await registerClinicRoutes(app, { bus, tokens });
@@ -235,6 +242,11 @@ export async function buildServer(options: ServerOptions = {}): Promise<FastifyI
       await registerImagingRoutes(app, {
         ...{ pool, bus, tokens, ...options.imaging },
         onReadingRequested: () => worker.wake(),
+      });
+      await registerSiteRoutes(app, {
+        ...{ pool, bus, tokens, secrets: dataBox },
+        store: options.imaging.store,
+        site: options.site,
       });
     }
     const contextStore = options.contextStore ?? new MemoryContextStore();

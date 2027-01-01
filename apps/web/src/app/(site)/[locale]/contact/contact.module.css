@@ -1,0 +1,46 @@
+.details {
+  gap: 24px;
+}
+.address {
+  display: grid;
+  gap: 15px;
+}
+.address section {
+  display: flex;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--stroke);
+}
+.address svg {
+  margin-top: 3px;
+  color: #176d71;
+}
+.address h3 {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.address address {
+  font-style: normal;
+  margin-top: 5px;
+  line-height: 1.9;
+}
+.number {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  width: fit-content;
+  color: #12666a;
+  font-size: 1.12rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.025em;
+}
+.number:lang(fa) {
+  font-size: 1.22rem;
+}
+.number:hover,
+.number:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}

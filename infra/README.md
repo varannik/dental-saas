@@ -82,6 +82,19 @@ docker compose --env-file infra/.env -f infra/compose/compose.yml exec -T eviden
 make evidence-index
 ```
 
+## The public website
+
+The first page of the address is the public website, in Persian and English. Staff sign in at `/sign-in`. The form for OPG images stays closed, and asks visitors to call, until both lines are in `infra/.env`:
+
+```bash
+SITE_CLINIC_ID=...        # the id that make onboard printed
+SITE_RETENTION_DAYS=30    # visitors agree to this number
+```
+
+Then run `make up`. Requests appear in the clinic app under **OPG requests**, and are deleted after that number of days unless the image was added to a patient.
+
+Backups leave these requests out, so nothing outlasts the days that visitors agreed to. An image is backed up once it was added to a patient. After `make restore` the list of requests is empty, and waiting visitors have to send theirs again. See [ADR 0016](../docs/adr/0016-public-website.md).
+
 ## X-ray suggestions
 
 `XRAY_READER` in `infra/.env` chooses who suggests findings on X-rays. After a change, run `make up`.
@@ -95,13 +108,13 @@ A clinic also needs a regulatory profile that allows external AI. The `standard`
 
 ## Daily work
 
-| Task          | Command                                                       |
-| ------------- | ------------------------------------------------------------- |
-| Update        | `make deploy` backs up, pulls, rebuilds and starts            |
-| See a problem | `make status`, then `make logs S=api`                         |
-| Back up now   | `make backup`; `make server` also schedules it daily at 02:30 |
-| Restore       | `make restore FILE=... CONFIRM=yes`; saves current data first |
-| Check history | `make audit` recomputes the audit chain                       |
+| Task          | Command                                                                                |
+| ------------- | -------------------------------------------------------------------------------------- |
+| Update        | `make deploy` backs up, pulls, rebuilds and starts                                     |
+| See a problem | `make status`, then `make logs S=api`                                                  |
+| Back up now   | `make backup`; `make server` also schedules it daily at 02:30                          |
+| Restore       | `make restore FILE=... CONFIRM=yes`; saves current data first, except website requests |
+| Check history | `make audit` recomputes the audit chain                                                |
 
 To go back to an older version: `git checkout <commit>` and `make up`. Database migrations only go forward, so if the new version changed the database, restore the backup that `make deploy` took as well.
 

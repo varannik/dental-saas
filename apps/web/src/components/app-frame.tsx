@@ -24,6 +24,12 @@ const t = messages.shell;
 const NAV = [
   { href: '/dashboard', label: t.nav.home, permission: null, icon: 'home' },
   { href: '/patients', label: t.nav.patients, permission: 'patient.read', icon: 'patients' },
+  {
+    href: '/requests',
+    label: t.nav.requests,
+    permission: 'patient.write',
+    icon: 'inbox',
+  },
   { href: '/learning', label: t.nav.learning, permission: 'session.read', icon: 'learning' },
 ] as const;
 

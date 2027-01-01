@@ -26,6 +26,9 @@ export const PERMISSIONS = [
   // Platform operations such as onboarding a clinic. No clinic role holds it; only the
   // operator CLI's system actor does.
   'platform.manage',
+  // Receive and expire requests from the public website. No clinic role holds it; only the
+  // API's system actor does.
+  'site.intake',
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];

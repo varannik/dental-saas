@@ -4,7 +4,7 @@ Voice-first clinical records, with a separate evidence service for the thesis qu
 
 ## Layout
 
-- `apps/web` — Next.js client
+- `apps/web` — Next.js client: the clinic app in `src/app/(clinic)`, the public website in `src/app/(site)`
 - `apps/api` — Fastify core API
 - [`apps/evidence`](apps/evidence/README.md) — Standalone Python thesis lab with an offline comparison, voice transcription and API-based question analysis
 - `packages/contracts` — permission keys and error codes shared by the API and the client
@@ -55,7 +55,13 @@ Production targets Node.js 22. Development works on Node.js 20 or newer.
 
 ## Signing in on the web
 
-With the API and the web app running, open http://localhost:3000 and sign in, for example as `dentist@demo.test` with `dental-dev-password`. Dentists, managers and administrators set up an authenticator app at their first sign-in (the page shows a QR code) and enter a code after that; members of several clinics choose one. The access token stays in memory and the refresh token in an httpOnly cookie, so a reload restores the session; refreshes are serialised across tabs.
+With the API and the web app running, open http://localhost:3000/sign-in and sign in, for example as `dentist@demo.test` with `dental-dev-password`. Dentists, managers and administrators set up an authenticator app at their first sign-in (the page shows a QR code) and enter a code after that; members of several clinics choose one. The access token stays in memory and the refresh token in an httpOnly cookie, so a reload restores the session; refreshes are serialised across tabs.
+
+## The public website
+
+`/` opens the public website of Dr. Maryam Damghani in Persian (`/fa`) or in the language chosen before (`/en`). The landing page tells the stages of tooth decay as you scroll, on a 3D molar drawn in the browser; the other pages are `consultation` (send or request an OPG), `contact`, `education`, `chart` and `about`. Texts are in `apps/web/src/messages/site` and `messages/molar`, the clinic's details in `apps/web/src/site/clinic.ts`. Devices without WebGL 2, or with reduced motion, get still images. See [the molar guide](docs/molar-guide.md) for the sources and limits of the medical content.
+
+The OPG form is open only when the API has `SITE_CLINIC_ID` and `SITE_RETENTION_DAYS`. In development a closed form shows a local preview that sends nothing. Visitors can only send (`POST /v1/site/opg-requests`). Staff with `patient.write` see the requests under **OPG requests** (`GET /v1/opg-requests`), and can close them; a clinician can add the image to a patient. Requests are deleted after the retention days. See [ADR 0016](docs/adr/0016-public-website.md).
 
 ## Onboarding a clinic
 

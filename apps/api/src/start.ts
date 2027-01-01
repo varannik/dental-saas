@@ -80,6 +80,9 @@ export async function start(env: Record<string, string | undefined> = process.en
       choice: xray,
       examplesPerReading: config.XRAY_EXAMPLES,
     },
+    site: config.SITE_CLINIC_ID
+      ? { clinicId: config.SITE_CLINIC_ID, retentionDays: config.SITE_RETENTION_DAYS! }
+      : undefined,
     voiceStream: stt
       ? {
           createSink: (owner, emit) =>
@@ -122,6 +125,9 @@ export async function start(env: Record<string, string | undefined> = process.en
     app.log.warn('No voice interpreter is configured; utterances are not interpreted');
   if (xray.reason === 'not_configured') {
     app.log.warn('XRAY_READER has no key; X-rays can be uploaded but not read by AI');
+  }
+  if (!config.SITE_CLINIC_ID) {
+    app.log.warn('SITE_CLINIC_ID is not set; the website does not accept OPG requests');
   }
   if (!stt) app.log.warn('DEEPGRAM_API_KEY is not set; voice streams without speech recognition');
   if (keys.ephemeral) {

@@ -32,6 +32,13 @@ recover() {
 trap recover EXIT
 "${compose[@]}" stop api
 
+# Website requests are not in backups, so the ones waiting now end with this restore. Nothing
+# would delete their images later, so they are deleted below.
+waiting=$(db psql -U postgres -d dental -At -v ON_ERROR_STOP=1 -c "
+  SELECT clinic_id || '/' || id || '/' || sha256 FROM clinical.opg_requests AS r
+  WHERE sha256 IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM clinical.images AS i WHERE i.id = r.id)" < /dev/null)
+
 # Restore beside the current database and swap only when it is complete.
 db dropdb -U postgres --if-exists dental_restore
 db createdb -U postgres dental_restore
@@ -60,6 +67,8 @@ missing=$(
     done
     chown -R 1000:1000 /images'
 )
+[[ -z $waiting ]] || "${compose[@]}" run --rm -T --entrypoint sh restic -c '
+  while IFS= read -r file; do rm -f "/images/$file"; done' <<< "$waiting"
 "${compose[@]}" up -d --wait caddy
 finished=yes
 if [[ -n $missing ]]; then

@@ -22,6 +22,10 @@ export {
   imageRemove,
   imageReview,
   noteAdd,
+  opgRequestAttach,
+  opgRequestClose,
+  opgRequestPurge,
+  opgRequestSubmit,
   patientCreate,
   patientUpdate,
   perioRecord,
@@ -59,6 +63,9 @@ export type {
   ImageRemove,
   ImageReviewCommand,
   NoteAdd,
+  OpgRequestAttach,
+  OpgRequestClose,
+  OpgRequestSubmit,
   PatientCreate,
   PatientUpdate,
   PerioRecord,
@@ -79,6 +86,18 @@ export type {
   CommandType,
   RiskTier,
 } from './commands.js';
+export {
+  callbackPhone,
+  fitsImageLimits,
+  OPG_REQUEST_KINDS,
+  SITE_CONSENT_VERSION,
+  SITE_IMAGE_BYTES,
+  SITE_LOCALES,
+  siteNationalId,
+  siteOpgForm,
+  westernDigits,
+} from './site.js';
+export type { OpgRequest, OpgRequestKind, OpgRequestList, SiteStatus } from './site.js';
 export { CSRF_HEADER } from './auth.js';
 export type {
   ClinicMembership,

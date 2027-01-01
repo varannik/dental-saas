@@ -35,6 +35,17 @@ describe('loadConfig', () => {
     expect(() => loadConfig(env)).toThrow(/DATABASE_URL/);
   });
 
+  it('asks how long website requests are kept when the website has a clinic', () => {
+    const SITE_CLINIC_ID = '0192f3a1-7c1e-7d7a-9b0e-3d2a4c5e6f70';
+    expect(loadConfig({ ...complete, SITE_CLINIC_ID: '', SITE_RETENTION_DAYS: '' })).toMatchObject({
+      SITE_CLINIC_ID: undefined,
+    });
+    expect(() => loadConfig({ ...complete, SITE_CLINIC_ID })).toThrow(/SITE_RETENTION_DAYS/);
+    expect(
+      loadConfig({ ...complete, SITE_CLINIC_ID, SITE_RETENTION_DAYS: '30' }).SITE_RETENTION_DAYS
+    ).toBe(30);
+  });
+
   it('refuses a malformed connection string', () => {
     expect(() => loadConfig({ ...complete, VALKEY_URL: 'not a url' })).toThrow(ConfigError);
   });
