@@ -31,8 +31,10 @@ export const errors = {
   ACCESS_NOT_CONFIGURED: 'Start the service with EVIDENCE_TOKEN set.',
   UNAUTHORIZED: 'The lab and its editor service use different tokens. Run: make evidence',
   SIGN_IN: 'Please sign in again.',
+  TOKEN_NOT_ENOUGH: 'That is the token. Enter the personal code of a user instead.',
   WRONG_CODE: 'This code is not known. Check it, or ask the admin.',
   WRONG_ORIGIN: 'Open the dashboard at its own address and try again.',
+  CODE_NEEDED: 'Enter your personal code to open this page.',
   NO_ACCESS: 'You do not have access to this part any more. Reload the page.',
   RATINGS_NOT_AVAILABLE: 'The ratings folder is not connected. Run: make evidence',
   ROUND_NOT_FOUND: 'The rating round in active.txt does not exist.',
@@ -250,7 +252,7 @@ export async function request(path, method = 'GET', body) {
   }
   const data = await response.json().catch(() => ({}));
   if (response.ok) return data;
-  if (data.detail === 'SIGN_IN') session.ended();
+  if (data.detail === 'SIGN_IN' || data.detail === 'CODE_NEEDED') session.ended();
   throw new Error(data.detail ?? 'The server could not answer. Try again.');
 }
 export const load = (path, question) =>

@@ -4,6 +4,9 @@
 
 An admin gives access under Users. The service token always works as an admin called Owner, so
 the first users can be added and nobody is locked out. Every route checks this on the server.
+
+The pages with the test questions and the ratings need more: a personal code that was entered
+in the last hours. The token does not open them, not even for its owner.
 """
 
 import base64
@@ -31,7 +34,7 @@ Section = Literal[
     "review",
     "rate",
 ]
-# An admin always has these. Reviewing and rating are personal work, so they are granted.
+# An admin opens everything. Reviewing and rating count only for people who were given it.
 LAB = (
     "workflow",
     "data",
@@ -47,6 +50,7 @@ SECTIONS = (*LAB, "review", "rate")
 OWNER = {"name": "", "role": "admin", "access": [], "seat": None, "hash": "owner"}
 DAY = 60 * 60 * 24
 DAYS = {"admin": 7, "dentist": 60}
+CODE_HOURS = 12
 
 
 class Access(Rating):
@@ -91,6 +95,15 @@ def parts(person: dict) -> list[str]:
     return [s for s in SECTIONS if s in own]
 
 
+def opens(person: dict) -> list[str]:
+    return list(SECTIONS) if person["role"] == "admin" else parts(person)
+
+
+def code_entered(person: dict) -> bool:
+    """Whether this person typed their own code in the last hours."""
+    return time.time() - person.get("entered", 0) < CODE_HOURS * 3600
+
+
 def described(person: dict) -> dict:
     """A user for the admin page. Never with the hash of the code."""
     return {
@@ -124,26 +137,27 @@ def signature(person: dict, text: str, token: str) -> str:
 def session(person: dict, token: str) -> tuple[str, int]:
     seconds = DAYS[person["role"]] * DAY
     name = base64.urlsafe_b64encode(person["name"].encode()).decode().rstrip("=")
-    text = f"{name}.{int(time.time()) + seconds}"
+    text = f"{name}.{int(time.time())}"
     return f"{text}.{signature(person, text, token)}", seconds
 
 
 def signed_in(cookie: str, token: str) -> dict | None:
     if not cookie.isascii() or cookie.count(".") != 2:
         return None
-    name, expires, sent = cookie.split(".")
+    name, entered, sent = cookie.split(".")
     try:
         name = base64.urlsafe_b64decode(name + "=" * (-len(name) % 4)).decode()
-        if int(expires) < time.time():
-            return None
+        age = time.time() - int(entered)
     except ValueError:
         return None
     person = next((p for p in people() if p["name"] == name), None) if name else OWNER
-    if not person:
+    if not person or not -60 < age < DAYS[person["role"]] * DAY:
         return None
     text = cookie.rpartition(".")[0]
     good = hmac.compare_digest(signature(person, text, token), sent)
-    return person if good else None
+    if not good:
+        return None
+    return {**person, "entered": int(entered)} if name else person
 
 
 # Changes, used by the editor service

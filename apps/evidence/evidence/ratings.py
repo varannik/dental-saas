@@ -176,10 +176,17 @@ def progress(data: dict, person: dict, rated: dict) -> dict:
     }
 
 
-def assignment(person: dict) -> dict:
-    """What one dentist may see now. The passages stay hidden until part 1 is finished."""
+def assignment(person: dict, preview: int | None = None) -> dict:
+    """What one dentist may see now. The passages stay hidden until part 1 is finished.
+
+    A preview shows the first place at the given part, empty, to an admin who does not rate.
+    """
     key, data = active_round()
-    rated = ratings_of(key, person)
+    if preview:
+        person = {"name": person["name"], "seat": 0}
+        rated = {"part": preview, "answers": {}, "passages": {}}
+    else:
+        rated = ratings_of(key, person)
     items = []
     for code in data["seats"][person["seat"]]:
         item = data["items"][code]
@@ -197,6 +204,7 @@ def assignment(person: dict) -> dict:
         "name": person["name"],
         "title": data["title"],
         "tryout": key == "tryout",
+        "preview": bool(preview),
         "part": rated["part"],
         "items": items,
         "answers": rated["answers"],
@@ -267,9 +275,11 @@ def visible(item: dict, review: dict | None) -> dict:
     return {k: v for k, v in item.items() if k != "draft"}
 
 
-def questions_for(person: dict) -> dict:
-    reviews = reviews_of(person)["reviews"]
+def questions_for(person: dict, *, preview: bool = False) -> dict:
     items = question_set()
+    if preview:  # For an admin, who can read the drafts anyway.
+        return {"name": person["name"], "preview": True, "items": items, "reviews": {}}
+    reviews = reviews_of(person)["reviews"]
     return {
         "name": person["name"],
         "items": [visible(i, reviews.get(i["id"])) for i in items],

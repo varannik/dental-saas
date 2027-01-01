@@ -175,7 +175,12 @@ def test_every_route_needs_a_person_with_that_part(ratings):
         "rate": {"/evidence/round", "/evidence/guidelines", "/evidence/finish"}
         | {"/evidence/answers/{code}", "/evidence/passages/{code}"},
     }
-    personal = open_to["rate"] | {"/evidence/review", "/evidence/review/{key}"}
+    # An admin can look at these pages, but only work that was given to them is saved.
+    personal = {"/evidence/review/{key}", "/evidence/finish"}
+    personal |= {"/evidence/answers/{code}", "/evidence/passages/{code}"}
+    coded = personal | {"/evidence/review", "/evidence/round", "/evidence/guidelines"}
+    coded |= {"/evidence/questions", "/evidence/questions/{key}"}
+    coded |= {"/evidence/ratings", "/evidence/question-set"}
     app = api.create_app(Settings(token="local"))
     routes = [
         (method, route.path)
@@ -193,6 +198,8 @@ def test_every_route_needs_a_person_with_that_part(ratings):
         async with lab() as sign_in:
             nobody = await sign_in()
             rater, admin = await sign_in(only["code"]), await sign_in(boss["code"])
+            owner = await sign_in("local")
+            bearer = {"Authorization": "Bearer local"}
             for method, path in routes:
                 url = path.format(key=KEY, code="t-1", source_id="x", name="x")
                 assert (await nobody.request(method, url)).status_code == 401, path
@@ -200,6 +207,12 @@ def test_every_route_needs_a_person_with_that_part(ratings):
                 assert refused == (path not in open_to["rate"]), path
                 refused = (await admin.request(method, url)).status_code == 403
                 assert refused == (path in personal), path
+                # The token does not replace a personal code.
+                for reply in (
+                    await owner.request(method, url),
+                    await nobody.request(method, url, headers=bearer),
+                ):
+                    assert (reply.status_code == 403) == (path in coded), path
 
     asyncio.run(exercise())
 
@@ -225,7 +238,7 @@ def test_admin_gives_and_takes_access(ratings):
         async with lab() as sign_in:
             admin = await sign_in("local")
             who = (await admin.get("/evidence/session")).json()
-            assert who["name"] == "Owner" and "rate" not in who["access"]
+            assert who["name"] == "Owner" and not who["code_entered"]
             body = {"name": "Dr. Lee", "role": "dentist", "access": ["review", "rate"]}
             added = (await admin.post("/evidence/users", json=body)).json()
             page = await sign_in(added["code"])
@@ -254,16 +267,46 @@ def test_admin_gives_and_takes_access(ratings):
     assert json.loads((ratings / "users.json").read_text()) == []
 
 
+def test_admin_sees_the_dentist_pages_as_a_preview(ratings, monkeypatch):
+    row = {"id": KEY, "question": "Why?", "anchors": [], "reference": "Because."}
+    open_questions([{**row, "decision": None}], [])
+    boss = add("Admin", role="admin")
+
+    async def exercise():
+        async with lab() as sign_in:
+            admin = await sign_in(boss["code"])
+            data = (await admin.get("/evidence/round")).json()
+            assert data["preview"] and data["part"] == 1
+            assert not any("passages" in item for item in data["items"])
+            data = (await admin.get("/evidence/round?part=2")).json()
+            assert data["part"] == 2 and "passages" in data["items"][0]
+            assert (await admin.get("/evidence/review")).json()["preview"]
+            access.change_access("Admin", access.Access(role="admin", access=("rate",)))
+            # With a place of their own, a part cannot be skipped any more.
+            data = (await admin.get("/evidence/round?part=2")).json()
+            assert not data["preview"] and data["part"] == 1
+            # The code must be entered again after some hours. The rest stays open.
+            later = access.time.time() + access.CODE_HOURS * 3600 + 5
+            monkeypatch.setattr(access.time, "time", lambda: later)
+            assert (await admin.get("/evidence/users")).status_code == 200
+            for path in ("round", "review", "questions", "ratings"):
+                reply = await admin.get("/evidence/" + path)
+                assert reply.json() == {"detail": "CODE_NEEDED"}
+
+    asyncio.run(exercise())
+    assert not (ratings / "rounds").exists()
+
+
 def test_session_cookie_cannot_be_forged_or_kept(ratings, monkeypatch):
     person = dentist("دکتر رضایی")
     record = access.people()[0]
-    good, _ = access.session(record, "local")
-    assert access.signed_in(good, "local") == record
-    name, expires, sign = good.split(".")
+    good, seconds = access.session(record, "local")
+    name, entered, sign = good.split(".")
+    assert access.signed_in(good, "local") == {**record, "entered": int(entered)}
     owner = access.session(access.OWNER, "local")[0].split(".")
     for bad in (
-        f"{name}.{int(expires) + 1}.{sign}",
-        f"{name}.{expires}.",
+        f"{name}.{int(entered) + 1}.{sign}",
+        f"{name}.{entered}.",
         f".{owner[1]}.{sign}",
         f"{name}.{owner[1]}.{owner[2]}",
         "x.y.z",
@@ -272,7 +315,7 @@ def test_session_cookie_cannot_be_forged_or_kept(ratings, monkeypatch):
     ):
         assert access.signed_in(bad, "local") is None
     assert access.signed_in(good, "other token") is None
-    monkeypatch.setattr(access.time, "time", lambda: int(expires) + 1)
+    monkeypatch.setattr(access.time, "time", lambda: int(entered) + seconds + 1)
     assert access.signed_in(good, "local") is None
     monkeypatch.undo()
     assert len(person["code"]) == 12

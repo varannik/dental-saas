@@ -18,8 +18,8 @@ import {
 } from './ui.js';
 
 const parts = [
-  ['review', 'Review questions', 'Decide on the test questions, under their own name'],
-  ['rate', 'Rate answers', 'Rate blinded answers, under their own name. Two people at most'],
+  ['review', 'Review questions', 'Their decisions on the test questions are saved and count'],
+  ['rate', 'Rate answers', 'Their ratings are saved and count. Two people at most'],
   ['workflow', 'Workflow'],
   ['data', 'Data'],
   ['relations', 'Relationships'],
@@ -59,9 +59,12 @@ export async function showUsers(select) {
         person.name,
         [roles[person.role], person.role === 'admin' ? '' : 'plain'],
         person.role === 'admin'
-          ? ['All parts', ...person.access.filter((key) => personal.includes(key)).map(label)].join(
-              ', '
-            )
+          ? [
+              'All parts',
+              ...person.access
+                .filter((key) => personal.includes(key))
+                .map((key) => label(key) + ' (counts)'),
+            ].join(', ')
           : person.access.map(label).join(', ') || 'No access',
         person.rater ? 'Has one of the two places for rating' : '',
         () => read(person),
@@ -190,6 +193,10 @@ function read(person) {
     role,
     warning,
     list,
+    node(
+      'small',
+      'An admin can always look at the review and rating pages. Tick them only if what the admin decides should count.'
+    ),
     person.has_data
       ? facts('Has saved reviews or ratings, so the person cannot be removed')
       : node('small', 'Nothing is saved under this name yet.'),
